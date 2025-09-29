@@ -24,7 +24,7 @@ public class CharacterController2D : MonoBehaviour
         // 전투 중(캐스팅 중)에는 이동 불가
         if (combat.IsCasting())
         {
-            rb.velocity = new Vector2(0, rb.velocity.y);
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
             anim.SetWalk(false);
             return;
         }
@@ -38,7 +38,7 @@ public class CharacterController2D : MonoBehaviour
             moveInput = 1f;
 
         // Rigidbody2D의 속도를 이용한 이동
-        rb.velocity = new Vector2(moveInput * moveSpeed, rb.velocity.y);
+        rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
 
         // 이동 방향에 따라 캐릭터 뒤집기
         if (moveInput != 0)
