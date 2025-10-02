@@ -1,25 +1,25 @@
+// PeasantSkillAttack.cs (핵심만, 로그 포함)
 using UnityEngine;
 
-/// <summary>
-/// Peasant 전용 스킬 구현 (ICharacterSkill)
-/// - 다발 화살: 3갈래 퍼짐
-/// - 저격 화살: 거의 직선 궤적(중력 영향 작게)
-/// 참고: 화살 발사체는 ArrowProjectile/ArrowType 사용
-/// </summary>
 public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 {
     public enum PeasantSkillType { MultiShot = 0, SnipeShot = 1 }
 
-    [Header("발사 공통")]
-    public GameObject arrowPrefab;   // ArrowProjectile 프리팹
-    public Transform firePoint;      // 발사 지점(캐릭터 자식)
-    public float shootForce = 12f;   // 기본 속도 크기
-    public float upwardBias = 2f;    // 상향 보정(낙차 보정)
-    public float arrowLife = 5f;     // 자동 제거 시간(초)
+    [Header("공통")]
+    public GameObject arrowPrefab;
+    public Transform firePoint;
+
+    [Header("수치")]
+    public float shootForce = 12f;
+    public float upwardBias = 2f;
+    public float arrowLife  = 5f;
 
     [Header("상태")]
     public PeasantSkillType currentSkill = PeasantSkillType.MultiShot;
-    public bool skillActive = false; // 스킬 선택/준비 여부
+    public bool skillActive = false;
+
+    private float lastFireTime = -999f;
+    private const float minFireInterval = 0.08f;
 
     private void Awake()
     {
@@ -30,88 +30,88 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         }
     }
 
-    // =========================
-    // ICharacterSkill 구현부
-    // =========================
-
     public void ToggleSkill(int skillIndex)
     {
         var next = (PeasantSkillType)skillIndex;
-
-        // 같은 스킬을 다시 누르면 취소
-        if (skillActive && currentSkill.Equals(next))
+        if (skillActive && currentSkill == next)
         {
             skillActive = false;
-            // 머리 위 인디케이터를 쓰는 경우, 여기서 비워주면 즉시 반영됨
-            // (SkillUIManager에서 처리 중이면 생략 가능)
-            return;
+            Debug.Log($"[Skill] Cancel {next}");
         }
-
-        currentSkill = next;
-        skillActive = true;
+        else
+        {
+            currentSkill = next;
+            skillActive = true;
+            Debug.Log($"[Skill] Ready {next}");
+        }
     }
 
     public void OnSkillShoot()
     {
-        if (!skillActive) return;
+        if (Time.time - lastFireTime < minFireInterval) return;
+        lastFireTime = Time.time;
 
-        switch (currentSkill)
+        if (!arrowPrefab || !firePoint)
         {
-            case PeasantSkillType.MultiShot: ShootMulti(); break;
-            case PeasantSkillType.SnipeShot: ShootSnipe(); break;
+            Debug.LogWarning("[Skill] arrowPrefab or firePoint is null!");
+            return;
         }
 
-        // 1회 발사 후 해제(원하면 유지하도록 바꿀 수 있음)
-        skillActive = false;
+        if (skillActive)
+        {
+            Debug.Log($"[Skill] SHOOT {currentSkill}");
+            switch (currentSkill)
+            {
+                case PeasantSkillType.MultiShot: ShootMulti(); break;
+                case PeasantSkillType.SnipeShot: ShootSnipe(); break;
+            }
+            skillActive = false;
+        }
+        else
+        {
+            Debug.Log("[Skill] SHOOT Basic");
+            ShootBasic();
+        }
     }
 
-    public string[] GetSkillNames()
+    public string[] GetSkillNames() => new[] { "다발 화살", "저격 화살" };
+
+    private void ShootBasic()
     {
-        // 버튼 라벨용
-        return new[] { "다발 화살", "저격 화살" };
+        float dir = (transform.localScale.x < 0) ? 1f : -1f;
+        Vector2 v = new Vector2(dir * shootForce, upwardBias);
+        SpawnArrow(v, ArrowType.Normal);
     }
-
-    // =========================
-    // 실제 스킬 구현
-    // =========================
 
     private void ShootMulti()
     {
-        if (!arrowPrefab || !firePoint) return;
-
-        // 좌/우 부호 (프로젝트 좌우 플립 규칙에 맞게 필요 시 반대로)
-        float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 baseV = new Vector2(dirSign * shootForce, upwardBias);
-
-        float spreadDeg = 15f; // 확산 각도(±15°)
+        float dir = (transform.localScale.x < 0) ? 1f : -1f;
+        Vector2 baseV = new Vector2(dir * shootForce, upwardBias);
+        float spreadDeg = 15f;
         for (int i = -1; i <= 1; i++)
         {
-            Quaternion rot = Quaternion.AngleAxis(i * spreadDeg, Vector3.forward);
-            Vector2 v = rot * baseV;
+            var v = (Vector2)(Quaternion.AngleAxis(i * spreadDeg, Vector3.forward) * baseV);
             SpawnArrow(v, ArrowType.Normal);
         }
     }
 
     private void ShootSnipe()
     {
-        if (!arrowPrefab || !firePoint) return;
-
-        float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v0 = new Vector2(dirSign * shootForce * 1.6f, 0f); // 직선 위주, 속도 상향
-
+        float dir = (transform.localScale.x < 0) ? 1f : -1f;
+        Vector2 v0 = new Vector2(dir * shootForce * 1.6f, 0f);
         SpawnArrow(v0, ArrowType.Snipe);
     }
 
     private void SpawnArrow(Vector2 velocity, ArrowType type)
     {
         var go = Instantiate(arrowPrefab, firePoint.position, Quaternion.identity);
-        go.transform.SetParent(null, true); // 부모 분리(발사 직후 애니메이션 영향 제거)
+        go.transform.SetParent(null, true);
 
         var proj = go.GetComponent<ArrowProjectile>();
-        if (!proj) return;
+        if (!proj) { Debug.LogWarning("[Skill] ArrowProjectile missing on prefab!"); return; }
 
         proj.arrowType = type;
-        proj.SetLifeTime(arrowLife);     // 원치 않으면 호출 제거
+        proj.SetLifeTime(arrowLife);
         proj.Launch(velocity, gameObject);
     }
 }

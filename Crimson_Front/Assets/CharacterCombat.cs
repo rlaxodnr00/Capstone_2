@@ -7,41 +7,25 @@ public class CharacterCombat : MonoBehaviour
     private CharacterAnimation anim;
     private CharacterHealth health;
 
+    // 이동/입력 차단용 캐스팅 상태 (외부에서 on/off)
     private bool isCasting = false;
-
-    // isCasting 상태를 외부에서 읽을 수 있도록 프로퍼티 추가
     public bool IsCasting() => isCasting;
 
-    void Start()
+    private void Awake()
     {
         anim = GetComponent<CharacterAnimation>();
         health = GetComponent<CharacterHealth>();
     }
 
-    void Update()
+    // ==== 외부(애니/SMB)에서 호출 ====
+    public void SetCasting(bool value)
     {
-        // 공격 (마우스 클릭)
-        if (Input.GetMouseButtonDown(0) && !isCasting)
-        {
-            StartCoroutine(CastAndAttack());
-        }
+        isCasting = value;
+        // 필요하면 애니 파라미터도 함께 세팅
+        anim.SetCastingFlag(value);
     }
 
-    // 캐스팅 후 공격
-    private System.Collections.IEnumerator CastAndAttack()
-    {
-        isCasting = true;
-        anim.SetCasting();
-        yield return new WaitForSeconds(0.2f); // 캐스팅 시간
-
-        anim.SetAttack();
-        yield return new WaitForSeconds(0.5f); // 공격 모션 시간
-
-        anim.SetIdle();
-        isCasting = false;
-    }
-
-    // 피격 처리
+    // 피격 처리 (그대로 유지)
     public void TakeDamage(int damage)
     {
         health.ApplyDamage(damage);
@@ -49,7 +33,6 @@ public class CharacterCombat : MonoBehaviour
         if (health.IsDead())
         {
             anim.SetDie();
-            // 사망 시 추가 로직 (비활성화 등)
             enabled = false;
         }
         else

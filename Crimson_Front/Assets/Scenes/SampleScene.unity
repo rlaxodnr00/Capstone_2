@@ -255,6 +255,8 @@ MonoBehaviour:
   - {fileID: 1777939095}
   - {fileID: 764925329}
   - {fileID: 1241054976}
+  hideExtraButtons: 1
+  defaultCharacter: {fileID: 1142419580}
 --- !u!4 &175452283
 Transform:
   m_ObjectHideFlags: 0
@@ -1540,6 +1542,23 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1142419580 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6661905519642608248, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+  m_PrefabInstance: {fileID: 6863314175134557033}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1142419591
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1142419580}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80c069b6661078f4ca44bd9998357918, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1199447487
 GameObject:
   m_ObjectHideFlags: 0
@@ -2558,6 +2577,10 @@ PrefabInstance:
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6881719822139331045, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      propertyPath: m_Offset.y
+      value: 0.89
+      objectReference: {fileID: 0}
     - target: {fileID: 7674851116879445760, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -2565,7 +2588,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6661905519642608248, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1142419591}
   m_SourcePrefab: {fileID: 100100000, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
