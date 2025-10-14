@@ -10,6 +10,37 @@
 /[Bb]uilds/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
+
+# ParrelSync 클론 프로젝트 무시 (강화)
+*_clone_*/
+**/*_clone_*/
+Crimson_Front_clone_0/
+**/Crimson_Front_clone_0/
+**/*clone_0*/
+
+# 모든 클론 관련 파일 강제 무시
+Crimson_Front_clone_*
+**/Crimson_Front_clone_*
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Ll]ogs/
+
+# Unity Package Cache (대용량 파일들)
+**/Library/PackageCache/
+**/PackageCache/
+
+# Unity Burst 컴파일러 관련 대용량 파일들
+**/Library/PackageCache/com.unity.burst/**
+**/Library/PackageCache/com.unity.collections/**
+**/*burst-llvm*.dll
+**/*burst*.dll
+**/llvm-lipo
+**/dsymutil
+
+# Unity 메타 파일
+*.meta
+
 *.log
 
 # By default unity supports Blender asset imports, *.blend1 blender files do not need to be commited to version control.
@@ -82,6 +113,7 @@ InitTestScene*.unity*
 # Addressables default ignores, before user customizations
 /ServerData
 /[Aa]ssets/StreamingAssets/aa*
+/[Aa]ssets/AddressableAssetsData/link.xml*
 /[Aa]ssets/AddressableAssetsData/link.xml*
 /[Aa]ssets/Addressables_Temp*
 # By default, Addressables content builds will generate addressables_content_state.bin
