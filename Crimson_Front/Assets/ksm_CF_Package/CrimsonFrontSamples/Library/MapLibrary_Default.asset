@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb8a97423f0904c41b89173c2128bc1b, type: 3}
+  m_Name: MapLibrary_Default
+  m_EditorClassIdentifier: 
+  entries:
+  - name: Flat
+    mapPrefab: {fileID: 3122489028097947496, guid: be5876f552845234d93a3dfd92490653, type: 3}
+    meta: {fileID: 11400000, guid: d8aa71ebada972e4b8d31419442c308c, type: 2}
+    weight: 1
+  - name: Hills
+    mapPrefab: {fileID: 7982651436369169363, guid: 33254381769f2ed47b8cb860ae94b552, type: 3}
+    meta: {fileID: 11400000, guid: 3b1e586392d0ad54f8131555b4e2ca05, type: 2}
+    weight: 1
+  - name: Steps
+    mapPrefab: {fileID: 6374072006709596753, guid: 801a9df939ab4e84dae51d4ee9f57083, type: 3}
+    meta: {fileID: 11400000, guid: d7be8483721ff234b89117abf7a2b564, type: 2}
+    weight: 1

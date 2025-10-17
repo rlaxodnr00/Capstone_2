@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb8a97423f0904c41b89173c2128bc1b, type: 3}
+  m_Name: MapLibrary_LowSymmetric
+  m_EditorClassIdentifier: 
+  entries:
+  - name: LowFlat_SymmPlatforms
+    mapPrefab: {fileID: 344367295971978492, guid: 44293499fbc392e4ca3c0c492509662f, type: 3}
+    meta: {fileID: 11400000, guid: 1c628d3eaee836f47af2fa5fab08d923, type: 2}
+    weight: 1
+  - name: LowRidges_Symm
+    mapPrefab: {fileID: 3514123666138993764, guid: 29c56e84806f73c499c099eada20c2ca, type: 3}
+    meta: {fileID: 11400000, guid: 330a0ab3f597346448f266489963726f, type: 2}
+    weight: 1
+  - name: LowSteps_Mirrored
+    mapPrefab: {fileID: 3617493090883805135, guid: 1f3de3f177e8e134cacdb6bcbaf27b60, type: 3}
+    meta: {fileID: 11400000, guid: b2601cbc7f65e2a4c86fce7ede37f8ed, type: 2}
+    weight: 1
+  - name: LowBridgePads
+    mapPrefab: {fileID: 3855369026483404767, guid: 9d2473e3e563f5047b43bdce31b4059e, type: 3}
+    meta: {fileID: 11400000, guid: 55b40ac0c158b8640ac7b3baa1cb1387, type: 2}
+    weight: 1
