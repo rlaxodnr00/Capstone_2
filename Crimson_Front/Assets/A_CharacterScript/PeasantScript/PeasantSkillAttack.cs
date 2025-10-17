@@ -5,7 +5,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 {
     public enum PeasantSkillType { MultiShot = 0, SnipeShot = 1 }
 
-    //  멀티샷 패턴 모드
+    // 멀티샷 패턴 (현재는 Parallel만 사용 중)
     public enum MultiMode { Parallel, Fan, Burst }
 
     [Header("공통")]
@@ -67,29 +67,48 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         if (Time.time - lastFireTime < minFireInterval) return;
         lastFireTime = Time.time;
 
-        if (!arrowPrefab || !firePoint)
+        if (!arrowPrefab || !firePoint) return;
+
+        float dir = (transform.localScale.x < 0) ? 1f : -1f;
+
+        if (skillActive && currentSkill == PeasantSkillType.MultiShot)
         {
-            Debug.LogWarning("[Skill] arrowPrefab or firePoint is null!");
+            if (AimAndPowerUI.Active)
+            {
+                ApplyManualAimParallel(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
+                AimAndPowerUI.Close();
+            }
+            else
+            {
+                ShootMulti_Parallel(laneOffsetY);
+            }
+            skillActive = false;
             return;
         }
 
-        if (skillActive)
+        if (skillActive && currentSkill == PeasantSkillType.SnipeShot)
         {
-            Debug.Log($"[Skill] SHOOT {currentSkill}");
-            switch (currentSkill)
+            if (AimAndPowerUI.Active)
             {
-                case PeasantSkillType.MultiShot:
-                    ShootMulti(); // ⬅ 모드에 따라 3갈래
-                    break;
-                case PeasantSkillType.SnipeShot:
-                    ShootSnipe();
-                    break;
+                ApplyManualAimSnipe(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
+                AimAndPowerUI.Close();
             }
-            skillActive = false; // 1회 소모 (원하면 유지 가능)
+            else
+            {
+                ShootSnipe();
+            }
+            skillActive = false;
+            return;
+        }
+
+        // 기본 공격
+        if (AimAndPowerUI.Active)
+        {
+            ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
+            AimAndPowerUI.Close();
         }
         else
         {
-            Debug.Log("[Skill] SHOOT Basic");
             ShootBasic();
         }
     }
@@ -112,32 +131,19 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         SpawnArrow(v0, ArrowType.Snipe);
     }
 
-    // 멀티샷 엔트리 → 모드 분기
+    // 멀티샷 엔트리 → 현재 Parallel만 사용
     private void ShootMulti()
     {
         ShootMulti_Parallel(laneOffsetY);
         // switch (multiMode)
         // {
-        //     case MultiMode.Fan: ShootMulti_Fan(multiSpreadDeg); break;
-        //     case MultiMode.Parallel: ShootMulti_Parallel(laneOffsetY); break;
-        //     case MultiMode.Burst: StartCoroutine(ShootMulti_Burst()); break;
+        //     case MultiMode.Fan:      ShootMulti_Fan(multiSpreadDeg);     break;
+        //     case MultiMode.Parallel: ShootMulti_Parallel(laneOffsetY);   break;
+        //     case MultiMode.Burst:    StartCoroutine(ShootMulti_Burst()); break;
         // }
     }
 
-    // 1) 부채꼴: 좌/중/우 각도 회전 (작동 안됌 )
-    // private void ShootMulti_Fan(float spreadDeg)
-    // {
-    //     float dir = (transform.localScale.x < 0) ? 1f : -1f;
-    //     Vector2 baseV = new Vector2(dir * shootForce, upwardBias);
-
-    //     for (int i = -1; i <= 1; i++)
-    //     {
-    //         var v = (Vector2)(Quaternion.AngleAxis(i * spreadDeg, Vector3.forward) * baseV);
-    //         SpawnArrow(v, ArrowType.Normal);
-    //     }
-    // }
-    
-    // 2) 평행 3줄: 같은 방향/속도, 시작 위치만 위/아래로(작동 안됌)
+    // 2) 평행 3줄
     private void ShootMulti_Parallel(float offsetY)
     {
         float dir = (transform.localScale.x < 0) ? 1f : -1f;
@@ -147,31 +153,49 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         SpawnArrowFrom(firePoint.position, v, ArrowType.Normal);
 
         // 위/아래 라인
-        Vector3 upPos = firePoint.position + new Vector3(0f, offsetY, 0f);
+        Vector3 upPos   = firePoint.position + new Vector3(0f,  offsetY, 0f);
         Vector3 downPos = firePoint.position + new Vector3(0f, -offsetY, 0f);
-        SpawnArrowFrom(upPos, v, ArrowType.Normal);
+        SpawnArrowFrom(upPos,   v, ArrowType.Normal);
         SpawnArrowFrom(downPos, v, ArrowType.Normal);
     }
 
-    // 3) 연속 3발: 중앙→좌→우(혹은 좌→중→우) 순서로 짧은 딜레이
-    // private IEnumerator ShootMulti_Burst()
-    // {
-    //     float dir = (transform.localScale.x < 0) ? 1f : -1f;
-    //     Vector2 baseV = new Vector2(dir * shootForce, upwardBias);
+    // ====== ⬇ 수동 각도/파워 적용 헬퍼(★ 추가된 부분) ======
 
-    //     // 1발
-    //     SpawnArrow(baseV, ArrowType.Normal);
-    //     yield return new WaitForSeconds(burstDelay);
+    /// <summary>각도/파워/방향을 수동 적용해 평행 3줄 발사</summary>
+    private void ApplyManualAimParallel(float angleDeg, float power, float dirSign)
+    {
+        Vector2 baseV = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
 
-    //     // 2발
-    //     var vL = (Vector2)(Quaternion.AngleAxis(-multiSpreadDeg, Vector3.forward) * baseV);
-    //     SpawnArrow(vL, ArrowType.Normal);
-    //     yield return new WaitForSeconds(burstDelay);
+        // 중앙
+        SpawnArrowFrom(firePoint.position, baseV, ArrowType.Normal);
 
-    //     // 3발
-    //     var vR = (Vector2)(Quaternion.AngleAxis(+multiSpreadDeg, Vector3.forward) * baseV);
-    //     SpawnArrow(vR, ArrowType.Normal);
-    // }
+        // 위/아래 레인
+        Vector3 upPos   = firePoint.position + new Vector3(0f,  laneOffsetY, 0f);
+        Vector3 downPos = firePoint.position + new Vector3(0f, -laneOffsetY, 0f);
+        SpawnArrowFrom(upPos,   baseV, ArrowType.Normal);
+        SpawnArrowFrom(downPos, baseV, ArrowType.Normal);
+    }
+
+    /// <summary>각도/파워/방향을 수동 적용해 기본 한 발</summary>
+    private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
+    {
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
+        SpawnArrow(v, ArrowType.Normal);
+    }
+
+    /// <summary>각도/파워/방향을 수동 적용해 저격 한 발(직선 강조)</summary>
+    private void ApplyManualAimSnipe(float angleDeg, float power, float dirSign)
+    {
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.6f * Mathf.Clamp01(power));
+        SpawnArrow(v, ArrowType.Snipe);
+    }
+
+    /// <summary>각도(도)와 좌/우 방향부호로 단위 방향 벡터</summary>
+    private Vector2 DirFromAngle(float angleDeg, float dirSign)
+    {
+        float rad = angleDeg * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(rad) * Mathf.Sign(dirSign), Mathf.Sin(rad));
+    }
 
     // ===== Spawn 유틸 =====
 
