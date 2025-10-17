@@ -180,6 +180,12 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (projectileLife > 0f && !arrowLike)
             Destroy(go, projectileLife);
     }
+        public void ToggleBasicAttack()
+    {
+        // 기본공격 준비 상태로 둠(스킬 비활성)
+        skillActive = false;
+        Debug.Log("[Skill] Ready BasicAttack");
+    }
 }
 
 // (선택) 턴 시스템 연결 지점: 프로젝트에 구현되어 있다면 해당 컴포넌트가 이 인터페이스를 구현

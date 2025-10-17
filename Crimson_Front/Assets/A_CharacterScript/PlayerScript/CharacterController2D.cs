@@ -10,127 +10,142 @@ public class CharacterController2D : MonoBehaviour
     public float jumpForce = 5f;
 
     [Header("바닥 판정")]
-    public Transform groundCheck;            // 발밑 빈 오브젝트(권장)
-    public float groundCheckRadius = 0.15f;  // 0.1~0.2
-    public LayerMask groundLayer;            // 바닥 레이어
-    public Collider2D bodyCollider;          // 캐릭터 본체 콜라이더(Trigger 꺼짐)
+    public Transform groundCheck;
+    public float groundCheckRadius = 0.18f;     // 살짝 키움
+    public LayerMask groundLayer;
+    public Collider2D bodyCollider;
+
+    [Header("모바일 입력(옵션)")]
+    public CF_Joystick joystick;
+
+    [Header("점프 보조")]
+    public float coyoteTime = 0.12f;            // 살짝 여유
+    public float jumpBufferTime = 0.15f;        // 살짝 여유
+
+    [Header("디버그")]
+    public bool debugLogs = true;
+    public bool ignoreCastingForJumpTest = false;
 
     private Rigidbody2D rb;
     private CharacterAnimation anim;
     private CharacterCombat combat;
 
-    // 점프 보조(코요테/버퍼)
-    private float coyoteTime = 0.1f;
     private float coyoteTimer = 0f;
-    private float jumpBufferTime = 0.1f;
     private float jumpBufferTimer = 0f;
+    private bool jumpButtonQueued = false;
 
-    private void Awake()
+    void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<CharacterAnimation>();
         combat = GetComponent<CharacterCombat>();
-
-        if (bodyCollider == null)
-            bodyCollider = GetComponent<Collider2D>();
+        if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
 
-    private void Update()
+    void Update()
     {
-        // ── 1) 바닥 판정 갱신
+        // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
-
-        // 코요테/버퍼 타이머 업데이트 (음수 방지)
         coyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, coyoteTimer - Time.deltaTime);
-        if (Input.GetKeyDown(KeyCode.Space)) jumpBufferTimer = jumpBufferTime;
-        else jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
+        jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
 
-        // ── 2) 캐스팅 중 이동/점프 불가
-        if (combat.IsCasting())
+        // 2) 입력(키보드 OR 조이스틱)
+        float moveInput = 0f;
+        if (joystick != null) moveInput = joystick.Horizontal();
+        else
         {
-#if UNITY_6000_0_OR_NEWER
+            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveInput = -1f;
+            else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveInput = 1f;
+        }
+
+        // 3) 캐스팅 중 이동/점프 차단 (테스트시 우회 가능)
+        if (combat.IsCasting() && !ignoreCastingForJumpTest)
+        {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-#else
-            rb.velocity = new Vector2(0f, rb.velocity.y);
-#endif
             anim.SetWalk(false);
+            if (debugLogs && jumpButtonQueued) Debug.Log("[Controller] Casting중: 점프 입력 큐만 기록됨");
             return;
         }
 
-        // ── 3) 좌우 이동
-        float moveInput = 0f;
-        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveInput = -1f;
-        else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveInput = 1f;
-
-#if UNITY_6000_0_OR_NEWER
+        // 4) 이동
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
-#else
-        rb.velocity = new Vector2(moveInput * moveSpeed, rb.velocity.y);
-#endif
-
         anim.SetWalk(moveInput != 0);
-        if (moveInput != 0)
-            transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
+        if (moveInput != 0) transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
 
-        // ── 4) 점프: 버퍼 && 코요테 둘 다 유효할 때 한 번
+        // 5) 점프 처리 (버퍼 + 코요테)
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
         {
-            Jump();
+            DoJump();
+            jumpBufferTimer = 0f;
+            coyoteTimer = 0f;
+        }
+/*
+        if (debugLogs)
+        {
+            // 프레임 상태 보기
+            if (Time.frameCount % 10 == 0) // 너무 시끄럽지 않게
+                Debug.Log($"[Controller] grounded={grounded}, coyote={coyoteTimer:F2}, buffer={jumpBufferTimer:F2}, vy={rb.linearVelocity.y:F2}");
+        }*/
+    }
+
+    public void JumpButtonDown()
+    {
+        // 버튼 눌리는 즉시 버퍼 기록
+        jumpBufferTimer = jumpBufferTime;
+        jumpButtonQueued = true;
+
+        // 즉시 점프 시도(조건 맞으면 바로 뜀)
+        bool grounded = IsGroundedRobust();
+        if (grounded || coyoteTimer > 0f)
+        {
+            DoJump();
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
         }
 
-        // 점프/낙하 애니 없으면 주석 유지해도 OK
-        // anim.SetJump(!grounded && CurrentVy() > 0.1f);
-        // anim.SetFall(!grounded && CurrentVy() < -0.1f);
+        if (debugLogs)
+            Debug.Log($"[Controller] JumpButtonDown -> grounded={IsGroundedRobust()}, coyote={coyoteTimer:F2}, buffer={jumpBufferTimer:F2}");
     }
 
-    private void Jump()
+    private void DoJump()
     {
-        // 수직 속도 초기화 후 임펄스
-#if UNITY_6000_0_OR_NEWER
+        // 수직속도 초기화 후 임펄스
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
-#else
-        rb.velocity = new Vector2(rb.velocity.x, 0f);
-#endif
         rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
-        // anim.SetJump(true);
+        jumpButtonQueued = false;
+
+        if (debugLogs) Debug.Log("[Controller] JUMP!");
     }
 
-    // ───────────────── 바닥 판정(신뢰도 높게) ─────────────────
     private bool IsGroundedRobust()
     {
-        // A) groundCheck 원형 오버랩 (가장 직관적)
+        // A) groundCheck 원형 오버랩
         if (groundCheck != null)
         {
             if (Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer))
                 return true;
         }
 
-        // B) bodyCollider 기준 Raycast 보조 (groundCheck 미지정 대비)
+        // B) bodyCollider 기준 BoxCast 보조
         if (bodyCollider != null)
         {
             Bounds b = bodyCollider.bounds;
-            float rayLen = 0.05f + 0.02f; // 여유
-            Vector2 origin = new Vector2(b.center.x, b.min.y + 0.01f);
-            RaycastHit2D hit = Physics2D.Raycast(origin, Vector2.down, rayLen, groundLayer);
+            float extra = 0.06f;
+            RaycastHit2D hit = Physics2D.BoxCast(
+                new Vector2(b.center.x, b.min.y + 0.02f),
+                new Vector2(b.size.x * 0.9f, 0.05f),
+                0f,
+                Vector2.down,
+                extra,
+                groundLayer
+            );
             if (hit.collider != null) return true;
         }
 
         return false;
     }
 
-    // 현재 수직 속도 헬퍼
-    private float CurrentVy()
-    {
-#if UNITY_6000_0_OR_NEWER
-        return rb.linearVelocity.y;
-#else
-        return rb.velocity.y;
-#endif
-    }
-
-    private void OnDrawGizmosSelected()
+    void OnDrawGizmosSelected()
     {
         if (groundCheck)
         {
