@@ -224,4 +224,11 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         proj.SetLifeTime(arrowLife);
         proj.Launch(velocity, gameObject);
     }
+
+    public void ToggleBasicAttack()
+    {
+        // 기본공격 준비 상태로 둠(스킬 비활성)
+        skillActive = false;
+        Debug.Log("[Skill] Ready BasicAttack");
+    }
 }

@@ -5,8 +5,10 @@
 public interface ICharacterSkill
 {
     /// <summary>스킬 선택/취소 토글 (같은 index 한 번 더 누르면 취소)</summary>
-    void ToggleSkill(int skillIndex);
+    void ToggleBasicAttack();
 
+    void ToggleSkill(int skillIndex);
+    
     /// <summary>애니메이션 중간 시점 등 실제 시전/발사 시 호출</summary>
     void OnSkillShoot();
 
