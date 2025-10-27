@@ -39,13 +39,13 @@ using UnityEngine.UI;
                 if (instant)
                 {
                     canvasGroup.alpha = value ? 1f : 0.75f;
-                    transform.localScale = value ? Vector3.one * 1.08f : Vector3.one;
+                    // transform.localScale = value ? Vector3.one * 1.08f : Vector3.one;
                 }
                 else
                 {
                     // 가벼운 트윈
                     StopAllCoroutines();
-                    StartCoroutine(FadeTo(value ? 1f : 0.75f, value ? 1.08f : 1f, 0.12f));
+                    StartCoroutine(FadeTo(value ? 1f : 0.75f, 1f, 0.12f));
                 }
             }
         }

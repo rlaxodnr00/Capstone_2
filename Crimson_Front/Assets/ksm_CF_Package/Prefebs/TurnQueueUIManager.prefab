@@ -58,6 +58,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6232646729074083307}
     m_Modifications:
+    - target: {fileID: 430845101443020702, guid: 82389c8d0bf4c4742a6814e85f6a7a55, type: 3}
+      propertyPath: m_ChildAlignment
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 1283420752170772539, guid: 82389c8d0bf4c4742a6814e85f6a7a55, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -179,12 +183,16 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8757597733015150406, guid: 82389c8d0bf4c4742a6814e85f6a7a55, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 100
+      objectReference: {fileID: 0}
+    - target: {fileID: 8757597733015150406, guid: 82389c8d0bf4c4742a6814e85f6a7a55, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: -350
       objectReference: {fileID: 0}
     - target: {fileID: 8757597733015150406, guid: 82389c8d0bf4c4742a6814e85f6a7a55, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -98
+      value: -100
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
