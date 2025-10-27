@@ -3,27 +3,20 @@ using System.Collections;
 
 public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 {
-    public enum PriestSkillType { Fireball = 0, ChainLightning = 1, TimeWarp = 2 }
+    public enum PriestSkillType { Fireball = 0, ChainLightning = 1 }
 
     [Header("공통")]
     public Transform firePoint;
 
     [Header("프로젝트/프리팹")]
-    public GameObject holyBoltPrefab;     // 스킬 미선택시 기본탄(옵션)
-    public GameObject fireballPrefab;     // 파이어볼(폭발은 프리팹에서 처리)
-    public GameObject chainPrefab;        // 체인 라이트닝(체인은 프리팹에서 처리)
-    public GameObject timeWarpVFX;        // 시간 왜곡 VFX (원형 파장 등)
+    public GameObject holyBoltPrefab; // 스킬 미선택시 기본탄(옵션)
+    public GameObject fireballPrefab; // 파이어볼(폭발은 프리팹에서 처리)
+    public GameObject chainPrefab;    // 체인 라이트닝(체인은 프리팹에서 처리)
 
     [Header("발사 수치")]
     public float shootForce = 12f;
     public float upwardBias = 0f;
     public float projectileLife = 5f;
-
-    [Header("시간 왜곡(즉시효과)")]
-    public float timeWarpRadius = 3f;
-    public LayerMask timeWarpTargetLayer;
-    public float slowDuration = 1.2f;   // 인터페이스 없을 때 임시 슬로우
-    public float slowFactor = 0.5f;     // 속도 50%
 
     [Header("상태")]
     public PriestSkillType currentSkill = PriestSkillType.Fireball;
@@ -71,20 +64,37 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             return;
         }
 
+        float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
+
         if (skillActive)
         {
             Debug.Log($"[Priest] SHOOT {currentSkill}");
-            switch (currentSkill)
+            
+            // Fireball, ChainLightning은 조준 UI 사용 가능
+            if (AimAndPowerUI.Active)
             {
-                case PriestSkillType.Fireball:
-                    ShootFireball();
-                    break;
-                case PriestSkillType.ChainLightning:
-                    ShootChain();
-                    break;
-                case PriestSkillType.TimeWarp:
-                    CastTimeWarp();
-                    break;
+                switch (currentSkill)
+                {
+                    case PriestSkillType.Fireball:
+                        ApplyManualAimFireball(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
+                        break;
+                    case PriestSkillType.ChainLightning:
+                        ApplyManualAimChain(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
+                        break;
+                }
+                AimAndPowerUI.Close();
+            }
+            else
+            {
+                switch (currentSkill)
+                {
+                    case PriestSkillType.Fireball:
+                        ShootFireball();
+                        break;
+                    case PriestSkillType.ChainLightning:
+                        ShootChain();
+                        break;
+                }
             }
             // 1회성 소비(원하면 유지 가능)
             skillActive = false;
@@ -93,11 +103,19 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         {
             // 스킬 미선택: 기본탄
             Debug.Log("[Priest] SHOOT Basic");
-            ShootBasic();
+            if (AimAndPowerUI.Active)
+            {
+                ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
+                AimAndPowerUI.Close();
+            }
+            else
+            {
+                ShootBasic();
+            }
         }
     }
 
-    public string[] GetSkillNames() => new[] { "파이어볼", "체인 라이트닝", "시간 왜곡" };
+    public string[] GetSkillNames() => new[] { "파이어볼", "체인 라이트닝" };
 
     // ===== 기본탄/스킬 구체 동작 =====
 
@@ -125,36 +143,33 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         SpawnProjectile(chainPrefab, firePoint.position, v);
     }
 
-    // 즉시효과(시전자 중심 AOE) — 프리팹에 실제 시간/턴 로직이 있다면 그 쪽에 위임 권장
-    private void CastTimeWarp()
+    // ====== ⬇ 수동 각도/파워 적용 헬퍼 (PeasantSkillAttack과 유사) ======
+
+    private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
-        if (timeWarpVFX) Instantiate(timeWarpVFX, transform.position, Quaternion.identity);
-
-        // 턴 게이지 시스템이 있다면: 대상의 ITimeAffected.ReduceTurn 등을 호출
-        Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, timeWarpRadius, timeWarpTargetLayer);
-        foreach (var h in hits)
-        {
-            // 1) 인터페이스 시도
-            var ta = h.GetComponent<MonoBehaviour>() as ITimeAffected;
-            if (ta != null)
-            {
-                ta.ReduceTurn(30f); // 프로젝트 규칙에 맞게 수치 조정
-                continue;
-            }
-
-            // 2) 인터페이스 없으면 임시 슬로우(물리 이동이 있는 경우)
-            var rb = h.attachedRigidbody;
-            if (rb) StartCoroutine(TemporarySlow(rb, slowDuration, slowFactor));
-        }
+        if (!holyBoltPrefab) return;
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
+        SpawnProjectile(holyBoltPrefab, firePoint.position, v);
     }
 
-    private IEnumerator TemporarySlow(Rigidbody2D rb, float duration, float factor)
+    private void ApplyManualAimFireball(float angleDeg, float power, float dirSign)
     {
-        if (!rb) yield break;
-        Vector2 v0 = rb.linearVelocity;
-        rb.linearVelocity = v0 * factor;
-        yield return new WaitForSeconds(duration);
-        // 원복은 제어 시스템(패스파인딩/AI)에 따라 다를 수 있어 강제 복구는 생략
+        if (!fireballPrefab) return;
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.0f * Mathf.Clamp01(power));
+        SpawnProjectile(fireballPrefab, firePoint.position, v);
+    }
+
+    private void ApplyManualAimChain(float angleDeg, float power, float dirSign)
+    {
+        if (!chainPrefab) return;
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
+        SpawnProjectile(chainPrefab, firePoint.position, v);
+    }
+
+    private Vector2 DirFromAngle(float angleDeg, float dirSign)
+    {
+        float rad = angleDeg * Mathf.Deg2Rad;
+        return new Vector2(Mathf.Cos(rad) * Mathf.Sign(dirSign), Mathf.Sin(rad));
     }
 
     // ===== 공통 스폰 유틸 =====
@@ -164,21 +179,20 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         var go = Instantiate(prefab, position, Quaternion.identity);
         go.transform.SetParent(null, true);
 
-        // A) Rigidbody2D 직접 가속
-        var rb = go.GetComponent<Rigidbody2D>();
-        if (rb) rb.linearVelocity = velocity;
-
-        // B) (있다면) ArrowProjectile 스타일 컴포넌트의 API 활용
-        //    Peasant처럼 Launch/SetLifeTime 패턴을 쓴 프리팹이라면 아래 확장:
-        var arrowLike = go.GetComponent<ArrowProjectile>();
-        if (arrowLike)
+        // HolyProjectile 컴포넌트를 찾아 Launch 함수 호출
+        var holyProjectile = go.GetComponent<HolyProjectile>();
+        if (holyProjectile != null)
         {
-            arrowLike.SetLifeTime(projectileLife);
-            arrowLike.Launch(velocity, gameObject);
+            holyProjectile.lifeTime = this.projectileLife; // 발사체의 수명 설정
+            holyProjectile.Launch(velocity); // 발사!
         }
-
-        if (projectileLife > 0f && !arrowLike)
-            Destroy(go, projectileLife);
+        else
+        {
+            // HolyProjectile이 없는 경우, 기존처럼 Rigidbody2D로 직접 제어
+            var rb = go.GetComponent<Rigidbody2D>();
+            if (rb) rb.linearVelocity = velocity;
+            if (projectileLife > 0f) Destroy(go, projectileLife);
+        }
     }
         public void ToggleBasicAttack()
     {
@@ -186,10 +200,4 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         skillActive = false;
         Debug.Log("[Skill] Ready BasicAttack");
     }
-}
-
-// (선택) 턴 시스템 연결 지점: 프로젝트에 구현되어 있다면 해당 컴포넌트가 이 인터페이스를 구현
-public interface ITimeAffected
-{
-    void ReduceTurn(float amount);
 }
