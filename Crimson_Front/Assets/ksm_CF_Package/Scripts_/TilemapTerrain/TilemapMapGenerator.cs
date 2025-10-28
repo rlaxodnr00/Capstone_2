@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -65,11 +66,22 @@ public class TilemapMapGenerator : MonoBehaviour
     [Min(0)] public int spawnPlatformBlend = 3;
     [Min(1)] public int spawnPlatformHeight = 4;
 
+    [Header("스폰 위치 마커")]
+    public GameObject spawnMarkerPrefab;
+    [Min(0)] public int spawnMarkersPerPlatform = 0;
+    public Transform spawnMarkerParent;
+    public float spawnMarkerHeightOffset = 0.5f;
+    [Min(0f)] public float spawnMarkerEdgePadding = 0.25f;
+
     [Header("정렬")]
     public bool centerHorizontally = true;
     public bool floorAtYZero = true;
 
     private System.Random prng;
+    private readonly List<GameObject> spawnMarkerInstances = new List<GameObject>();
+    private readonly List<Vector3> spawnMarkerWorldPositions = new List<Vector3>();
+
+    public IReadOnlyList<Vector3> SpawnMarkerWorldPositions => spawnMarkerWorldPositions;
 
     void Reset()
     {
@@ -147,6 +159,7 @@ public class TilemapMapGenerator : MonoBehaviour
             ApplySpawnPlatforms(heights);
 
         Paint(heights);
+        PlaceSpawnMarkers(heights);
 
 #if UNITY_EDITOR
         UnityEditor.SceneView.RepaintAll();
@@ -344,6 +357,133 @@ public class TilemapMapGenerator : MonoBehaviour
             return target - 1;
 
         return target;
+    }
+
+    void PlaceSpawnMarkers(int[] heights)
+    {
+        ClearSpawnMarkers();
+
+        if (heights == null || heights.Length == 0)
+            return;
+        if (!ensureSpawnPlatforms)
+            return;
+
+        int n = heights.Length;
+        int markersPerPlatform = Mathf.Max(0, spawnMarkersPerPlatform);
+
+        if (markersPerPlatform <= 0)
+            return;
+
+        int platformLen = Mathf.Clamp(spawnPlatformLength, 1, n);
+
+        if (platformLen * 2 >= n)
+        {
+            PlaceMarkersForPlatform(0, n, heights, markersPerPlatform);
+            return;
+        }
+
+        int leftCount = Mathf.Max(1, Mathf.Min(platformLen, n));
+        PlaceMarkersForPlatform(0, leftCount, heights, markersPerPlatform);
+
+        int rightStart = Mathf.Clamp(n - platformLen, 0, Mathf.Max(0, n - 1));
+        int rightCount = Mathf.Max(1, n - rightStart);
+        PlaceMarkersForPlatform(rightStart, rightCount, heights, markersPerPlatform);
+    }
+
+    void ClearSpawnMarkers()
+    {
+        if (spawnMarkerInstances.Count > 0)
+        {
+            for (int i = 0; i < spawnMarkerInstances.Count; i++)
+            {
+                var marker = spawnMarkerInstances[i];
+                if (!marker)
+                    continue;
+
+                if (Application.isPlaying)
+                    Destroy(marker);
+                else
+                    DestroyImmediate(marker);
+            }
+            spawnMarkerInstances.Clear();
+        }
+
+        spawnMarkerWorldPositions.Clear();
+    }
+
+    void PlaceMarkersForPlatform(int startIndex, int cellCount, int[] heights, int markersPerPlatform)
+    {
+        if (cellCount <= 0 || markersPerPlatform <= 0)
+            return;
+
+        float span = Mathf.Max(0f, cellCount - 1);
+        float edgePadding = Mathf.Clamp(spawnMarkerEdgePadding, 0f, span * 0.5f);
+        float startOffset;
+        float step;
+
+        if (markersPerPlatform <= 1)
+        {
+            startOffset = span * 0.5f;
+            step = 0f;
+        }
+        else
+        {
+            float availableSpan = span - edgePadding * 2f;
+            if (availableSpan <= 0f)
+            {
+                edgePadding = 0f;
+                availableSpan = span;
+            }
+
+            startOffset = edgePadding;
+            step = availableSpan / (markersPerPlatform - 1);
+        }
+
+        AddMarkersForPlatform(startIndex, heights, markersPerPlatform, startOffset, step);
+    }
+
+    void AddMarkersForPlatform(int startIndex, int[] heights, int markersPerPlatform, float horizontalStart, float step)
+    {
+        if (markersPerPlatform <= 0)
+            return;
+
+        var grid = GetComponent<Grid>();
+        var parent = spawnMarkerParent ? spawnMarkerParent : transform;
+        bool hasPrefab = spawnMarkerPrefab != null;
+        int xOffset = centerHorizontally ? -(mapWidth - 1) / 2 : 0;
+        int baseY = floorAtYZero ? 0 : 0;
+        Vector3 cellSize = grid ? grid.cellSize : Vector3.one;
+        Vector3 halfCell = new Vector3(cellSize.x * 0.5f, cellSize.y * 0.5f, cellSize.z * 0.5f);
+
+        for (int i = 0; i < markersPerPlatform; i++)
+        {
+            float localOffset = horizontalStart + i * step;
+            float columnF = startIndex + localOffset;
+            int column = Mathf.Clamp(Mathf.FloorToInt(columnF), 0, heights.Length - 1);
+
+            int height = Mathf.Clamp(heights[column], minHeight, maxHeight);
+            int topY = baseY + height - 1;
+            var cell = new Vector3Int(column + xOffset, topY, 0);
+
+            Vector3 cellCenter;
+            if (topMap)
+                cellCenter = topMap.GetCellCenterWorld(cell);
+            else if (grid)
+                cellCenter = grid.CellToWorld(cell) + halfCell;
+            else
+                cellCenter = new Vector3(column + xOffset + 0.5f, topY + 0.5f, 0f);
+
+            float cellWorldWidth = grid ? grid.cellSize.x : 1f;
+            float fractional = columnF - Mathf.Floor(columnF);
+            Vector3 worldPos = cellCenter + new Vector3((fractional - 0.5f) * cellWorldWidth, spawnMarkerHeightOffset, 0f);
+            spawnMarkerWorldPositions.Add(worldPos);
+
+            if (hasPrefab)
+            {
+                var marker = Instantiate(spawnMarkerPrefab, worldPos, Quaternion.identity, parent);
+                spawnMarkerInstances.Add(marker);
+            }
+        }
     }
 
     void ApplyMirror(int[] heights, MirrorSource source)

@@ -806,5 +806,14 @@ MonoBehaviour:
   minValleyLen: 2
   smoothingPasses: 1
   smoothingRadius: 1
+  ensureSpawnPlatforms: 1
+  spawnPlatformLength: 8
+  spawnPlatformBlend: 3
+  spawnPlatformHeight: 4
+  spawnMarkerPrefab: {fileID: 4665771151535018706, guid: e033eb3cdc12a9d419947394bd6ad42d, type: 3}
+  spawnMarkersPerPlatform: 2
+  spawnMarkerParent: {fileID: 0}
+  spawnMarkerHeightOffset: 0.5
+  spawnMarkerEdgePadding: 0.5
   centerHorizontally: 1
   floorAtYZero: 1
