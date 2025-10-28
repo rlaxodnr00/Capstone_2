@@ -14,6 +14,7 @@ public class HolyProjectile : MonoBehaviour
     private Rigidbody2D rb;
     private Collider2D col;
     private bool hasHit = false;
+    float effectDuration = 0.1f;
 
     private void Awake()
     {
@@ -39,27 +40,39 @@ public class HolyProjectile : MonoBehaviour
 
         hasHit = true;
 
+        
         // 폭발 프리팹 생성
         if (explosionPrefab != null)
         {
-            // 충돌 지점에서 폭발 이펙트 생성 (더 정확한 위치)
             Vector3 hitPoint = other.ClosestPoint(transform.position);
             Instantiate(explosionPrefab, hitPoint, Quaternion.identity);
+            var explosionInstance = Instantiate(explosionPrefab, hitPoint, Quaternion.identity);
+
+            // 폭발 프리팹의 파티클 시스템 재생 시간을 가져옵니다.
+            var particleSystem = explosionInstance.GetComponentInChildren<ParticleSystem>();
+            if (particleSystem != null)
+            {
+                effectDuration = particleSystem.main.duration;
+            }
         }
 
         // 충돌 시 멈춤 처리
         if (stopOnHit)
         {
+            // 콜라이더를 비활성화하여 더 이상 다른 충돌을 일으키지 않도록 합니다.
+            if(col != null) col.enabled = false;
+
             // 물리적 움직임과 콜라이더를 비활성화하여 그 자리에 멈춘 것처럼 보이게 함
             if (rb != null)
             {
                 rb.linearVelocity = Vector2.zero;
-                rb.isKinematic = true;
+                //rb.isKinematic = true;
             }
 
             // 이펙트가 모두 보일 수 있도록 바로 삭제하지 않고, 잠시 후 삭제
             // (또는 폭발 프리팹의 ParticleSystem에서 StopAction을 Destroy로 설정)
             Destroy(gameObject, 0.1f);
+            
         }
         else
         {

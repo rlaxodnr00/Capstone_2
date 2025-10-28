@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6533602916619242042}
   - component: {fileID: 1941779084245081627}
   - component: {fileID: 4470243004736190901}
+  - component: {fileID: -6265043938614958112}
   m_Layer: 0
   m_Name: PriestBasicAttackHit
   m_TagString: Untagged
@@ -110,3 +111,16 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &-6265043938614958112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6766234197742336605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98f737b45cf4e4c4ea80e7ac030751e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  DestroyTime: 0.8
