@@ -63,6 +63,15 @@ public class TilemapHillsGenerator : MonoBehaviour
     public bool centerHorizontally = true;
     public bool floorAtYZero = true;
 
+    [Header("Spawn Markers")]
+    public bool generateSpawnMarkers = true;
+    [Min(1)] public int spawnPairs = 3;
+    [Min(0)] public int spawnEdgePadding = 2;
+    [Min(1)] public int spawnColumnSpacing = 4;
+    public Transform spawnMarkersRoot;
+    public GameObject spawnMarkerPrefab;
+    public Vector3 spawnMarkerOffset = Vector3.zero;
+
     System.Random prng;
 
     void Reset()
@@ -125,6 +134,7 @@ public class TilemapHillsGenerator : MonoBehaviour
 
         // 3) 페인트
         Paint(heights);
+        GenerateSpawnMarkers(heights);
 
 #if UNITY_EDITOR
         UnityEditor.SceneView.RepaintAll();
@@ -319,5 +329,116 @@ public class TilemapHillsGenerator : MonoBehaviour
                 }
             }
         }
+    }
+
+    void GenerateSpawnMarkers(int[] heights)
+    {
+        if (!generateSpawnMarkers || heights == null || heights.Length == 0)
+            return;
+        if (spawnPairs <= 0)
+            return;
+
+        var parent = GetSpawnMarkersRoot();
+        ClearSpawnMarkers(parent);
+
+        int maxIndex = heights.Length - 1;
+        int spacing = Mathf.Max(1, spawnColumnSpacing);
+        int edge = Mathf.Clamp(spawnEdgePadding, 0, maxIndex);
+        int xOffset = centerHorizontally ? -(mapWidth - 1) / 2 : 0;
+        int baseY = floorAtYZero ? 0 : 0;
+
+        int createdPairs = 0;
+        for (int i = 0; i < spawnPairs; i++)
+        {
+            int leftColumn = edge + i * spacing;
+            if (leftColumn > maxIndex)
+                break;
+
+            int rightColumn = maxIndex - leftColumn;
+            if (rightColumn < 0)
+                break;
+            if (rightColumn <= leftColumn)
+                break;
+
+            CreateSpawnMarker(parent, $"LeftSpawn_{createdPairs}", leftColumn, heights[leftColumn], xOffset, baseY);
+            CreateSpawnMarker(parent, $"RightSpawn_{createdPairs}", rightColumn, heights[rightColumn], xOffset, baseY);
+            createdPairs++;
+        }
+    }
+
+    Transform GetSpawnMarkersRoot()
+    {
+        if (spawnMarkersRoot)
+            return spawnMarkersRoot;
+
+        var existing = transform.Find("SpawnMarkers");
+        if (existing)
+        {
+            spawnMarkersRoot = existing;
+            return spawnMarkersRoot;
+        }
+
+        var container = new GameObject("SpawnMarkers");
+        container.transform.SetParent(transform, false);
+        spawnMarkersRoot = container.transform;
+        return spawnMarkersRoot;
+    }
+
+    void ClearSpawnMarkers(Transform parent)
+    {
+        if (!parent)
+            return;
+
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            var child = parent.GetChild(i);
+            if (Application.isPlaying)
+            {
+                Destroy(child.gameObject);
+            }
+            else
+            {
+                DestroyImmediate(child.gameObject);
+            }
+        }
+    }
+
+    void CreateSpawnMarker(Transform parent, string markerName, int column, int columnHeight, int xOffset, int baseY)
+    {
+        if (!parent)
+            return;
+
+        int safeHeight = Mathf.Max(1, columnHeight);
+        float cellCenterX = column + xOffset + 0.5f;
+        float cellCenterY = baseY + safeHeight - 0.5f;
+        Vector3 localPos = new Vector3(cellCenterX, cellCenterY, 0f) + spawnMarkerOffset;
+
+        GameObject marker;
+        if (spawnMarkerPrefab)
+        {
+            if (Application.isPlaying)
+            {
+                marker = Instantiate(spawnMarkerPrefab, parent);
+            }
+            else
+            {
+#if UNITY_EDITOR
+                if (UnityEditor.PrefabUtility.IsPartOfPrefabAsset(spawnMarkerPrefab))
+                    marker = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(spawnMarkerPrefab, parent);
+                else
+                    marker = Instantiate(spawnMarkerPrefab, parent);
+#else
+                marker = Instantiate(spawnMarkerPrefab, parent);
+#endif
+            }
+        }
+        else
+        {
+            marker = new GameObject(markerName);
+            marker.transform.SetParent(parent, false);
+        }
+
+        marker.name = markerName;
+        marker.transform.localPosition = localPos;
     }
 }
