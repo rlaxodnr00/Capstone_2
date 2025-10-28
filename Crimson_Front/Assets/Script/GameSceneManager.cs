@@ -427,7 +427,9 @@ public class GameSceneManager : MonoBehaviourPunCallbacks
         if (PhotonNetwork.IsMasterClient)
         {
             Debug.Log($"[MasterClient] InGame 씬 로드 명령 실행");
-            PhotonNetwork.LoadLevel("InGame"); // InGame 씬으로 전환
+            //PhotonNetwork.LoadLevel("InGame"); // InGame 씬으로 전환
+            //PhotonNetwork.LoadLevel("AllTestScene"); // AllTestScene 씬으로 전환
+            PhotonNetwork.LoadLevel("NetworkTestScene"); 
         }
         else
         {

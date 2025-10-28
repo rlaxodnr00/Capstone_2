@@ -49,6 +49,15 @@ MonoBehaviour:
   - StartMapSetupRPC
   - StartGameRPC
   - StartBattlePhaseRPC
+  - RPC_Attack
+  - RPC_ButtonHover
+  - RPC_EndTurn
+  - RPC_ExecuteCombo
+  - RPC_MoveTo
+  - RPC_PlayCard
+  - RPC_ShowEmotion
+  - RPC_StartTurnTimer
+  - RPC_TakeDamage
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1
