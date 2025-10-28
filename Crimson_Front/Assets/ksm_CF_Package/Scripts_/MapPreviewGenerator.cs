@@ -9,7 +9,7 @@ public class MapPreviewGenerator : MonoBehaviour
 {
     [Header("생성기 설정")]
     [Tooltip("TilemapHillsGenerator를 이용해 미리보기를 만들 때 사용하는 절차적 생성기입니다.")]
-    public TilemapHillsGenerator mapGenerator;
+    public TilemapMapGenerator mapGenerator;
 
     [Tooltip("MapLibrary에서 프리팹을 선택해 미리보기를 만드는 대체 생성기입니다.")]
     public MapSelector mapSelector;
