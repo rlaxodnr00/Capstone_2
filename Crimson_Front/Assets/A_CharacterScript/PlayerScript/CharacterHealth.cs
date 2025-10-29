@@ -1,40 +1,78 @@
 using UnityEngine;
 using System;
+using System.Collections;
 
+/// <summary>
+/// 캐릭터의 체력(HP)을 관리하는 컴포넌트입니다.
+/// 데미지 적용, 회복, 사망 처리 및 관련 이벤트를 담당합니다.
+/// </summary>
 public class CharacterHealth : MonoBehaviour
 {
     [Header("체력 설정")]
     public int maxHP = 100;
     [SerializeField] private int currentHP;
 
-    // HP 변경 브로드캐스트(HP바가 구독)
+    [Header("상태")]
+    [Tooltip("현재 적용 중인 피해 감소율 (0.0 = 0%, 1.0 = 100%)")]
+    [SerializeField] private float damageReductionFactor = 0f;
+    private Coroutine damageReductionCoroutine;
+
+    // --- 이벤트 ---
+    /// <summary>
+    /// 체력이 변경될 때 호출되는 이벤트입니다. (현재 HP, 최대 HP)
+    /// UI(HP바) 업데이트에 사용됩니다.
+    /// </summary>
     public event Action<int, int> OnHealthChanged;
+
+    /// <summary>
+    /// 체력이 0 이하가 되어 사망했을 때 호출되는 이벤트입니다.
+    /// </summary>
     public event Action OnDied;
 
-    // 필요시 외부 조회용
+    // --- 프로퍼티 ---
+    /// <summary>
+    /// 현재 체력을 반환합니다.
+    /// </summary>
     public int CurrentHP => currentHP;
+
+    /// <summary>
+    /// 캐릭터가 사망했는지 여부를 반환합니다.
+    /// </summary>
     public bool IsDead() => currentHP <= 0;
 
     private void Awake()
     {
+        // 시작 시 체력을 최대로 설정합니다.
         currentHP = maxHP;
     }
 
     private void Start()
     {
-        // 시작 시 현재값 알림(HP바 초기화)
+        // UI 등이 초기 체력 값을 알 수 있도록 이벤트를 한번 호출합니다.
         OnHealthChanged?.Invoke(currentHP, maxHP);
     }
 
+    /// <summary>
+    /// 캐릭터에게 데미지를 적용합니다. 피해량 감소 효과가 반영됩니다.
+    /// </summary>
+    /// <param name="damage">적용할 기본 데미지 양</param>
     public void ApplyDamage(int damage)
     {
         if (IsDead()) return;
 
-        currentHP = Mathf.Clamp(currentHP - Mathf.Abs(damage), 0, maxHP);
+        // 최종 데미지 = 기본 데미지 * (1 - 피해 감소율)
+        int finalDamage = Mathf.RoundToInt(Mathf.Abs(damage) * (1 - damageReductionFactor));
+
+        currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
         OnHealthChanged?.Invoke(currentHP, maxHP);
+
         if (currentHP <= 0) OnDied?.Invoke();
     }
 
+    /// <summary>
+    /// 캐릭터의 체력을 회복시킵니다.
+    /// </summary>
+    /// <param name="amount">회복할 체력 양</param>
     public void Heal(int amount)
     {
         if (IsDead()) return;
@@ -42,12 +80,24 @@ public class CharacterHealth : MonoBehaviour
         currentHP = Mathf.Clamp(currentHP + Mathf.Abs(amount), 0, maxHP);
         OnHealthChanged?.Invoke(currentHP, maxHP);
     }
-
-    // (호환 유지) 기존 코드에서 직접 호출하던 경우를 대비
-    public void ForceSetHP(int cur, int max)
+    
+    /// <summary>
+    /// 지정된 시간 동안 피해 감소 효과를 적용합니다. (예: 방어 스킬)
+    /// </summary>
+    /// <param name="reductionFactor">피해 감소율 (0.5 = 50% 감소)</param>
+    /// <param name="duration">지속 시간 (초)</param>
+    public void ApplyDamageReduction(float reductionFactor, float duration)
     {
-        maxHP = Mathf.Max(1, max);
-        currentHP = Mathf.Clamp(cur, 0, maxHP);
-        OnHealthChanged?.Invoke(currentHP, maxHP);
+        if (damageReductionCoroutine != null) StopCoroutine(damageReductionCoroutine);
+        damageReductionCoroutine = StartCoroutine(DamageReductionRoutine(reductionFactor, duration));
+    }
+
+    private IEnumerator DamageReductionRoutine(float factor, float duration)
+    {
+        damageReductionFactor = Mathf.Clamp01(factor);
+        Debug.Log($"피해 감소 {factor * 100}% 효과가 {duration}초 동안 활성화됩니다.");
+        yield return new WaitForSeconds(duration);
+        damageReductionFactor = 0f;
+        Debug.Log("피해 감소 효과가 종료되었습니다.");
     }
 }
