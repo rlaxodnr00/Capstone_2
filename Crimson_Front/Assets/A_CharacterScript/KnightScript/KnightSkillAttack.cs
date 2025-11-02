@@ -23,6 +23,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     [Header("스킬 설정")]
     public float launchForce = 15f;           // 투사체의 기본 속도 (x축)
     public float revertDelay = 0.25f;         // 스킬 무기 비주얼 유지 시간(원복 전 지연)
+    public bool invertFacingDirection = false; // true로 설정 시, 캐릭터 방향과 반대로 발사
     public float skillCooldown = 5f;          // 스킬 쿨다운(예시)
     public float minFireInterval = 0.1f;      // 연사 방지 최소 간격
 
@@ -117,8 +118,8 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         }
 
         // 바라보는 방향에 따라 +1/-1 (오른쪽 +1 가정)
-        float dirSign = Mathf.Sign(transform.localScale.x);
-        if (dirSign == 0f) dirSign = 1f;
+        float baseDir = transform.localScale.x < 0 ? 1f : -1f;
+        float dirSign = invertFacingDirection ? -baseDir : baseDir;
 
         switch (_currentSkill)
         {

@@ -10,12 +10,13 @@ using UnityEngine;
 public class SpearProjectile : MonoBehaviour
 {
     [Header("세팅")]
-    public float lifeTime = 5f;              // 자동 파괴까지의 시간
-    public int damage = 20;                  // 기본 피해량
-    public bool rotateToVelocity = true;     // 속도 방향으로 스프라이트 회전
+    public float lifeTime = 5f;          // 자동 파괴까지의 시간
+    public int damage = 20;              // 기본 피해량
 
     [Header("이펙트/사운드(선택)")]
     public GameObject hitEffectPrefab;
+
+    private FaceVelocity2D _faceVelocity;    // 회전 처리를 위한 참조
 
     private Rigidbody2D _rb;
     private GameObject _owner;               // 발사한 주체 (자기 자신 피해 무시 등에 사용)
@@ -23,6 +24,7 @@ public class SpearProjectile : MonoBehaviour
     private void Awake()
     {
         _rb = GetComponent<Rigidbody2D>();
+        _faceVelocity = GetComponent<FaceVelocity2D>(); // 같은 오브젝트에 있는 FaceVelocity2D를 찾음
     }
 
     private void OnEnable()
@@ -38,25 +40,11 @@ public class SpearProjectile : MonoBehaviour
     {
         _owner = owner;
         _rb.linearVelocity = initialVelocity;
-        UpdateRotationByVelocity();
+        
+        // FaceVelocity2D가 있다면 즉시 회전하도록 호출
+        _faceVelocity?.SnapNow();
     }
-
-    private void Update()
-    {
-        if (rotateToVelocity) UpdateRotationByVelocity();
-    }
-
-    private void UpdateRotationByVelocity()
-    {
-        if (!rotateToVelocity) return;
-        Vector2 v = _rb.linearVelocity;
-        if (v.sqrMagnitude > 0.0001f)
-        {
-            float angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
-            transform.rotation = Quaternion.Euler(0f, 0f, angle);
-        }
-    }
-
+    
     private void OnTriggerEnter2D(Collider2D other)
     {
         // 자기 자신(발사자)에게는 피해/충돌 무시

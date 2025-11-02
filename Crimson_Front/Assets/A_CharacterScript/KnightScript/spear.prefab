@@ -12,7 +12,8 @@ GameObject:
   - component: {fileID: 5992789006375488722}
   - component: {fileID: 6010259464520578541}
   - component: {fileID: 8111467932972719613}
-  - component: {fileID: 9142624713872971272}
+  - component: {fileID: -4660701048741781863}
+  - component: {fileID: 4164576293811603518}
   m_Layer: 0
   m_Name: spear
   m_TagString: Untagged
@@ -154,7 +155,22 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!114 &9142624713872971272
+--- !u!114 &-4660701048741781863
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6949648718150288506}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc0c683e2b9afba4298daa692b0b7187, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  lifeTime: 5
+  damage: 20
+  hitEffectPrefab: {fileID: 0}
+--- !u!114 &4164576293811603518
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -163,10 +179,17 @@ MonoBehaviour:
   m_GameObject: {fileID: 6949648718150288506}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc0c683e2b9afba4298daa692b0b7187, type: 3}
+  m_Script: {fileID: 11500000, guid: 42ad978d612c73b4bb57ac11be3be5f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lifeTime: 5
-  damage: 20
-  rotateToVelocity: 1
-  hitEffectPrefab: {fileID: 0}
+  damage: 15
+  arrowType: 0
+  gravityScaleNormal: 1.1
+  gravityScaleSnipe: 0.05
+  linearDrag: 0
+  rotateTarget: {fileID: 0}
+  spriteForward: {x: 0, y: 1}
+  additionalAngleOffsetDeg: 0
+  rotationLerp: 20
+  minAlignSpeed: 0.05
+  compensateForParentFlipX: 0

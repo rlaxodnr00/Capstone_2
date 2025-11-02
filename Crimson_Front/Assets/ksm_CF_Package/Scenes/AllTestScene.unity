@@ -173,6 +173,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Knight
       objectReference: {fileID: 0}
+    - target: {fileID: 1000010755293042, guid: 978fa2fb617654f5eaeff9da6fc7d116, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4000011028196368, guid: 978fa2fb617654f5eaeff9da6fc7d116, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -443,6 +447,7 @@ MonoBehaviour:
   hammerPrefab: {fileID: 120924454842599133, guid: 5428007a1c7c38e4cb2516d7e18db748, type: 3}
   launchForce: 20
   revertDelay: 0.25
+  invertFacingDirection: 0
   skillCooldown: 5
   minFireInterval: 0.1
 --- !u!1 &196255112 stripped
@@ -944,7 +949,7 @@ MonoBehaviour:
   - {fileID: 447161285}
   - {fileID: 1568121479}
   hideExtraButtons: 1
-  defaultCharacter: {fileID: 169151515}
+  defaultCharacter: {fileID: 683799005}
 --- !u!4 &936102467
 Transform:
   m_ObjectHideFlags: 0

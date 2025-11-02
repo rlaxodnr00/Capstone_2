@@ -57,6 +57,9 @@ public class ArrowProjectile : MonoBehaviour
 
         // 초기 속도 부여
         rb.linearVelocity = initialVelocity;
+        
+        // 디버깅용
+        Debug.Log($"[Projectile] v0 = {initialVelocity}  speed = {initialVelocity.magnitude}");
 
         // 발사 즉시 진행 방향으로 회전 정렬
         ApplyOrientationImmediate(initialVelocity);
