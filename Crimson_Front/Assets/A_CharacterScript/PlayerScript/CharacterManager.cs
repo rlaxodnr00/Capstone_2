@@ -30,6 +30,15 @@ public class CharacterManager : MonoBehaviour
         SetActiveCharacter(index);
     }
 
+    /// <summary>
+    /// 다음 캐릭터로 순환하며 전환합니다.
+    /// </summary>
+    public void SwitchToNextCharacter()
+    {
+        int nextIndex = (currentIndex + 1) % characters.Length;
+        SetActiveCharacter(nextIndex);
+    }
+
     private void SetActiveCharacter(int index)
     {
         // 모든 캐릭터 끄고 선택된 캐릭터만 켜기

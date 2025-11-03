@@ -8,7 +8,12 @@ public class SkillUIManager : MonoBehaviour
     [Header("스킬 버튼들 (원하는 만큼 등록)")]
     public Button[] skillButtons;
 
-    [Header("남는 버튼 처리 방식")]
+    [Header("캐릭터 전환 (선택 사항)")]
+    public CharacterManager characterManager;
+    public Button switchCharacterButton;
+
+    [Header("UI 참조")]
+    public APBar apBar; // AP 바 UI
     public bool hideExtraButtons = true;
 
     [Header("시작 시 자동 바인딩(시험용)")]
@@ -20,7 +25,13 @@ public class SkillUIManager : MonoBehaviour
     private void Start()
     {
         if (defaultCharacter != null) SetCharacter(defaultCharacter);
-        else HideOrDisableAllButtons();
+        else HideOrDisableAllButtons(); // defaultCharacter는 이제 사용되지 않지만, 호환성을 위해 남겨둡니다.
+
+        // 캐릭터 전환 버튼이 할당되어 있으면 리스너를 추가합니다.
+        if (switchCharacterButton != null && characterManager != null)
+        {
+            switchCharacterButton.onClick.AddListener(characterManager.SwitchToNextCharacter);
+        }
     }
 
     public void SetCharacter(GameObject character)
@@ -29,6 +40,7 @@ public class SkillUIManager : MonoBehaviour
         {
             Debug.LogWarning("[SkillUIManager] SetCharacter(null)");
             HideOrDisableAllButtons();
+            apBar?.SetTarget(null);
             currentSkill = null;
             currentCharacterObj = null;
             return;
@@ -44,7 +56,15 @@ public class SkillUIManager : MonoBehaviour
         {
             Debug.LogWarning($"[SkillUIManager] '{character.name}' 에 ICharacterSkill 이 없음");
             HideOrDisableAllButtons();
+            apBar?.SetTarget(null);
             return;
+        }
+
+        // AP 바 설정
+        var characterAP = character.GetComponent<CharacterAP>();
+        if (apBar != null)
+        {
+            apBar.SetTarget(characterAP);
         }
 
         // 스킬 이름 목록

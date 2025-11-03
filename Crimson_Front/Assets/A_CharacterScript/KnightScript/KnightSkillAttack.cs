@@ -7,20 +7,22 @@ using UnityEngine;
 /// - OnSkillShoot()에서 1회 발사/사용 후 자동으로 기본 상태 복귀.
 /// - 스킬 사용 시 WeaponSwap2D로 무기 비주얼을 잠깐 교체했다가 revertDelay 후 자동 복귀.
 /// </summary>
-public enum KnightSkillType { RushingSpear, IronWall, DestructionHammer }
- 
+public enum KnightSkillType { RushingSpear, IronWall/*, DestructionHammer*/ }
+
 public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 {
     [Header("참조")]
     public Transform firePoint;               // 발사 기준 위치
+    public CharacterAP characterAP;           // AP 관리 컴포넌트
     public WeaponSwap2D weaponSwap;           // 비주얼 스왑 컴포넌트
     public CharacterHealth health;            // (선택) IronWall 등 방어 스킬에 사용
 
     [Header("프리팹")]
     public GameObject spearPrefab;            // 창 투사체 프리팹 (SpearProjectile 포함)
-    public GameObject hammerPrefab;           // 해머 투사체 프리팹 (HammerProjectile/HammerProjectileOwnerSafe 포함)
+    //public GameObject hammerPrefab;           // 해머 투사체 프리팹 (HammerProjectile/HammerProjectileOwnerSafe 포함)
 
     [Header("스킬 설정")]
+    public int[] skillAPCosts = new int[] { 150, 200 }; // 스킬별 AP 소모량 (돌진창, 철벽 순)
     public float launchForce = 15f;           // 투사체의 기본 속도 (x축)
     public float revertDelay = 0.25f;         // 스킬 무기 비주얼 유지 시간(원복 전 지연)
     public bool invertFacingDirection = false; // true로 설정 시, 캐릭터 방향과 반대로 발사
@@ -38,6 +40,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         set => _currentSkill = value;
     }
 
+    private void Awake()
+    {
+        if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+    }
+
     private void Update()
     {
         // 예시 입력: Q를 눌러 스킬 발사
@@ -51,7 +58,13 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 
     #region ICharacterSkill 구현
 
-    public string[] GetSkillNames() => new[] { "돌진창", "철벽 방패", "파괴의 망치" };
+    public string[] GetSkillNames() => new[] { "돌진창", "철벽 방패"/*, "파괴의 망치"*/ };
+
+    public int GetSkillAPCost(int skillIndex)
+    {
+        if (skillIndex < 0 || skillIndex >= skillAPCosts.Length) return 0;
+        return skillAPCosts[skillIndex];
+    }
 
     public void ToggleBasicAttack()
     {
@@ -105,17 +118,26 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     /// </summary>
     public void OnSkillShoot()
     {
-        // 연사/쿨다운 체크
-        if (_coolingDown) return;
-        if (Time.time - _lastFireTime < minFireInterval) return;
-        _lastFireTime = Time.time;
-
         if (!_skillActive)
         {
             // 스킬 대기 상태가 아니면 기본 공격 등 다른 처리로 빠질 수 있음
             Debug.Log("기본 공격 또는 다른 행동");
             return;
         }
+
+        int requiredAP = GetSkillAPCost((int)_currentSkill);
+        if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
+        {
+            Debug.Log($"AP가 부족하여 '{_currentSkill}' 스킬을 사용할 수 없습니다.");
+            return;
+        }
+
+        // 연사/쿨다운 체크
+        if (_coolingDown) return;
+        if (Time.time - _lastFireTime < minFireInterval) return;
+        _lastFireTime = Time.time;
+
+        characterAP?.ConsumeAP(requiredAP);
 
         // 바라보는 방향에 따라 +1/-1 (오른쪽 +1 가정)
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
@@ -131,9 +153,9 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
                 UseIronWall();
                 break;
 
-            case KnightSkillType.DestructionHammer:
-                UseHammer(dirSign);
-                break;
+            //case KnightSkillType.DestructionHammer:
+            //    UseHammer(dirSign);
+            //    break;
         }
 
         // 스킬 1회 사용 후 기본 상태 복귀
@@ -180,26 +202,26 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         }
     }
 
-    private void UseHammer(float dirSign)
-    {
-        // (A) 비주얼: 해머 스왑
-        weaponSwap?.SwapOnce(SkillVisual.Hammer, revertDelay, this);
+    //private void UseHammer(float dirSign)
+    //{
+    //    // (A) 비주얼: 해머 스왑
+    //    weaponSwap?.SwapOnce(SkillVisual.Hammer, revertDelay, this);
 
-        // (B) 투사체 생성/발사(포물선 느낌)
-        if (hammerPrefab && firePoint)
-        {
-            var go = Instantiate(hammerPrefab, firePoint.position, Quaternion.identity);
-            var rb = go.GetComponent<Rigidbody2D>();
-            if (rb)
-            {
-                rb.linearVelocity = new Vector2(dirSign * launchForce * 0.7f, 5f);
-            }
+    //    // (B) 투사체 생성/발사(포물선 느낌)
+    //    if (hammerPrefab && firePoint)
+    //    {
+    //        var go = Instantiate(hammerPrefab, firePoint.position, Quaternion.identity);
+    //        var rb = go.GetComponent<Rigidbody2D>();
+    //        if (rb)
+    //        {
+    //            rb.linearVelocity = new Vector2(dirSign * launchForce * 0.7f, 5f);
+    //        }
 
-            // (선택) 소유자 주입(자기 자신 피해 무시 등)
-            var safe = go.GetComponent<HammerProjectileOwnerSafe>();
-            if (safe) safe.Init(gameObject);
-        }
-    }
+    //        // (선택) 소유자 주입(자기 자신 피해 무시 등)
+    //        var safe = go.GetComponent<HammerProjectileOwnerSafe>();
+    //        if (safe) safe.Init(gameObject);
+    //    }
+    //}
 
     private IEnumerator Co_Cooldown(float seconds)
     {
