@@ -156,8 +156,8 @@ MonoBehaviour:
   segments: 12
   jaggedness: 0.3
   width: 0.1
-  flickerCount: 8
+  flickerCount: 5
   flickerInterval: 0.1
-  lifetime: 1.6
+  lifetime: 0.3
   coreColor: {r: 1, g: 1, b: 1, a: 1}
   glowColor: {r: 0.7, g: 0.8, b: 1, a: 1}
