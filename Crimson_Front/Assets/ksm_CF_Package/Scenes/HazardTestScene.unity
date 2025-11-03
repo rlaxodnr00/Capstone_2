@@ -344,7 +344,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   eventManager: {fileID: 1868601254}
   demoEvents:
-  - {fileID: 11400000, guid: 70daa33f9815334459fc5184e0e5f1bf, type: 2}
+  - {fileID: 11400000, guid: b31971398afa2534f8e76c78028a0736, type: 2}
   currentTurn: 0
 --- !u!4 &256287387
 Transform:

@@ -13,6 +13,13 @@ public class BattleContext {
     public Action<string, int> OnEnvIcon;                    // (iconId, remainingTurns)
     public Random rng;                                       // 매치 공용 RNG(고정 시드)
     public int CurrentTurn;
+    public GlobalWindState? ActiveWind { get; private set; }
+    public Action<GlobalWindState?> OnGlobalWindChanged;
+
+    public void SetGlobalWind(GlobalWindState? state) {
+        ActiveWind = state;
+        OnGlobalWindChanged?.Invoke(state);
+    }
 }
 
 [Serializable]

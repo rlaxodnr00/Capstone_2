@@ -1,59 +1,47 @@
 ## 랜덤 환경 이벤트 가이드
 
-이 문서는 번개 구름과 같은 **환경 이벤트를 매 판 무작위로 등장**시키기 위한 설계 아이디어와 구현 예시를 정리한 안내서입니다.  
-프로그래밍 경험이 많지 않은 팀원도 흐름을 이해하고, 필요한 설정을 따라 할 수 있도록 작성했습니다.
+이 문서는 **환경 이벤트를 무작위로 배치**하여 전투 상황을 다채롭게 만드는 방법을 설명합니다.  
+난이도 조절, 긴장감 유도, 재플레이성 향상 등을 위해 기획 의도에 맞는 이벤트를 구성할 수 있습니다.
 
 ---
 
-### 1. 기본 개념 이해하기
+### 1. 핵심 구성요소
 
 - **CF_EventManager**  
-  전투 중 발생하는 모든 환경 이벤트를 관리합니다. `Schedule()`로 등록된 이벤트만 추적하며, 지정된 턴이 되면 자동으로 실행합니다.
+  전투 중 활성화되는 모든 환경 이벤트를 관리합니다. `Schedule()`에 등록된 이벤트만 추적하며, 설정된 시작 턴이 되면 자동으로 `Arm()`이 호출됩니다.
 
-- **HazardEventDef (스크립터블 오브젝트)**  
-  이벤트의 종류, 시작 턴, 지속 시간, 피해량, 범위, 프리팹 등의 데이터를 담고 있는 템플릿입니다.  
-  한 번 만들어 둔 SO 자산은 여러 번 복사해서 사용할 수 있습니다.
+- **HazardEventDef (ScriptableObject)**  
+  이벤트 정체성, 발동 시점, 피해 범위, 추가 파라미터 등을 정의하는 템플릿입니다. 새 이벤트는 보통 기존 SO를 복제한 뒤 세부 수치를 조정해서 사용합니다.
 
 - **ICombatEvent / LightningCloudEvent**  
-  실제로 게임 안에서 동작하는 스크립트입니다. `HazardEventDef`가 어떤 프리팹을 가리키느냐에 따라 번개, 화염 등 다양한 연출을 실행합니다.
+  실제 전투 씬에서 동작하는 스크립트입니다. `HazardEventDef`가 어떤 핸들러 프리팹을 가리키느냐에 따라 번개, 독구름 등 다양한 연출을 실행합니다.
+
+- **GlobalWindEvent**  
+  강풍 방향에 따라 이동 행동력(AP) 소모량을 조절하는 신규 이벤트입니다. 이벤트가 발동하면 `GlobalWindService`와 `BattleContext.SetGlobalWind()`에 상태를 공유해 다른 시스템이 손쉽게 값을 참조할 수 있습니다.
 
 ---
 
-### 2. 왜 랜덤 이벤트가 필요한가?
+### 2. 기본 제작 절차
 
-- 플레이할 때마다 새로운 긴장감과 변수를 추가할 수 있습니다.
-- 기획자가 원하는 이벤트 조합을 확률적으로 등장시켜, 지나치게 반복적인 패턴을 줄여 줍니다.
-- 게임 난이도나 밸런스를 테스트할 때도 다양한 상황을 쉽게 만들어 볼 수 있습니다.
-
----
-
-### 3. 준비 사항
-
-1. **이벤트 풀 구성**  
-   프로젝트 뷰에서 `HazardEventDef` SO를 여러 개 만들어 각각 다른 설정(예: 번개/얼음/독가스 등)을 갖도록 준비합니다.  
-   각 SO의 `eventHandlerPrefab`에는 해당 이벤트를 처리할 프리팹(예: `LightningCloudEvent`가 붙어 있는 프리팹)을 지정해야 합니다.
-
-2. **GameManager 또는 유사 컨트롤러**  
-   턴 흐름을 알고 있는 매니저 스크립트가 필요합니다. 이 스크립트가 `CF_EventManager.Instance.Schedule(def)`를 호출해 이벤트를 예약합니다.
-
-3. **맵 정보(Optional)**  
-   이벤트를 배치할 수 있는 좌표를 모아둔 `CF_MapProfile`이나 자체 리스트가 있다면 위치 추첨 시 활용할 수 있습니다.
+1. **HazardEventDef 준비**  
+   프로젝트 뷰에서 새 SO를 만들고 `eventHandlerPrefab`에 원하는 이벤트 핸들러 프리팹을 연결합니다.
+2. **맵/게임 로직에서 스케줄링**  
+   원하는 시점에 `CF_EventManager.Schedule(def)`를 호출하면, 매니저가 적절한 턴에 해당 이벤트를 자동으로 활성화합니다.
+3. **파라미터 조정**  
+   `durationTurns`, `worldPos`, `p` 구조체 등 세부 값을 채워 게임 디자인 의도에 맞게 조율합니다.
 
 ---
 
-### 4. 작동 흐름 요약
+### 3. 실행 흐름 요약
 
-1. 게임이 시작되면, GameManager가 랜덤 함수를 이용해 **이번 판에 등장할 이벤트 목록**을 정합니다.
-2. 선택된 이벤트를 `HazardEventDef` 기반으로 복제(혹은 새로 생성)하고, 시작 턴과 좌표를 채워 넣습니다.
-3. `CF_EventManager.Schedule()`로 예약하면, 매 턴마다 이벤트 매니저가 시작 턴을 체크해 자동으로 실행합니다.
-4. 추가로, 플레이 도중에도 조건을 만족하면 새 이벤트를 즉석에서 생성하고 즉시 예약할 수 있습니다.
+1. 게임이 시작되면 GameManager(또는 유사한 컨트롤러)가 이번 라운드에 등장할 이벤트 목록을 구성합니다.
+2. 각 이벤트는 `ScriptableObject.Instantiate`로 복제하여 개별 설정(시작 턴, 좌표 등)을 부여합니다.
+3. 준비가 끝난 이벤트는 `CF_EventManager.Schedule()`에 등록합니다.
+4. 매 턴 `OnTurnStart`가 호출될 때, 시작 턴이 도래한 이벤트는 `Arm()` → `Tick()` 순으로 실행되고, 지속 시간이 끝나면 `Disarm()` 됩니다.
 
 ---
 
-### 5. 샘플 코드
-
-아래 코드는 GameManager가 랜덤 이벤트를 준비하고, 턴마다 확률적으로 추가 이벤트를 만드는 예시입니다.  
-주석을 따라가면서 읽어 보세요.
+### 4. 샘플 코드
 
 ```csharp
 using System;
@@ -62,11 +50,11 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
-    public CF_EventManager eventManager;     // 씬에 있는 CF_EventManager 참조
-    public List<HazardEventDef> eventPool;   // 후보 이벤트 SO 목록
-    public int minEvents = 2;                // 한 판에 최소 등장할 이벤트 수
-    public int maxEvents = 5;                // 한 판에 최대 등장할 이벤트 수
-    public int seed = 1234;                  // 테스트 재현을 위한 시드 값
+    public CF_EventManager eventManager;
+    public List<HazardEventDef> eventPool;
+    public int minEvents = 2;
+    public int maxEvents = 5;
+    public int seed = 1234;
 
     private System.Random rng;
 
@@ -75,37 +63,29 @@ public class GameManager : MonoBehaviour
         rng = new System.Random(seed);
         eventManager = CF_EventManager.Instance;
 
-        // 1) 이번 판에 등장할 이벤트 수 확정
         int count = rng.Next(minEvents, maxEvents + 1);
-
         for (int i = 0; i < count; i++)
         {
-            // 2) 풀에서 무작위 SO 하나 선택
             var baseDef = eventPool[rng.Next(eventPool.Count)];
-
-            // 3) 원본을 보존하기 위해 복제본 생성
             var def = ScriptableObject.Instantiate(baseDef);
 
-            // 4) 복제본에 이번 판 전용 설정 덮어쓰기
             def.eventId = $"{baseDef.eventId}_{i}";
-            def.startTurn = rng.Next(1, 6);              // 1~5턴 사이 랜덤
-            def.worldPos = PickRandomValidPosition();    // 좌표 지정
+            def.startTurn = rng.Next(1, 6);
+            def.worldPos = PickRandomValidPosition();
 
-            // 5) CF_EventManager에 예약
             eventManager.Schedule(def);
         }
     }
 
     public void OnTurnStart(int turn)
     {
-        // 6) 매 턴 30% 확률로 추가 이벤트 예약
         if (rng.NextDouble() < 0.3)
         {
             var baseDef = eventPool[rng.Next(eventPool.Count)];
             var def = ScriptableObject.Instantiate(baseDef);
 
             def.eventId = $"{baseDef.eventId}_Turn{turn}";
-            def.startTurn = turn + 1;                    // 다음 턴에 발동
+            def.startTurn = turn + 1;
             def.worldPos = PickRandomValidPosition();
 
             eventManager.Schedule(def);
@@ -114,8 +94,6 @@ public class GameManager : MonoBehaviour
 
     private Vector2 PickRandomValidPosition()
     {
-        // 실제 게임에서는 맵 데이터에서 유효 타일을 골라야 합니다.
-        // 여기서는 단순화를 위해 특정 범위 내에서 랜덤 좌표를 반환합니다.
         float x = (float)rng.NextDouble() * 10f - 5f;
         float y = (float)rng.NextDouble() * 10f - 5f;
         return new Vector2(x, y);
@@ -123,43 +101,72 @@ public class GameManager : MonoBehaviour
 }
 ```
 
-#### 코드 핵심 포인트
+---
 
-- **이벤트 풀(eventPool)**: 모든 후보 SO를 리스트에 넣어 두고 랜덤으로 뽑습니다.  
-- **ScriptableObject.Instantiate**: 원본 SO를 수정하지 않도록 복제본을 만든 뒤, 시작 턴과 좌표를 덮어씁니다.  
-- **Schedule 호출**: 매니저에 등록만 하면, 해당 턴이 되었을 때 자동으로 `LightningCloudEvent` 같은 핸들러가 실행됩니다.  
-- **OnTurnStart**: 전투 시스템에서 턴이 시작될 때 GameManager도 함께 호출되도록 연결해야 합니다. (예: `CF_EventManager.OnTurnStart` 직후에 GameManager의 `OnTurnStart`를 실행)
+### 5. 테스트 체크리스트
+
+- GameManager와 CF_EventManager가 동일한 씬에 존재하는지 확인하십시오.
+- 준비한 `eventPool`에 번개/강풍 등 사용할 SO를 드래그해 둡니다.
+- 플레이 모드에서 콘솔 로그(`Debug.Log`)를 통해 이벤트가 언제 스케줄되는지 추적합니다.
+- 동일 시드로 반복 테스트 후, 다른 시드를 적용해 조합 변화를 점검합니다.
 
 ---
 
-### 6. 테스트 방법
+### 6. 자주 묻는 질문
 
-1. GameManager와 CF_EventManager가 같은 씬에 있는지 확인합니다.  
-2. GameManager의 `eventPool`에 번개 이벤트 SO들을 드래그해 넣습니다.  
-3. 플레이 모드에서 콘솔 로그(`Debug.Log`)를 통해 예약 시점과 피해 적용 로그(`[DemoActor] ... took ...`)를 확인합니다.  
-4. 시드를 고정하면 같은 랜덤 시퀀스를 재현할 수 있고, 시드를 변경하면 완전히 새로운 조합을 시험해 볼 수 있습니다.
+**Q. 이벤트가 특정 위치에만 반복해서 등장합니다.**  
+A. `PickRandomValidPosition()` 등 위치 선정 로직에 지형/디자인 규칙을 반영했는지 확인하고, 필요하면 맵 데이터 기반의 후보 리스트를 구축하는 것을 추천합니다.
 
----
+**Q. 이벤트 개수가 너무 많거나 적습니다.**  
+A. `minEvents`, `maxEvents`, `OnTurnStart` 확률 값을 조절해 밸런스를 맞추십시오.
 
-### 7. 자주 묻는 질문
-
-**Q. 번개가 항상 같은 위치에서 떨어지는 것 같아요.**  
-A. `PickRandomValidPosition()`에서 실제 맵 데이터를 사용하도록 수정해야 합니다. 맵 타일 리스트나 플레이어 반경 등을 고려한 위치 선택 로직을 구현하세요.
-
-**Q. 이벤트가 너무 자주/드물게 등장합니다.**  
-A. `minEvents`, `maxEvents`, `OnTurnStart`의 확률(예제에서는 30%)을 조정해 밸런스를 맞출 수 있습니다.
-
-**Q. 이벤트 종류를 제한하고 싶어요.**  
-A. `eventPool`을 상황에 따라 바꿔 주면 됩니다. 예를 들어 보스 전에는 특정 SO만 넣는 식으로 조절할 수 있습니다.
+**Q. 이벤트 종류를 상황에 따라 제한하고 싶습니다.**  
+A. `eventPool`을 라운드 조건에 맞게 변경하거나, 스케줄 입력 단계에서 `CF_EventManager.IsActive(eventId)`로 중복 여부를 제어할 수 있습니다.
 
 ---
 
-### 8. 다음 단계 제안
+### 7. 다음 단계 제안
 
-- `CF_EventPlanner` 같은 별도 클래스에서 위치 선정과 난수 로직을 담당하게 만들어 GameManager를 깔끔하게 유지하세요.
-- 이벤트가 겹쳐서 너무 혼란스러울 경우, `CF_EventManager.IsActive(eventId)`를 이용해 중복을 막거나, 턴 제한을 추가하는 것도 좋습니다.
-- QA나 밸런스 팀이 쉽게 테스트할 수 있도록, 시드를 입력받는 UI나 콘솔 명령을 제공하는 것도 추천합니다.
+- `CF_EventPlanner` 등 별도 모듈에서 복잡한 배치 로직을 캡슐화해 GameManager를 간결하게 유지하십시오.
+- 강풍과 같은 글로벌 효과는 UI/사운드 시스템과 연동해 플레이어에게 명확한 피드백을 제공하십시오.
+- QA 단계에서는 디버그 UI나 콘솔 명령을 활용해 특정 이벤트를 강제로 소환/제거하면서 동작을 검증하는 것을 권장합니다.
 
 ---
 
-이 문서를 참고하여 팀이 원하는 방식으로 랜덤 환경 이벤트를 설계하고, 게임 플레이에 다양성을 더해 보세요!
+### 8. 강풍(GlobalWindEvent) 가이드
+
+- **핵심 기능**  
+  정해진 방향으로 부는 바람을 정의하고, 이동 방향에 따라 행동력(AP) 소모 배율을 조정합니다. 순풍 이동 시 비용 감소, 역풍 이동 시 비용 증가, 측풍은 별도 배율을 사용합니다.
+
+- **파라미터 설정**  
+  - Inspector 기본값  
+    - `defaultWindDirection`: 기본 풍향 벡터.  
+    - `withWindCostMultiplier`: 순풍(바람과 같은 방향) 이동 시 배율.  
+    - `againstWindCostMultiplier`: 역풍 이동 시 배율.  
+    - `crossWindCostMultiplier`: 측풍(직각 방향) 이동 시 배율.  
+    - `crossDotThreshold`: 순/역풍으로 판정할 최소 cos 값(0~0.95).  
+  - `HazardEventDef.p` 필드로 런타임 덮어쓰기  
+    - `f1`, `f2`: 풍향 벡터(X, Y) 재정의.  
+    - `f3`: 측풍 이동 배율.  
+    - `i1`, `i2`: 순풍/역풍 배율을 100배 스케일(예: 75 → 0.75)로 입력.  
+    - `i3`: 순/역풍 임계값을 0~100 범위로 입력(예: 25 → 0.25).  
+    - `s1`: `"N"`, `"SW"`, `"1,0.5"` 등 문자열 형태 풍향도 지원합니다.
+
+- **연출 요소**  
+  - `windVisualPrefab`을 지정하면 이벤트 위치에 연출용 프리팹을 배치하고 바람 방향에 맞춰 회전시킵니다.  
+  - `windLoopClip`을 설정하면 이벤트 지속 동안 루프 사운드를 재생합니다.
+
+- **시스템 연동**  
+  - 이벤트가 `Arm()`되면 `GlobalWindService.Activate()`와 `BattleContext.SetGlobalWind()`가 호출되어 현재 풍향 정보가 공유됩니다.  
+  - 이동/AI 시스템은 `GlobalWindService.GetAdjustedCost(moveDir, baseCost)`로 즉시 보정된 행동력 값을 계산할 수 있습니다.  
+  - 바람 상태 변화를 감지하려면 `GlobalWindService.WindChanged` 또는 `BattleContext.OnGlobalWindChanged`에 구독하십시오.  
+  - `Disarm()` 시에는 바람 정보가 자동으로 해제되므로, 연동 시스템에서 상태 초기화를 수행할 필요가 있는지 확인하십시오.
+
+- **디자인 팁**  
+  - 순풍 배율을 1보다 작게, 역풍 배율을 1보다 크게 설정하면 직관적인 체감이 가능합니다.  
+  - 측풍 배율은 1로 두고, 순/역풍만 크게 조절하면 부담 없는 난이도 조정을 할 수 있습니다.  
+  - 번개, 독구름 등 다른 이벤트와 동시에 등장할 때는 `areaRadius`나 지속 턴을 조절해 과도한 페널티가 겹치지 않도록 주의하십시오.
+
+---
+
+필요에 따라 위 내용을 기반으로 추가 이벤트를 설계하거나, 기존 이벤트의 파라미터를 조합해 보다 풍부한 전투 상황을 만들어 보십시오.
