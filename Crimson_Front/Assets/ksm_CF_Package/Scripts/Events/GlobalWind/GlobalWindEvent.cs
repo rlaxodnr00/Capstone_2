@@ -22,7 +22,10 @@ public class GlobalWindEvent : HazardEventBase
     private GameObject _windVisual;
     private AudioSource _loopSource;
     private GlobalWindState _currentState;
+    public GlobalWindState CurrentState => _currentState;
     private bool _registered;
+    public bool IsRegistered => _registered;
+
 
     public override void Arm(HazardEventDef def, BattleContext ctx)
     {

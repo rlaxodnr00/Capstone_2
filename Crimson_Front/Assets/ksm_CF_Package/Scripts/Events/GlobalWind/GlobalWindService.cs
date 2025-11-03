@@ -51,6 +51,8 @@ public static class GlobalWindService
     public static bool HasActiveWind => _state.HasValue;
 
     public static GlobalWindState? Current => _state;
+    public static Vector2? CurrentDirection => _state?.direction;
+    public static float? CurrentWithWindMultiplier => _state?.withWindMultiplier;
 
     public static void Activate(GlobalWindState state, object owner)
     {

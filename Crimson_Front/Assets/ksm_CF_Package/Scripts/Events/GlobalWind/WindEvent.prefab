@@ -49,7 +49,7 @@ MonoBehaviour:
   againstWindCostMultiplier: 1.5
   crossWindCostMultiplier: 1
   crossDotThreshold: 0.25
-  windVisualPrefab: {fileID: 0}
+  windVisualPrefab: {fileID: 7808013198795074092, guid: 9208309c43139614aa260fd58f72dbdb, type: 3}
   windVisualOffset: {x: 0, y: 0}
   parentVisualToEvent: 1
   windLoopClip: {fileID: 0}

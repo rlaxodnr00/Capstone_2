@@ -343,8 +343,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   eventManager: {fileID: 1868601254}
-  demoEvents:
-  - {fileID: 11400000, guid: b31971398afa2534f8e76c78028a0736, type: 2}
+  demoEvents: []
   currentTurn: 0
 --- !u!4 &256287387
 Transform:
@@ -475,6 +474,72 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9762fa00f4dd6674986f3133d9609b62, type: 3}
+--- !u!1 &864455663
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 864455665}
+  - component: {fileID: 864455664}
+  m_Layer: 0
+  m_Name: EventTest
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &864455664
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864455663}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b87db024bbbece143993bfafdc2687c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  eventPool:
+  - template: {fileID: 11400000, guid: b31971398afa2534f8e76c78028a0736, type: 2}
+    overrideStartRange: 0
+    minStartTurn: 1
+    maxStartTurn: 5
+    overrideDurationRange: 1
+    minDuration: 3
+    maxDuration: 6
+  - template: {fileID: 11400000, guid: 70daa33f9815334459fc5184e0e5f1bf, type: 2}
+    overrideStartRange: 0
+    minStartTurn: 1
+    maxStartTurn: 5
+    overrideDurationRange: 1
+    minDuration: 2
+    maxDuration: 4
+  defaultMinStartTurn: 1
+  defaultMaxStartTurn: 5
+  defaultMinDuration: 1
+  defaultMaxDuration: 3
+  triggerAutomatically: 1
+  autoTriggerDelaySeconds: 3
+  manualTriggerKey: 116
+--- !u!4 &864455665
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 864455663}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &962517394
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -532,6 +597,51 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d3b696ca2d463244dbce92e5e8e630c0, type: 3}
+--- !u!1 &963391588
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 963391590}
+  - component: {fileID: 963391589}
+  m_Layer: 0
+  m_Name: GetWindTestObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &963391589
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963391588}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8ffad4f4f33de41a1d75933514097b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  baseApCost: 4
+--- !u!4 &963391590
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 963391588}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1868601253
 GameObject:
   m_ObjectHideFlags: 0
@@ -588,3 +698,5 @@ SceneRoots:
   - {fileID: 296473275}
   - {fileID: 722376142}
   - {fileID: 44353917}
+  - {fileID: 963391590}
+  - {fileID: 864455665}

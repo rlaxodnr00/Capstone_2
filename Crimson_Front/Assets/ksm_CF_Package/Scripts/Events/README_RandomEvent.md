@@ -138,35 +138,36 @@ A. `eventPool`을 라운드 조건에 맞게 변경하거나, 스케줄 입력 �
 - **핵심 기능**  
   정해진 방향으로 부는 바람을 정의하고, 이동 방향에 따라 행동력(AP) 소모 배율을 조정합니다. 순풍 이동 시 비용 감소, 역풍 이동 시 비용 증가, 측풍은 별도 배율을 사용합니다.
 
-- **파라미터 설정**  
-  - Inspector 기본값  
-    - `defaultWindDirection`: 기본 풍향 벡터.  
-    - `withWindCostMultiplier`: 순풍(바람과 같은 방향) 이동 시 배율.  
-    - `againstWindCostMultiplier`: 역풍 이동 시 배율.  
-    - `crossWindCostMultiplier`: 측풍(직각 방향) 이동 시 배율.  
-    - `crossDotThreshold`: 순/역풍으로 판정할 최소 cos 값(0~0.95).  
-  - `HazardEventDef.p` 필드로 런타임 덮어쓰기  
-    - `f1`, `f2`: 풍향 벡터(X, Y) 재정의.  
-    - `f3`: 측풍 이동 배율.  
-    - `i1`, `i2`: 순풍/역풍 배율을 100배 스케일(예: 75 → 0.75)로 입력.  
-    - `i3`: 순/역풍 임계값을 0~100 범위로 입력(예: 25 → 0.25).  
+- **파라미터 설정**
+
+  - Inspector 기본값
+    - `defaultWindDirection`: 기본 풍향 벡터.
+    - `withWindCostMultiplier`: 순풍(바람과 같은 방향) 이동 시 배율.
+    - `againstWindCostMultiplier`: 역풍 이동 시 배율.
+    - `crossWindCostMultiplier`: 측풍(직각 방향) 이동 시 배율.
+    - `crossDotThreshold`: 순/역풍으로 판정할 최소 cos 값(0~0.95).
+  - `HazardEventDef.p` 필드로 런타임 덮어쓰기
+    - `f1`, `f2`: 풍향 벡터(X, Y) 재정의.
+    - `f3`: 측풍 이동 배율.
+    - `i1`, `i2`: 순풍/역풍 배율을 100배 스케일(예: 75 → 0.75)로 입력.
+    - `i3`: 순/역풍 임계값을 0~100 범위로 입력(예: 25 → 0.25).
     - `s1`: `"N"`, `"SW"`, `"1,0.5"` 등 문자열 형태 풍향도 지원합니다.
 
-- **연출 요소**  
-  - `windVisualPrefab`을 지정하면 이벤트 위치에 연출용 프리팹을 배치하고 바람 방향에 맞춰 회전시킵니다.  
+- **연출 요소**
+
+  - `windVisualPrefab`을 지정하면 이벤트 위치에 연출용 프리팹을 배치하고 바람 방향에 맞춰 회전시킵니다.
   - `windLoopClip`을 설정하면 이벤트 지속 동안 루프 사운드를 재생합니다.
 
-- **시스템 연동**  
-  - 이벤트가 `Arm()`되면 `GlobalWindService.Activate()`와 `BattleContext.SetGlobalWind()`가 호출되어 현재 풍향 정보가 공유됩니다.  
-  - 이동/AI 시스템은 `GlobalWindService.GetAdjustedCost(moveDir, baseCost)`로 즉시 보정된 행동력 값을 계산할 수 있습니다.  
-  - 바람 상태 변화를 감지하려면 `GlobalWindService.WindChanged` 또는 `BattleContext.OnGlobalWindChanged`에 구독하십시오.  
+- **시스템 연동**
+
+  - 이벤트가 `Arm()`되면 `GlobalWindService.Activate()`와 `BattleContext.SetGlobalWind()`가 호출되어 현재 풍향 정보가 공유됩니다.
+  - 이동/AI 시스템은 `GlobalWindService.GetAdjustedCost(moveDir, baseCost)`로 즉시 보정된 행동력 값을 계산할 수 있습니다.
+  - 바람 상태 변화를 감지하려면 `GlobalWindService.WindChanged` 또는 `BattleContext.OnGlobalWindChanged`에 구독하십시오.
   - `Disarm()` 시에는 바람 정보가 자동으로 해제되므로, 연동 시스템에서 상태 초기화를 수행할 필요가 있는지 확인하십시오.
 
-- **디자인 팁**  
-  - 순풍 배율을 1보다 작게, 역풍 배율을 1보다 크게 설정하면 직관적인 체감이 가능합니다.  
-  - 측풍 배율은 1로 두고, 순/역풍만 크게 조절하면 부담 없는 난이도 조정을 할 수 있습니다.  
+- **디자인 팁**
+  - 순풍 배율을 1보다 작게, 역풍 배율을 1보다 크게 설정하면 직관적인 체감이 가능합니다.
+  - 측풍 배율은 1로 두고, 순/역풍만 크게 조절하면 부담 없는 난이도 조정을 할 수 있습니다.
   - 번개, 독구름 등 다른 이벤트와 동시에 등장할 때는 `areaRadius`나 지속 턴을 조절해 과도한 페널티가 겹치지 않도록 주의하십시오.
 
 ---
-
-필요에 따라 위 내용을 기반으로 추가 이벤트를 설계하거나, 기존 이벤트의 파라미터를 조합해 보다 풍부한 전투 상황을 만들어 보십시오.
