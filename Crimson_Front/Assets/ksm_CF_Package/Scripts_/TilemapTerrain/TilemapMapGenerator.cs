@@ -37,6 +37,9 @@ public class TilemapHillsGenerator : MonoBehaviour
     public bool randomizeSeed = true;
     public int seed = 12345;
 
+    [Header("Seed Relay")]
+    public bool useSeedRelay = true;
+
     [Header("다중 노이즈(언덕 뼈대)")]
     public int targetWavelength = 14;
     [Range(1, 5)] public int octaves = 3;
@@ -133,9 +136,28 @@ public class TilemapHillsGenerator : MonoBehaviour
 
     void InitSeed()
     {
-        int s = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
-        prng = new System.Random(s);
-        seed = s;
+        SeedRelay relay = useSeedRelay ? SeedRelay.Instance : null;
+        if (relay != null)
+        {
+            int relaySeed;
+            if (relay.CurrentSeed.HasValue)
+            {
+                relaySeed = relay.CurrentSeed.Value;
+            }
+            else
+            {
+                relaySeed = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+                relay.SetSeed(relaySeed);
+            }
+
+            prng = new System.Random(relaySeed);
+            seed = relaySeed;
+            return;
+        }
+
+        int fallbackSeed = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+        prng = new System.Random(fallbackSeed);
+        seed = fallbackSeed;
     }
 
     int[] BuildHeightMapSmart()
