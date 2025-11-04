@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a52d3d7d535073478d9b88a29ec9dfd, type: 3}
+  m_Name: ArrowRainEvent
+  m_EditorClassIdentifier: 
+  eventId: ArrowRain
+  icon: {fileID: 0}
+  startTurn: 1
+  durationTurns: 1
+  trigger: 2
+  worldPos: {x: 0, y: 0}
+  areaRadius: 1
+  yThreshold: 0
+  damage:
+    amount: 25
+    type: event
+  p:
+    f1: 0
+    f2: 0
+    f3: 0
+    i1: 0
+    i2: 0
+    i3: 0
+    s1: 
+    s2: 
+  eventHandlerPrefab: {fileID: 7447027710260133854, guid: 3c565c5917d488c4996e10bb60f0b0ab, type: 3}

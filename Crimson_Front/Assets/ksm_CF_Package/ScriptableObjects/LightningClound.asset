@@ -21,8 +21,8 @@ MonoBehaviour:
   areaRadius: 2
   yThreshold: 0
   damage:
-    amount: 30
-    type: lightning
+    amount: 50
+    type: event
   p:
     f1: 0
     f2: 0

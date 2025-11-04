@@ -31,6 +31,8 @@ public class CF_EventManager : MonoBehaviour {
 
     public void InjectContext(BattleContext ctx) { _ctx = ctx; }
 
+    public int CurrentTurn => _ctx != null ? _ctx.CurrentTurn : 0;
+
     public void Schedule(HazardEventDef def) { _scheduled.Add(def); }
 
     public void Cancel(string eventId) {
@@ -40,6 +42,17 @@ public class CF_EventManager : MonoBehaviour {
                 _active.RemoveAt(i);
             }
         }
+
+        for (int i = _scheduled.Count - 1; i >= 0; --i) {
+            if (_scheduled[i].eventId == eventId) {
+                _scheduled.RemoveAt(i);
+            }
+        }
+    }
+
+    public bool IsScheduled(string eventId) {
+        foreach (var def in _scheduled) if (def.eventId == eventId) return true;
+        return false;
     }
 
     public bool IsActive(string eventId) {

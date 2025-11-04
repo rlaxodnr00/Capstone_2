@@ -518,10 +518,19 @@ MonoBehaviour:
     overrideDurationRange: 1
     minDuration: 2
     maxDuration: 4
+  - template: {fileID: 11400000, guid: cead1698d5b4a634aa7766cd9704f34c, type: 2}
+    overrideStartRange: 0
+    minStartTurn: 1
+    maxStartTurn: 5
+    overrideDurationRange: 1
+    minDuration: 3
+    maxDuration: 6
   defaultMinStartTurn: 1
   defaultMaxStartTurn: 5
   defaultMinDuration: 1
   defaultMaxDuration: 3
+  chainEvents: 1
+  chainDelaySeconds: 0
   triggerAutomatically: 1
   autoTriggerDelaySeconds: 3
   manualTriggerKey: 116

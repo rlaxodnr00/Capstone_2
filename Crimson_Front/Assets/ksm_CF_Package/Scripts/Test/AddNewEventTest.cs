@@ -53,6 +53,13 @@ public class AddNewEventTest : MonoBehaviour
     [Tooltip("개별 설정을 사용하지 않는 이벤트에 적용될 최대 지속 턴")]
     public int defaultMaxDuration = 3;
 
+    [Header("Loop Settings")]
+    [Tooltip("Automatically schedule another event once the current one completes.")]
+    public bool chainEvents = true;
+
+    [Tooltip("Delay before triggering the next chained event (seconds).")]
+    public float chainDelaySeconds = 0f;
+
     [Header("실행 트리거")]
     [Tooltip("씬 시작 후 일정 시간이 지나면 자동으로 한 번 실행합니다.")]
     public bool triggerAutomatically = true;
@@ -65,6 +72,11 @@ public class AddNewEventTest : MonoBehaviour
 
     private bool _autoTriggered;
     private System.Random _rng;
+    private bool _hasPendingEvent;
+    private string _currentEventId;
+    private bool _currentEventActivated;
+    private bool _manualChainRequested;
+    private bool _chainInvocationInProgress;
 
     private void Awake()
     {
@@ -89,54 +101,154 @@ public class AddNewEventTest : MonoBehaviour
         {
             TryScheduleRandomEvent();
         }
+
+        MonitorEventChain();
+    }
+
+    private void OnDisable()
+    {
+        CancelInvoke(nameof(TriggerChainedEvent));
     }
 
     /// <summary>
-    /// 이벤트 풀에서 하나를 무작위로 골라 스케줄합니다.
+    /// Picks a random event from the pool and schedules it.
     /// </summary>
     public void TryScheduleRandomEvent()
     {
-        if (CF_EventManager.Instance == null)
+        if (_hasPendingEvent)
         {
-            Debug.LogWarning("[AddNewEventTest] CF_EventManager.Instance가 존재하지 않습니다.");
+            if (!_chainInvocationInProgress)
+            {
+                _manualChainRequested = true;
+            }
+            return;
+        }
+
+        var manager = CF_EventManager.Instance;
+        if (manager == null)
+        {
+            Debug.LogWarning("[AddNewEventTest] CF_EventManager.Instance is missing.");
             return;
         }
 
         if (eventPool == null || eventPool.Count == 0)
         {
-            Debug.LogWarning("[AddNewEventTest] eventPool이 비어 있습니다. Inspector에서 이벤트를 추가하세요.");
+            Debug.LogWarning("[AddNewEventTest] eventPool is empty. Add entries in the Inspector.");
             return;
         }
 
-        // 1. 이벤트 풀에서 무작위로 하나 선택
+        // 1. Pick a random entry from the event pool
         var entry = eventPool[_rng.Next(eventPool.Count)];
         if (entry == null || entry.template == null)
         {
-            Debug.LogWarning("[AddNewEventTest] 선택한 EventConfig 또는 template이 비어 있습니다.");
+            Debug.LogWarning("[AddNewEventTest] Selected EventConfig or template is null.");
             return;
         }
 
-        // 2. 템플릿을 복제해 스케줄링용 인스턴스를 생성
+        // 2. Clone the template to create a scheduling instance
         var def = ScriptableObject.Instantiate(entry.template);
 
-        // 3. 이벤트 고유 ID를 갱신해 중복을 피합니다.
+        // 3. Refresh the event ID to avoid duplicates
         string uniqueSuffix = Guid.NewGuid().ToString("N").Substring(0, 6);
         def.eventId = $"{entry.template.eventId}_{uniqueSuffix}";
 
-        // 4. 시작 턴과 지속 턴을 이벤트 종류에 따라 계산
+        // 4. Calculate start and duration turns for this event
         (int startMin, int startMax) = ResolveRange(entry.overrideStartRange, entry.minStartTurn, entry.maxStartTurn, defaultMinStartTurn, defaultMaxStartTurn);
         (int durationMin, int durationMax) = ResolveRange(entry.overrideDurationRange, entry.minDuration, entry.maxDuration, defaultMinDuration, defaultMaxDuration);
 
-        def.startTurn = RandomRangeInclusive(startMin, startMax);
+        int currentTurn = manager.CurrentTurn;
+        int startOffset = Mathf.Max(0, RandomRangeInclusive(startMin, startMax));
+        def.startTurn = currentTurn + startOffset;
         def.durationTurns = Mathf.Max(1, RandomRangeInclusive(durationMin, durationMax));
 
-        // 5. 이벤트 유형에 맞는 추가 파라미터를 조정합니다.
+        // 5. Adjust extra parameters for the specific event type
         ConfigureSpecialParams(def, entry);
 
-        // 6. 이벤트를 스케줄링 큐에 등록합니다.
-        CF_EventManager.Instance.Schedule(def);
+        // 6. Submit the event to the scheduling queue
+        manager.Schedule(def);
 
-        Debug.Log($"[AddNewEventTest] 이벤트 스케줄 완료: {def.eventId} (startTurn={def.startTurn}, duration={def.durationTurns})");
+        Debug.Log($"[AddNewEventTest] Event scheduled: {def.eventId} (startTurn={def.startTurn}, duration={def.durationTurns})");
+
+        _currentEventId = def.eventId;
+        _hasPendingEvent = true;
+        _currentEventActivated = false;
+        _manualChainRequested = false;
+        CancelInvoke(nameof(TriggerChainedEvent));
+    }
+
+    private void MonitorEventChain()
+    {
+        if (!_hasPendingEvent || string.IsNullOrEmpty(_currentEventId))
+        {
+            return;
+        }
+
+        var manager = CF_EventManager.Instance;
+        if (manager == null)
+        {
+            _hasPendingEvent = false;
+            _currentEventId = null;
+            _currentEventActivated = false;
+            _manualChainRequested = false;
+            CancelInvoke(nameof(TriggerChainedEvent));
+            return;
+        }
+
+        bool isActive = manager.IsActive(_currentEventId);
+        bool isScheduled = manager.IsScheduled(_currentEventId);
+
+        if (isActive)
+        {
+            _currentEventActivated = true;
+            return;
+        }
+
+        if (!_currentEventActivated && isScheduled)
+        {
+            return;
+        }
+
+        _hasPendingEvent = false;
+        _currentEventId = null;
+        _currentEventActivated = false;
+
+        bool shouldChain = chainEvents || _manualChainRequested;
+        _manualChainRequested = false;
+
+        if (shouldChain)
+        {
+            ScheduleChainedEvent();
+        }
+    }
+
+    private void ScheduleChainedEvent()
+    {
+        if (!isActiveAndEnabled)
+        {
+            return;
+        }
+
+        float delay = Mathf.Max(0f, chainDelaySeconds);
+        CancelInvoke(nameof(TriggerChainedEvent));
+        Invoke(nameof(TriggerChainedEvent), delay);
+    }
+
+    private void TriggerChainedEvent()
+    {
+        if (!isActiveAndEnabled)
+        {
+            return;
+        }
+
+        _chainInvocationInProgress = true;
+        try
+        {
+            TryScheduleRandomEvent();
+        }
+        finally
+        {
+            _chainInvocationInProgress = false;
+        }
     }
 
     /// <summary>
