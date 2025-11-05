@@ -14,6 +14,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     public GameObject daggerPrefab;           // 단검 투사체 프리팹 (DaggerProjectile 포함)
     public GameObject bombPrefab;             // 기습 폭탄 프리팹 (AmbushBomb 포함)
     [Header("스킬 설정")]
+    public int basicAttackAPCost = 10; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 100, 250 }; // 스킬별 AP 소모량 (단검, 폭탄 순)
     public float daggerLaunchForce = 20f;     // 단검 투사체의 속도
     public float revertDelay = 0.2f;          // 스킬 비주얼 유지 시간
@@ -90,12 +91,19 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 
     public void OnSkillShoot()
     {
-        if (!_skillActive) return;
+        if (!_skillActive)
+        {
+            // 스킬이 활성화되지 않았으면 기본 공격으로 간주하고 AP 소모
+            Debug.Log("기본 공격 시도");
+            if (characterAP != null && !characterAP.ConsumeAP(basicAttackAPCost)) return;
+            return; // 기본 공격은 별도 애니메이션/로직을 따르므로 여기서는 AP 소모만 처리
+        }
 
         int requiredAP = GetSkillAPCost((int)_currentSkill);
         if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
         {
             Debug.Log($"AP가 부족하여 '{_currentSkill}' 스킬을 사용할 수 없습니다.");
+            _skillActive = false; // AP 부족 시 스킬 준비 상태 해제
             return;
         }
 

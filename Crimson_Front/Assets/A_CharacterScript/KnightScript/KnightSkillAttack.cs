@@ -22,6 +22,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     //public GameObject hammerPrefab;           // 해머 투사체 프리팹 (HammerProjectile/HammerProjectileOwnerSafe 포함)
 
     [Header("스킬 설정")]
+    public int basicAttackAPCost = 15; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 150, 200 }; // 스킬별 AP 소모량 (돌진창, 철벽 순)
     public float launchForce = 15f;           // 투사체의 기본 속도 (x축)
     public float revertDelay = 0.25f;         // 스킬 무기 비주얼 유지 시간(원복 전 지연)
@@ -120,8 +121,9 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (!_skillActive)
         {
-            // 스킬 대기 상태가 아니면 기본 공격 등 다른 처리로 빠질 수 있음
-            Debug.Log("기본 공격 또는 다른 행동");
+            // 스킬 대기 상태가 아니면 기본 공격으로 간주하고 AP 소모
+            Debug.Log("기본 공격 시도");
+            if (characterAP != null && !characterAP.ConsumeAP(basicAttackAPCost)) return;
             return;
         }
 
@@ -129,6 +131,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
         {
             Debug.Log($"AP가 부족하여 '{_currentSkill}' 스킬을 사용할 수 없습니다.");
+            _skillActive = false; // AP 부족 시 스킬 준비 상태 해제
             return;
         }
 

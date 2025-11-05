@@ -305,10 +305,12 @@ MonoBehaviour:
   groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  bodyCollider: {fileID: 0}
+  bodyCollider: {fileID: 169151524}
   joystick: {fileID: 471921865}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
+  jumpAPCost: 10
+  moveAPCostPerSecond: 5
   debugLogs: 1
   ignoreCastingForJumpTest: 0
 --- !u!114 &169151520
@@ -448,6 +450,7 @@ MonoBehaviour:
   weaponSwap: {fileID: 169151525}
   health: {fileID: 169151521}
   spearPrefab: {fileID: 6949648718150288506, guid: 9e7ca4bae2c962f46810beac6abffe55, type: 3}
+  basicAttackAPCost: 15
   skillAPCosts: 96000000c80000002c010000
   launchForce: 20
   revertDelay: 0.25
@@ -2325,6 +2328,7 @@ MonoBehaviour:
   - {fileID: 683799005}
   - {fileID: 169151515}
   skillUIManager: {fileID: 936102466}
+  jumpButtonTrigger: {fileID: 196255117}
 --- !u!4 &2064200878
 Transform:
   m_ObjectHideFlags: 0

@@ -13,11 +13,18 @@ public class CharacterManager : MonoBehaviour
 
     [Header("UI 매니저 참조")]
     public SkillUIManager skillUIManager;
+    public JumpButtonTrigger jumpButtonTrigger; // 점프 버튼 참조 (자동으로 찾음)
 
     private int currentIndex = 0;
 
     private void Start()
     {
+        // 씬에서 JumpButtonTrigger를 자동으로 찾아서 할당합니다.
+        if (jumpButtonTrigger == null)
+        {
+            jumpButtonTrigger = FindFirstObjectByType<JumpButtonTrigger>();
+        }
+
         SetActiveCharacter(0); // 시작 시 첫 캐릭터 활성화
     }
 
@@ -49,5 +56,12 @@ public class CharacterManager : MonoBehaviour
 
         // UI 매니저에 현재 캐릭터 연결
         skillUIManager.SetCharacter(characters[index]);
+
+        // 점프 버튼에 현재 캐릭터의 컨트롤러 연결
+        if (jumpButtonTrigger != null)
+        {
+            var controller = characters[index].GetComponent<CharacterController2D>();
+            jumpButtonTrigger.controller = controller;
+        }
     }
 }

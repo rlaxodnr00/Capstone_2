@@ -14,12 +14,14 @@ public class CommonAttackInput : MonoBehaviour
 
     Animator anim;
     CharacterCombat combat;
+    CharacterAP characterAP;
 
     void Awake()
     {
         anim = GetComponent<Animator>();
         combat = GetComponent<CharacterCombat>();
-        if (!firePoint)
+        characterAP = GetComponent<CharacterAP>();
+        if (firePoint == null)
         {
             var t = transform.Find("FirePoint");
             if (t) firePoint = t;
@@ -28,6 +30,9 @@ public class CommonAttackInput : MonoBehaviour
 
     void Update()
     {
+        // AP가 0 이하면 공격 입력 자체를 무시
+        if (characterAP != null && characterAP.CurrentAP <= 0) return;
+
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 
         if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Q))

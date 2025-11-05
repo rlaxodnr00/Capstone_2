@@ -21,6 +21,8 @@ public class SkillUIManager : MonoBehaviour
 
     private ICharacterSkill currentSkill;
     private GameObject currentCharacterObj;
+    private CharacterAP currentCharacterAP;
+    private FeedbackMessageUI feedbackMessageUI;
 
     private void Start()
     {
@@ -31,6 +33,12 @@ public class SkillUIManager : MonoBehaviour
         if (switchCharacterButton != null && characterManager != null)
         {
             switchCharacterButton.onClick.AddListener(characterManager.SwitchToNextCharacter);
+        }
+
+        // 씬에서 FeedbackMessageUI를 자동으로 찾습니다.
+        if (feedbackMessageUI == null)
+        {
+            feedbackMessageUI = FindFirstObjectByType<FeedbackMessageUI>();
         }
     }
 
@@ -43,6 +51,7 @@ public class SkillUIManager : MonoBehaviour
             apBar?.SetTarget(null);
             currentSkill = null;
             currentCharacterObj = null;
+            UnsubscribeAPEvents();
             return;
         }
 
@@ -60,12 +69,16 @@ public class SkillUIManager : MonoBehaviour
             return;
         }
 
+        // 이전 캐릭터의 AP 이벤트 구독 해제
+        UnsubscribeAPEvents();
+
         // AP 바 설정
-        var characterAP = character.GetComponent<CharacterAP>();
+        currentCharacterAP = character.GetComponent<CharacterAP>();
         if (apBar != null)
         {
-            apBar.SetTarget(characterAP);
+            apBar.SetTarget(currentCharacterAP);
         }
+        SubscribeAPEvents();
 
         // 스킬 이름 목록
         string[] skillNames = currentSkill.GetSkillNames() ?? new string[0];
@@ -123,6 +136,30 @@ public class SkillUIManager : MonoBehaviour
         if (skillButtons.Length < finalNames.Count)
         {
             Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalNames.Count})");
+        }
+    }
+
+    private void SubscribeAPEvents()
+    {
+        if (currentCharacterAP != null && feedbackMessageUI != null)
+        {
+            currentCharacterAP.OnInsufficientAP += HandleInsufficientAP;
+        }
+    }
+
+    private void UnsubscribeAPEvents()
+    {
+        if (currentCharacterAP != null && feedbackMessageUI != null)
+        {
+            currentCharacterAP.OnInsufficientAP -= HandleInsufficientAP;
+        }
+    }
+
+    private void HandleInsufficientAP()
+    {
+        if (feedbackMessageUI != null)
+        {
+            feedbackMessageUI.ShowMessage("AP가 부족합니다!");
         }
     }
 

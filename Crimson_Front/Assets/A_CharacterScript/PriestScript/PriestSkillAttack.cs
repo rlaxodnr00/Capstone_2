@@ -15,6 +15,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public GameObject chainPrefab;    // 체인 라이트닝(체인은 프리팹에서 처리)
 
     [Header("발사 수치")]
+    public int basicAttackAPCost = 30; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 200, 350 }; // 스킬별 AP 소모량 (파이어볼, 체인 라이트닝 순)
     public float shootForce = 12f;
     public float upwardBias = 0f;
@@ -120,11 +121,16 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             Debug.Log("[Priest] SHOOT Basic");
             if (AimAndPowerUI.Active)
             {
+                // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+                if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
+
                 ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
                 AimAndPowerUI.Close();
             }
             else
             {
+                // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+                if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
                 ShootBasic();
             }
         }

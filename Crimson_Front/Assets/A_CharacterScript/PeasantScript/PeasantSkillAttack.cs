@@ -15,6 +15,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
     [Header("수치")]
     public float shootForce = 12f;
+    public int basicAttackAPCost = 20; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 180, 300 }; // 스킬별 AP 소모량 (다발 화살, 저격 화살 순)
     public float upwardBias = 2f;
     public float arrowLife  = 5f;
@@ -123,11 +124,16 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         // 기본 공격
         if (AimAndPowerUI.Active)
         {
+            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
+
             ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
             AimAndPowerUI.Close();
         }
         else
         {
+            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
             ShootBasic();
         }
     }

@@ -17,9 +17,20 @@ public class CharacterAP : MonoBehaviour
     /// </summary>
     public event Action<int, int> OnAPChanged;
 
-    public int CurrentAP => currentAP;
-    public int MaxAP => maxAP;
+    /// <summary>
+    /// AP가 부족할 때 호출됩니다.
+    /// </summary>
+    public event Action OnInsufficientAP;
 
+    /// <summary>
+    /// 현재 AP를 반환합니다.
+    /// </summary>
+    public int CurrentAP => currentAP;
+
+    /// <summary>
+    /// 최대 AP를 반환합니다.
+    /// </summary>
+    public int MaxAP => maxAP;
     private void Awake()
     {
         currentAP = maxAP;
@@ -40,6 +51,7 @@ public class CharacterAP : MonoBehaviour
         if (currentAP < amount)
         {
             Debug.LogWarning($"AP 부족! 현재: {currentAP}, 필요: {amount}");
+            OnInsufficientAP?.Invoke();
             return false;
         }
 
