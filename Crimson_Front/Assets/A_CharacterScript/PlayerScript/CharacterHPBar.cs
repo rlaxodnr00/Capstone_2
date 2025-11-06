@@ -30,7 +30,7 @@ public class CharacterHPBar : MonoBehaviour
             // 구독
             target.OnHealthChanged += OnHealthChanged;
             // 초기값 반영
-            OnHealthChanged(target.CurrentHP, target.maxHP);
+            OnHealthChanged(0, target.CurrentHP, target.maxHP);
         }
     }
 
@@ -62,7 +62,7 @@ public class CharacterHPBar : MonoBehaviour
         }
     }
 
-    private void OnHealthChanged(int cur, int max)
+    private void OnHealthChanged(int damageTaken, int cur, int max)
     {
         targetFill = (max <= 0) ? 0f : (cur / (float)max);
 
@@ -73,7 +73,7 @@ public class CharacterHPBar : MonoBehaviour
     // (호환 유지) 기존 CharacterHealth에서 직접 호출하던 경우 지원
     public void UpdateHP(int cur, int max)
     {
-        OnHealthChanged(cur, max);
+        OnHealthChanged(0, cur, max);
         // 즉시 반영 원하면 아래 한 줄 추가:
         // fill.fillAmount = targetFill;
     }

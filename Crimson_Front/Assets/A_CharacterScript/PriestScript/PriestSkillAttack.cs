@@ -17,6 +17,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     [Header("발사 수치")]
     public int basicAttackAPCost = 30; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 200, 350 }; // 스킬별 AP 소모량 (파이어볼, 체인 라이트닝 순)
+    public int[] skillDamages = new int[] { 50, 40 }; // 스킬별 데미지 (파이어볼, 체인 라이트닝 순)
     public float shootForce = 12f;
     public float upwardBias = 0f;
     public float projectileLife = 5f;
@@ -150,16 +151,16 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (!holyBoltPrefab) return;
         float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * shootForce, upwardBias);
-        SpawnProjectile(holyBoltPrefab, firePoint.position, v);
+        Vector2 v = new Vector2(dir * shootForce, upwardBias); 
+        SpawnProjectile(holyBoltPrefab, firePoint.position, v, 15); // 기본 공격 데미지 15
     }
 
     private void ShootFireball()
     {
-        if (!fireballPrefab) return;
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * (shootForce * 1.0f), upwardBias);
-        SpawnProjectile(fireballPrefab, firePoint.position, v);
+        if (!fireballPrefab) return; 
+        float dir = (transform.localScale.x < 0) ? 1f : -1f; 
+        Vector2 v = new Vector2(dir * (shootForce * 1.0f), upwardBias); 
+        SpawnProjectile(fireballPrefab, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
     }
 
     private void ShootChain()
@@ -167,7 +168,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (!chainPrefab) return;
         float dir = (transform.localScale.x < 0) ? 1f : -1f;
         Vector2 v = new Vector2(dir * (shootForce * 1.2f), 0f); // 번개는 직선 강조
-        SpawnProjectile(chainPrefab, firePoint.position, v);
+        SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
     }
 
     // ====== ⬇ 수동 각도/파워 적용 헬퍼 (PeasantSkillAttack과 유사) ======
@@ -176,21 +177,21 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (!holyBoltPrefab) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
-        SpawnProjectile(holyBoltPrefab, firePoint.position, v);
+        SpawnProjectile(holyBoltPrefab, firePoint.position, v, 15); // 기본 공격 데미지 15
     }
 
     private void ApplyManualAimFireball(float angleDeg, float power, float dirSign)
     {
         if (!fireballPrefab) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.0f * Mathf.Clamp01(power));
-        SpawnProjectile(fireballPrefab, firePoint.position, v);
+        SpawnProjectile(fireballPrefab, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
     }
 
     private void ApplyManualAimChain(float angleDeg, float power, float dirSign)
     {
         if (!chainPrefab) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
-        SpawnProjectile(chainPrefab, firePoint.position, v);
+        SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
     }
 
     private Vector2 DirFromAngle(float angleDeg, float dirSign)
@@ -201,7 +202,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     // ===== 공통 스폰 유틸 =====
 
-    private void SpawnProjectile(GameObject prefab, Vector3 position, Vector2 velocity)
+    private void SpawnProjectile(GameObject prefab, Vector3 position, Vector2 velocity, int damage)
     {
         var go = Instantiate(prefab, position, Quaternion.identity);
         go.transform.SetParent(null, true);
@@ -211,7 +212,8 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (holyProjectile != null)
         {
             holyProjectile.lifeTime = this.projectileLife; // 발사체의 수명 설정
-            holyProjectile.Launch(velocity); // 발사!
+            holyProjectile.damage = damage; // 데미지 설정
+            holyProjectile.Launch(velocity, this.gameObject); // 발사! (owner 정보 추가)
         }
         else
         {

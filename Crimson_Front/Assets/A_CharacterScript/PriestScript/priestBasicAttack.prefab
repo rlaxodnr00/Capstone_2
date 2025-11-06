@@ -222,7 +222,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitMask:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 72
   explosionPrefab: {fileID: 6766234197742336605, guid: 9301c83fc80cf7b4488baecedd9bc215, type: 3}
   stopOnHit: 1
   lifeTime: 5

@@ -19,10 +19,10 @@ public class CharacterHealth : MonoBehaviour
 
     // --- 이벤트 ---
     /// <summary>
-    /// 체력이 변경될 때 호출되는 이벤트입니다. (현재 HP, 최대 HP)
+    /// 체력이 변경될 때 호출되는 이벤트입니다. (입은 데미지, 현재 HP, 최대 HP)
     /// UI(HP바) 업데이트에 사용됩니다.
     /// </summary>
-    public event Action<int, int> OnHealthChanged;
+    public event Action<int, int, int> OnHealthChanged;
 
     /// <summary>
     /// 체력이 0 이하가 되어 사망했을 때 호출되는 이벤트입니다.
@@ -49,7 +49,7 @@ public class CharacterHealth : MonoBehaviour
     private void Start()
     {
         // UI 등이 초기 체력 값을 알 수 있도록 이벤트를 한번 호출합니다.
-        OnHealthChanged?.Invoke(currentHP, maxHP);
+        OnHealthChanged?.Invoke(0, currentHP, maxHP);
     }
 
     /// <summary>
@@ -64,7 +64,7 @@ public class CharacterHealth : MonoBehaviour
         int finalDamage = Mathf.RoundToInt(Mathf.Abs(damage) * (1 - damageReductionFactor));
 
         currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
-        OnHealthChanged?.Invoke(currentHP, maxHP);
+        OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
 
         if (currentHP <= 0) OnDied?.Invoke();
     }
@@ -78,7 +78,7 @@ public class CharacterHealth : MonoBehaviour
         if (IsDead()) return;
 
         currentHP = Mathf.Clamp(currentHP + Mathf.Abs(amount), 0, maxHP);
-        OnHealthChanged?.Invoke(currentHP, maxHP);
+        OnHealthChanged?.Invoke(0, currentHP, maxHP);
     }
     
     /// <summary>

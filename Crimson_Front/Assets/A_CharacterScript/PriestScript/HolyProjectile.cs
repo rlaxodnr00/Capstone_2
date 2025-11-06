@@ -3,90 +3,71 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
 public class HolyProjectile : MonoBehaviour
 {
-    [Header("충돌 설정")]
-    public LayerMask hitMask; // 충돌을 감지할 레이어
-    public GameObject explosionPrefab; // 충돌 시 생성할 폭발/이펙트 프리팹
-    public bool stopOnHit = true; // 충돌 시 멈출지 여부
-
-    [Header("수명")]
+    [Header("설정")]
+    public int damage = 15; // 기본 데미지 (PriestSkillAttack에서 덮어씁니다)
     public float lifeTime = 5f; // 최대 생존 시간
+    public GameObject explosionPrefab; // 충돌 시 생성할 폭발 이펙트
 
+    // 내부 변수
     private Rigidbody2D rb;
-    private Collider2D col;
+    private GameObject owner; // 발사한 캐릭터 (자신에게 맞는 것 방지)
     private bool hasHit = false;
-    float effectDuration = 0.1f;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
-        col = GetComponent<Collider2D>();
-
-        // 트리거로 사용하는 것을 권장합니다.
-        col.isTrigger = true;
-
-        if (lifeTime > 0)
-        {
-            Destroy(gameObject, lifeTime);
-        }
+        // 물리 효과가 더 정확하도록 설정
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        // 이미 충돌했거나, 충돌 대상이 hitMask에 포함되지 않으면 무시
-        if (hasHit || ((1 << other.gameObject.layer) & hitMask) == 0)
-        {
-            return;
-        }
+        // 이미 다른 것에 부딪혔거나, 자기 자신과 충돌했다면 무시
+        if (hasHit || (owner != null && other.gameObject == owner)) return;
 
+        // 피격 대상의 체력 컴포넌트를 찾아서 데미지 전달
+        var hp = other.GetComponent<CharacterHealth>();
+        if (hp != null)
+        {
+            hp.ApplyDamage(damage);
+            ProcessHit(other);
+        }
+        // CharacterHealth가 없는 벽 같은 오브젝트와 부딪혔을 때도 처리
+        else if (other.gameObject.layer != owner.layer)
+        {
+            ProcessHit(other);
+        }
+    }
+
+    private void ProcessHit(Collider2D hitCollider)
+    {
         hasHit = true;
 
-        
         // 폭발 프리팹 생성
         if (explosionPrefab != null)
         {
-            Vector3 hitPoint = other.ClosestPoint(transform.position);
+            Vector3 hitPoint = hitCollider.ClosestPoint(transform.position);
             Instantiate(explosionPrefab, hitPoint, Quaternion.identity);
-            var explosionInstance = Instantiate(explosionPrefab, hitPoint, Quaternion.identity);
-
-            // 폭발 프리팹의 파티클 시스템 재생 시간을 가져옵니다.
-            var particleSystem = explosionInstance.GetComponentInChildren<ParticleSystem>();
-            if (particleSystem != null)
-            {
-                effectDuration = particleSystem.main.duration;
-            }
         }
 
-        // 충돌 시 멈춤 처리
-        if (stopOnHit)
-        {
-            // 콜라이더를 비활성화하여 더 이상 다른 충돌을 일으키지 않도록 합니다.
-            if(col != null) col.enabled = false;
-
-            // 물리적 움직임과 콜라이더를 비활성화하여 그 자리에 멈춘 것처럼 보이게 함
-            if (rb != null)
-            {
-                rb.linearVelocity = Vector2.zero;
-                //rb.isKinematic = true;
-            }
-
-            // 이펙트가 모두 보일 수 있도록 바로 삭제하지 않고, 잠시 후 삭제
-            // (또는 폭발 프리팹의 ParticleSystem에서 StopAction을 Destroy로 설정)
-            Destroy(gameObject, 0.1f);
-            
-        }
-        else
-        {
-            // 관통하는 경우라면 여기서 파괴하지 않음
-        }
+        // 충돌 후 투사체는 즉시 파괴 (폭발 이펙트는 별도로 생존)
+        Destroy(gameObject);
     }
 
     /// <summary>
     /// 발사체에 초기 속도를 부여합니다.
     /// </summary>
-    public void Launch(Vector2 velocity)
+    public void Launch(Vector2 velocity, GameObject owner = null)
     {
+        this.owner = owner;
         rb.linearVelocity = velocity;
         UpdateOrientation(velocity);
+
+        if (lifeTime > 0)
+        {
+            Destroy(gameObject, lifeTime);
+        }
     }
 
     /// <summary>
