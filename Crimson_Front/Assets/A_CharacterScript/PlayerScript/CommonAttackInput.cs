@@ -1,6 +1,7 @@
 // Assets/Shared/Input/CommonAttackInput.cs
 using UnityEngine;
 using UnityEngine.EventSystems;
+using Photon.Pun;
 
 [RequireComponent(typeof(Animator))]
 [RequireComponent(typeof(CharacterCombat))]
@@ -14,11 +15,13 @@ public class CommonAttackInput : MonoBehaviour
 
     Animator anim;
     CharacterCombat combat;
+    private PhotonView pv;
 
     void Awake()
     {
         anim = GetComponent<Animator>();
         combat = GetComponent<CharacterCombat>();
+        pv = GetComponent<PhotonView>();
         if (!firePoint)
         {
             var t = transform.Find("FirePoint");
@@ -28,7 +31,14 @@ public class CommonAttackInput : MonoBehaviour
 
     void Update()
     {
+        // 자신의 캐릭터가 아니면 무시
+        if (pv != null && !pv.IsMine) return;
+
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+
+        // [문제 2 해결] 자신의 턴일 때만 공격 가능
+        if (NetworkTestTurnManager.Instance != null && !NetworkTestTurnManager.Instance.IsMyTurn())
+            return;
 
         if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Q))
         {

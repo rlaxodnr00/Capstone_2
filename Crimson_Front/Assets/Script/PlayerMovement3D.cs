@@ -54,6 +54,7 @@ public class PlayerMovement3D : MonoBehaviourPun
         // Rigidbody 설정
         rb.useGravity = true;
         rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ; // Y축 회전만 허용
+        rb.angularDrag = 4f; // 충돌 후 잔여 회전 빠르게 감쇠
         
         isInitialized = true;
         
@@ -83,6 +84,19 @@ public class PlayerMovement3D : MonoBehaviourPun
         }
         
         HandleMovementInput();
+    }
+
+    void FixedUpdate()
+    {
+        if (!isInitialized || rb == null) return;
+        // 입력이 거의 없고 미세하게 회전 중이면 정지시켜 느린 빙글빙글 방지
+        if (Mathf.Abs(Input.GetAxis("Horizontal")) < 0.05f && Mathf.Abs(Input.GetAxis("Vertical")) < 0.05f)
+        {
+            if (rb.angularVelocity.sqrMagnitude < 0.01f)
+            {
+                rb.angularVelocity = Vector3.zero;
+            }
+        }
     }
     
     /// <summary>

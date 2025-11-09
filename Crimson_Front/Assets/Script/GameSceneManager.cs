@@ -264,7 +264,7 @@ public class GameSceneManager : MonoBehaviourPunCallbacks
             }
         }
 
-        Debug.Log($"[Selection] ✓ 최종 선택 확정: [{string.Join(", ", selectedCharacters)}] (ActorNumber: {PhotonNetwork.LocalPlayer.ActorNumber})");
+        Debug.Log($"[Selection] 최종 선택 확정: [{string.Join(", ", selectedCharacters)}] (ActorNumber: {PhotonNetwork.LocalPlayer.ActorNumber})");
 
         // 자신의 선택 결과를 Room Custom Properties에 기록
         Hashtable props = new Hashtable
@@ -426,10 +426,10 @@ public class GameSceneManager : MonoBehaviourPunCallbacks
         // 마스터 클라이언트만 씬 전환 실행 (Photon이 모든 클라이언트를 동기화하여 전환)
         if (PhotonNetwork.IsMasterClient)
         {
-            Debug.Log($"[MasterClient] InGame 씬 로드 명령 실행");
+            Debug.Log($"[MasterClient] AllTestScene 씬 로드 명령 실행");
             //PhotonNetwork.LoadLevel("InGame"); // InGame 씬으로 전환
-            //PhotonNetwork.LoadLevel("AllTestScene"); // AllTestScene 씬으로 전환
-            PhotonNetwork.LoadLevel("NetworkTestScene"); 
+            PhotonNetwork.LoadLevel("AllTestScene"); // AllTestScene 씬으로 전환
+            //PhotonNetwork.LoadLevel("NetworkTestScene"); 
         }
         else
         {

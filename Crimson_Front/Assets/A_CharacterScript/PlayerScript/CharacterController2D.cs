@@ -1,4 +1,5 @@
 using UnityEngine;
+using Photon.Pun;
 
 [RequireComponent(typeof(Rigidbody2D))]
 [RequireComponent(typeof(CharacterAnimation))]
@@ -29,6 +30,7 @@ public class CharacterController2D : MonoBehaviour
     private Rigidbody2D rb;
     private CharacterAnimation anim;
     private CharacterCombat combat;
+    private PhotonView pv;
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
@@ -39,18 +41,34 @@ public class CharacterController2D : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<CharacterAnimation>();
         combat = GetComponent<CharacterCombat>();
+        pv = GetComponent<PhotonView>();
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
 
     void Update()
     {
+        // 자신의 캐릭터가 아니면 무시
+        if (pv != null && !pv.IsMine) return;
+
+        // [문제 2 해결] 자신의 턴일 때만 이동 가능
+        bool isMyTurn = NetworkTestTurnManager.Instance == null || NetworkTestTurnManager.Instance.IsMyTurn();
+        
         // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
         coyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, coyoteTimer - Time.deltaTime);
         jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
 
-        // 2) 입력(키보드 OR 조이스틱)
+        // 2) 입력(키보드 OR 조이스틱) - 턴 체크
         float moveInput = 0f;
+        if (!isMyTurn)
+        {
+            // 자신의 턴이 아니면 이동 입력 무시
+            moveInput = 0f;
+            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+            anim.SetWalk(false);
+            return;
+        }
+
         if (joystick != null) moveInput = joystick.Horizontal();
         else
         {

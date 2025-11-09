@@ -43,7 +43,7 @@ public class NetworkDiagnostics : MonoBehaviour
         foreach (PhotonView pv in allPhotonViews)
         {
             string ownerInfo = pv.Owner != null ? $"Actor#{pv.Owner.ActorNumber}" : "없음";
-            string isMineInfo = pv.IsMine ? "✅ 내 것" : "❌ 다른 플레이어";
+            string isMineInfo = pv.IsMine ? "O 내 것" : "X 다른 플레이어";
             
             Debug.Log($"오브젝트: {pv.gameObject.name}");
             Debug.Log($"  - ViewID: {pv.ViewID}");

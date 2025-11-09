@@ -1,15 +1,17 @@
 using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using Photon.Pun;
+using ExitGames.Client.Photon;
 
 [RequireComponent(typeof(Grid))]
 [DisallowMultipleComponent]
-public class TilemapHillsGenerator : MonoBehaviour
+public class TilemapHillsGenerator : MonoBehaviourPunCallbacks // MonoBehaviour -> MonoBehaviourPunCallbacks로 변경
 {
     [Header("Tilemaps (없으면 자동 생성)")]
-    public Tilemap bodyMap;   // 내부(채움) 타일
-    public Tilemap topMap;    // 상단(잔디) 타일
-    public Tilemap sideMap;   // 측면(사이드) 타일
+    public Tilemap bodyMap;    // 내부(채움) 타일
+    public Tilemap topMap;     // 상단(잔디) 타일
+    public Tilemap sideMap;    // 측면(사이드) 타일
 
     [Header("Tiles")]
     public TileBase bodyTile; // 내부(흙/돌)
@@ -20,12 +22,12 @@ public class TilemapHillsGenerator : MonoBehaviour
     [Min(1)] public int mapWidth = 60;
     [Min(1)] public int minHeight = 2;
     [Min(2)] public int maxHeight = 12;
-    public bool fillSolid = true;     // 내부를 아래부터 꽉 채움
-    public bool surfaceOnly = false;  // 상단만 찍기(윤곽 확인용)
+    public bool fillSolid = true;
+    public bool surfaceOnly = false;
     public bool clearOnGenerate = true;
 
     [Header("대칭 옵션")]
-    public bool mirrorHorizontally = false; // 좌우 대칭 생성
+    public bool mirrorHorizontally = false;
     public enum MirrorSource { LeftHalfDrives, RightHalfDrives }
     public MirrorSource mirrorSource = MirrorSource.LeftHalfDrives;
 
@@ -34,7 +36,7 @@ public class TilemapHillsGenerator : MonoBehaviour
     public bool deferOneFrame = true;
 
     [Header("시드")]
-    public bool randomizeSeed = true;
+    public bool randomizeSeed = true; // 로컬 테스트 시에만 사용
     public int seed = 12345;
 
     [Header("다중 노이즈(언덕 뼈대)")]
@@ -72,6 +74,12 @@ public class TilemapHillsGenerator : MonoBehaviour
     public GameObject spawnMarkerPrefab;
     public Vector3 spawnMarkerOffset = Vector3.zero;
 
+    // === 네트워크 로직 추가 ===
+    [Header("네트워크 시드 동기화")]
+    public bool useNetworkSeed = true; // 룸 프로퍼티의 시드 사용
+    private const string PROP_MAP_SEED = "MapSeed";
+    private bool generationRequested = false;
+
     System.Random prng;
 
     void Reset()
@@ -94,14 +102,83 @@ public class TilemapHillsGenerator : MonoBehaviour
         return tm;
     }
 
+    // === Start() 함수를  네트워크 로직으로 대체 ===
     void Start()
     {
-        if (autoGenerateOnStart)
+        if (!autoGenerateOnStart) return;
+
+        // 1. Photon 룸에 연결되어 있고, 네트워크 시드를 사용하도록 설정된 경우
+        if (useNetworkSeed && PhotonNetwork.InRoom)
         {
-            if (deferOneFrame) { StartCoroutine(_Defer()); }
-            else { Generate(); }
+            // 룸 속성에서 "MapSeed"를 찾아봄
+            if (PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PROP_MAP_SEED, out object seedFromProps))
+            {
+                // 이미 시드가 설정되어 있음 (로비 씬에서 설정했거나, 마스터가 이미 설정함)
+                Debug.Log($"[MapGenerator] 룸 속성에서 시드({seedFromProps})를 찾았습니다.");
+                randomizeSeed = false; // 시드를 찾았으므로 무작위 시드 비활성화
+                seed = (int)seedFromProps;
+                RequestGenerate(); // 찾은 시드로 맵 생성 요청
+            }
+            else
+            {
+                // 룸 속성에 시드가 없음
+                if (PhotonNetwork.IsMasterClient)
+                {
+                    // 내가 마스터 클라이언트라면, 시드를 생성하고 룸 속성에 전파
+                    Debug.Log("[MapGenerator] 마스터 클라이언트: 새 시드를 생성하고 전파합니다.");
+                    int s = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+                    var props = new Hashtable { { PROP_MAP_SEED, s } };
+                    PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+
+                    // 전파한 시드로 자신도 설정
+                    randomizeSeed = false;
+                    seed = s;
+                    RequestGenerate(); // 생성한 시드로 맵 생성 요청
+                }
+                else
+                {
+                    // 내가 일반 클라이언트라면, 마스터가 시드를 설정할 때까지 대기
+                    Debug.Log("[MapGenerator] 클라이언트: 마스터가 시드를 설정할 때까지 대기합니다.");
+                    // (OnRoomPropertiesUpdate 콜백이 자동으로 시드를 감지하고 생성할 것입니다)
+                }
+            }
+        }
+        else
+        {
+            // 2. 오프라인 테스트 (네트워크 사용 안 함)
+            Debug.Log("[MapGenerator] 오프라인 모드로 맵을 생성합니다.");
+            RequestGenerate(); // 인스펙터의 시드 설정대로 맵 생성
         }
     }
+
+    // 룸 속성이 변경될 때마다 호출되는 Photon 콜백
+    public override void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged)
+    {
+        // 1. 이미 맵 생성을 요청했다면 무시 (중복 생성 방지)
+        if (generationRequested) return;
+
+        // 2. 변경된 속성 중에 "MapSeed"가 있는지 확인
+        if (propertiesThatChanged.TryGetValue(PROP_MAP_SEED, out object seedFromProps))
+        {
+            // 3. 마스터가 설정한 시드를 드디어 받음
+            Debug.Log($"[MapGenerator] OnRoomPropertiesUpdate: 시드({seedFromProps})를 수신했습니다.");
+            randomizeSeed = false;
+            seed = (int)seedFromProps;
+            RequestGenerate(); // 수신한 시드로 맵 생성
+        }
+    }
+
+    // 맵 생성 중복 실행 방지용
+    private void RequestGenerate()
+    {
+        if (generationRequested) return;
+        generationRequested = true;
+
+        if (deferOneFrame) { StartCoroutine(_Defer()); }
+        else { Generate(); }
+    }
+
+
     System.Collections.IEnumerator _Defer(){ yield return null; Generate(); }
 
     [ContextMenu("Generate")]
@@ -146,6 +223,7 @@ public class TilemapHillsGenerator : MonoBehaviour
         int s = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
         prng = new System.Random(s);
         seed = s;
+        Debug.Log($"[MapGenerator] 최종 시드 {s}로 PRNG 초기화 및 맵 생성 시작.");
     }
 
     int[] BuildHeightMapSmart()
