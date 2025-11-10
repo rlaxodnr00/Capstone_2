@@ -221,7 +221,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 405486752}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa584fbee541324448dd18d8409c7a41, type: 3}
+  m_Script: {fileID: 11500000, guid: ad03b353dec2dbc4887ba34a657d6e52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   ObservedComponentsFoldoutOpen: 1
@@ -231,7 +231,7 @@ MonoBehaviour:
   OwnershipTransfer: 0
   observableSearch: 2
   ObservedComponents: []
-  sceneViewId: 2
+  sceneViewId: 1
   InstantiationId: 0
   isRuntimeInstantiated: 0
 --- !u!114 &405486756
@@ -243,7 +243,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 405486752}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a2f1560f6eb4f2b4780aa98c66714e45, type: 3}
+  m_Script: {fileID: 11500000, guid: 516cccbbe4af8a84e86955222bcd0309, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   turnDurationSeconds: 30
@@ -299,6 +299,8 @@ GameObject:
   - component: {fileID: 633217665}
   - component: {fileID: 633217664}
   - component: {fileID: 633217666}
+  - component: {fileID: 633217668}
+  - component: {fileID: 633217667}
   m_Layer: 0
   m_Name: AllTestSceneManager
   m_TagString: Untagged
@@ -356,10 +358,49 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   TeamManager: {fileID: 2121993036}
+  turnManager: {fileID: 0}
+  battleCamera: {fileID: 0}
+  battleUIController: {fileID: 3010825305791494158}
+  initialState: 1
+--- !u!114 &633217667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633217662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b48f7796c974a6145b65539515278e15, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  TeamManager: {fileID: 2121993037}
   turnManager: {fileID: 405486756}
   battleCamera: {fileID: 1523684093}
   battleUIController: {fileID: 3010825305791494158}
   initialState: 1
+--- !u!114 &633217668
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633217662}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad03b353dec2dbc4887ba34a657d6e52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ObservedComponentsFoldoutOpen: 1
+  Group: 0
+  prefixField: -1
+  Synchronization: 3
+  OwnershipTransfer: 0
+  observableSearch: 2
+  ObservedComponents: []
+  sceneViewId: 2
+  InstantiationId: 0
+  isRuntimeInstantiated: 0
 --- !u!1 &645262929
 GameObject:
   m_ObjectHideFlags: 0
@@ -717,6 +758,9 @@ MonoBehaviour:
   - {fileID: 9967468}
   - {fileID: 447161285}
   - {fileID: 1568121479}
+  characterManager: {fileID: 0}
+  switchCharacterButton: {fileID: 0}
+  apBar: {fileID: 0}
   hideExtraButtons: 1
   defaultCharacter: {fileID: 0}
 --- !u!4 &936102467
@@ -1030,7 +1074,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1523684088}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 230b7e76c155d724eae11343acbd1d38, type: 3}
+  m_Script: {fileID: 11500000, guid: 184782524111b3a4589d941b60c9513c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   cameraSmoothSpeed: 2
@@ -1284,6 +1328,7 @@ MonoBehaviour:
   - {fileID: 6661905519642608248, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
   - {fileID: 0}
   skillUIManager: {fileID: 936102466}
+  jumpButtonTrigger: {fileID: 0}
 --- !u!4 &2064200878
 Transform:
   m_ObjectHideFlags: 0
@@ -1309,6 +1354,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2121993035}
   - component: {fileID: 2121993036}
+  - component: {fileID: 2121993037}
   m_Layer: 0
   m_Name: TeamManager
   m_TagString: Untagged
@@ -1341,6 +1387,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c58eb3fadb4dd2246aa76eef2ca1af45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  characterPrefabs:
+  - characterId: 1
+    resourcePath: T_Peasant
+  - characterId: 2
+    resourcePath: T_Peasant
+  - characterId: 3
+    resourcePath: T_Peasant
+  - characterId: 4
+    resourcePath: T_Peasant
+  - characterId: 5
+    resourcePath: T_Peasant
+  leftSpawnMarkerRoot: {fileID: 0}
+  rightSpawnMarkerRoot: {fileID: 0}
+  leftSpawnMarkerName: LeftSpawn
+  rightSpawnMarkerName: RightSpawn
+  teamAssignTimeout: 5
+  spawnTimeout: 10
+--- !u!114 &2121993037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2121993033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cf33078e267b20c4089172ead3ee8b86, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   characterPrefabs:
