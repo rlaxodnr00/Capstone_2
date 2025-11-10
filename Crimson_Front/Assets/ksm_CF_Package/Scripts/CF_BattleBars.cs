@@ -12,6 +12,7 @@ public class CF_BattleBars : MonoBehaviour
         apFill.fillAmount = cur / max;
         apText.text = $"행동력 {Mathf.RoundToInt(cur)} / {Mathf.RoundToInt(max)}";
     }
+    
     public void SetTimer(float remain, float max)
     {
         timerFill.fillAmount = remain / max;

@@ -8,7 +8,12 @@ public class SkillUIManager : MonoBehaviour
     [Header("스킬 버튼들 (원하는 만큼 등록)")]
     public Button[] skillButtons;
 
-    [Header("남는 버튼 처리 방식")]
+    [Header("캐릭터 전환 (선택 사항)")]
+    public CharacterManager characterManager;
+    public Button switchCharacterButton;
+
+    [Header("UI 참조")]
+    public APBar apBar; // AP 바 UI
     public bool hideExtraButtons = true;
 
     [Header("시작 시 자동 바인딩(시험용)")]
@@ -16,11 +21,25 @@ public class SkillUIManager : MonoBehaviour
 
     private ICharacterSkill currentSkill;
     private GameObject currentCharacterObj;
+    private CharacterAP currentCharacterAP;
+    private FeedbackMessageUI feedbackMessageUI;
 
     private void Start()
     {
         if (defaultCharacter != null) SetCharacter(defaultCharacter);
-        else HideOrDisableAllButtons();
+        else HideOrDisableAllButtons(); // defaultCharacter는 이제 사용되지 않지만, 호환성을 위해 남겨둡니다.
+
+        // 캐릭터 전환 버튼이 할당되어 있으면 리스너를 추가합니다.
+        if (switchCharacterButton != null && characterManager != null)
+        {
+            switchCharacterButton.onClick.AddListener(characterManager.SwitchToNextCharacter);
+        }
+
+        // 씬에서 FeedbackMessageUI를 자동으로 찾습니다.
+        if (feedbackMessageUI == null)
+        {
+            feedbackMessageUI = FindFirstObjectByType<FeedbackMessageUI>();
+        }
     }
 
     public void SetCharacter(GameObject character)
@@ -29,8 +48,10 @@ public class SkillUIManager : MonoBehaviour
         {
             Debug.LogWarning("[SkillUIManager] SetCharacter(null)");
             HideOrDisableAllButtons();
+            apBar?.SetTarget(null);
             currentSkill = null;
             currentCharacterObj = null;
+            UnsubscribeAPEvents();
             return;
         }
 
@@ -44,8 +65,20 @@ public class SkillUIManager : MonoBehaviour
         {
             Debug.LogWarning($"[SkillUIManager] '{character.name}' 에 ICharacterSkill 이 없음");
             HideOrDisableAllButtons();
+            apBar?.SetTarget(null);
             return;
         }
+
+        // 이전 캐릭터의 AP 이벤트 구독 해제
+        UnsubscribeAPEvents();
+
+        // AP 바 설정
+        currentCharacterAP = character.GetComponent<CharacterAP>();
+        if (apBar != null)
+        {
+            apBar.SetTarget(currentCharacterAP);
+        }
+        SubscribeAPEvents();
 
         // 스킬 이름 목록
         string[] skillNames = currentSkill.GetSkillNames() ?? new string[0];
@@ -103,6 +136,30 @@ public class SkillUIManager : MonoBehaviour
         if (skillButtons.Length < finalNames.Count)
         {
             Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalNames.Count})");
+        }
+    }
+
+    private void SubscribeAPEvents()
+    {
+        if (currentCharacterAP != null && feedbackMessageUI != null)
+        {
+            currentCharacterAP.OnInsufficientAP += HandleInsufficientAP;
+        }
+    }
+
+    private void UnsubscribeAPEvents()
+    {
+        if (currentCharacterAP != null && feedbackMessageUI != null)
+        {
+            currentCharacterAP.OnInsufficientAP -= HandleInsufficientAP;
+        }
+    }
+
+    private void HandleInsufficientAP()
+    {
+        if (feedbackMessageUI != null)
+        {
+            feedbackMessageUI.ShowMessage("AP가 부족합니다!");
         }
     }
 

@@ -11,9 +11,12 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     [Header("공통")]
     public GameObject arrowPrefab;
     public Transform firePoint;
+    public CharacterAP characterAP; // AP 관리 컴포넌트
 
     [Header("수치")]
     public float shootForce = 12f;
+    public int basicAttackAPCost = 20; // 기본 공격 AP 소모량
+    public int[] skillAPCosts = new int[] { 180, 300 }; // 스킬별 AP 소모량 (다발 화살, 저격 화살 순)
     public float upwardBias = 2f;
     public float arrowLife  = 5f;
 
@@ -42,6 +45,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             var t = transform.Find("FirePoint");
             if (t) firePoint = t;
         }
+        if (characterAP == null) characterAP = GetComponent<CharacterAP>();
     }
 
     // === UI 버튼: 스킬 선택/취소 토글 ===
@@ -73,6 +77,13 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
         if (skillActive && currentSkill == PeasantSkillType.MultiShot)
         {
+            int requiredAP = GetSkillAPCost((int)currentSkill);
+            if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
+            {
+                Debug.Log($"AP가 부족하여 '{currentSkill}' 스킬을 사용할 수 없습니다.");
+                return;
+            }
+
             if (AimAndPowerUI.Active)
             {
                 ApplyManualAimParallel(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
@@ -82,12 +93,20 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             {
                 ShootMulti_Parallel(laneOffsetY);
             }
+            characterAP?.ConsumeAP(requiredAP);
             skillActive = false;
             return;
         }
 
         if (skillActive && currentSkill == PeasantSkillType.SnipeShot)
         {
+            int requiredAP = GetSkillAPCost((int)currentSkill);
+            if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
+            {
+                Debug.Log($"AP가 부족하여 '{currentSkill}' 스킬을 사용할 수 없습니다.");
+                return;
+            }
+
             if (AimAndPowerUI.Active)
             {
                 ApplyManualAimSnipe(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
@@ -97,6 +116,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             {
                 ShootSnipe();
             }
+            characterAP?.ConsumeAP(requiredAP);
             skillActive = false;
             return;
         }
@@ -104,16 +124,27 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         // 기본 공격
         if (AimAndPowerUI.Active)
         {
+            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
+
             ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
             AimAndPowerUI.Close();
         }
         else
         {
+            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
+            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
             ShootBasic();
         }
     }
 
     public string[] GetSkillNames() => new[] { "다발 화살", "저격 화살" };
+
+    public int GetSkillAPCost(int skillIndex)
+    {
+        if (skillIndex < 0 || skillIndex >= skillAPCosts.Length) return 0;
+        return skillAPCosts[skillIndex];
+    }
 
     // ===== 기본/저격/멀티 =====
 
