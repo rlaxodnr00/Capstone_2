@@ -188,7 +188,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 405486754}
-  - component: {fileID: 405486753}
+  - component: {fileID: 405486756}
   - component: {fileID: 405486755}
   m_Layer: 0
   m_Name: TurnManager
@@ -197,21 +197,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &405486753
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 405486752}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 397204e4e36476c438f62235c3867649, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  turnDurationSeconds: 30
-  timerUpdateInterval: 0.25
-  enableVerboseLogging: 1
 --- !u!4 &405486754
 Transform:
   m_ObjectHideFlags: 0
@@ -249,6 +234,21 @@ MonoBehaviour:
   sceneViewId: 2
   InstantiationId: 0
   isRuntimeInstantiated: 0
+--- !u!114 &405486756
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 405486752}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2f1560f6eb4f2b4780aa98c66714e45, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  turnDurationSeconds: 30
+  timerUpdateInterval: 0.25
+  enableVerboseLogging: 1
 --- !u!114 &447161285 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4165069515319344241, guid: 4ae6799e681f39441963b9ce8322f1ac, type: 3}
@@ -298,7 +298,7 @@ GameObject:
   m_Component:
   - component: {fileID: 633217665}
   - component: {fileID: 633217664}
-  - component: {fileID: 633217668}
+  - component: {fileID: 633217666}
   m_Layer: 0
   m_Name: AllTestSceneManager
   m_TagString: Untagged
@@ -343,7 +343,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &633217668
+--- !u!114 &633217666
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -352,11 +352,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 633217662}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78ce0391caffe214cb6bd26f717208a9, type: 3}
+  m_Script: {fileID: 11500000, guid: 3f510d8cfdaea4b468a991a6a697d6ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  TeamManager: {fileID: 2121993034}
-  turnManager: {fileID: 405486753}
+  TeamManager: {fileID: 2121993036}
+  turnManager: {fileID: 405486756}
   battleCamera: {fileID: 1523684093}
   battleUIController: {fileID: 3010825305791494158}
   initialState: 1
@@ -1030,7 +1030,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1523684088}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a252484979645364d960d1e76165cd6b, type: 3}
+  m_Script: {fileID: 11500000, guid: 230b7e76c155d724eae11343acbd1d38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   cameraSmoothSpeed: 2
@@ -1308,7 +1308,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2121993035}
-  - component: {fileID: 2121993034}
+  - component: {fileID: 2121993036}
   m_Layer: 0
   m_Name: TeamManager
   m_TagString: Untagged
@@ -1316,7 +1316,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2121993034
+--- !u!4 &2121993035
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2121993033}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2121993036
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1325,7 +1340,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2121993033}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6bf939c5ec50a8f45974647f6770b0ec, type: 3}
+  m_Script: {fileID: 11500000, guid: c58eb3fadb4dd2246aa76eef2ca1af45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   characterPrefabs:
@@ -1345,21 +1360,6 @@ MonoBehaviour:
   rightSpawnMarkerName: RightSpawn
   teamAssignTimeout: 5
   spawnTimeout: 10
---- !u!4 &2121993035
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2121993033}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1191874485261372678
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1734,6 +1734,10 @@ PrefabInstance:
       propertyPath: timerFillImage
       value: 
       objectReference: {fileID: 3010825305791494157}
+    - target: {fileID: 7351509819516368567, guid: 4ae6799e681f39441963b9ce8322f1ac, type: 3}
+      propertyPath: timerFillLerpSpeed
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7351509819516368567, guid: 4ae6799e681f39441963b9ce8322f1ac, type: 3}
       propertyPath: timerNormalColor.b
       value: 0

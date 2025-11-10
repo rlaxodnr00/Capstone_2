@@ -24,7 +24,7 @@ public class CF_BattleUIController : MonoBehaviour
     [SerializeField] private Color timerWarningColor = Color.red;
     [SerializeField] private float timerWarningThreshold = 5f;
     [SerializeField] private Image timerFillImage;
-    [SerializeField] private float timerFillLerpSpeed = 3f;
+    [SerializeField] private float timerFillLerpSpeed = 1f;
     [Header("Controls")]
     [SerializeField] private Button turnEndButton;
 
@@ -169,12 +169,23 @@ public class CF_BattleUIController : MonoBehaviour
 
     private void Update()
     {
-        if (timerFillImage != null)
+        // timerFillImage가 할당되었는지 확인
+        if (timerFillImage == null)
         {
-            float current = timerFillImage.fillAmount;
-            float step = timerFillLerpSpeed * Time.unscaledDeltaTime;
-            timerFillImage.fillAmount = Mathf.MoveTowards(current, targetFillAmount, step);
+            return;
         }
+
+        // 현재 Fill 값과 목표 Fill 값이 거의 다르지 않으면 (최적화)
+        if (Mathf.Approximately(timerFillImage.fillAmount, targetFillAmount))
+        {
+            // (선택 사항) 정확히 일치시키려면: timerFillImage.fillAmount = targetFillAmount;
+            return;
+        }
+        timerFillImage.fillAmount = Mathf.Lerp(
+            timerFillImage.fillAmount,      // 현재 값 (시작)
+            targetFillAmount,             // 목표 값 (끝)
+            Time.deltaTime * timerFillLerpSpeed // 보간 속도
+        );
     }
 
     private void HandleTurnEndButtonClicked()
