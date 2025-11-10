@@ -574,7 +574,7 @@ public class NetworkTestTurnManager : MonoBehaviourPunCallbacks
 			
 			// Rigidbody2D 위치도 정확히 동기화
 			rb2d.position = new Vector2(exactPosition.x, exactPosition.y);
-			rb2d.velocity = Vector2.zero;
+			rb2d.linearVelocity = Vector2.zero;
 			rb2d.angularVelocity = 0f;
 			
 			// [문제 해결] 캐릭터가 Ground 위에 정확히 서있도록 Collider2D 확인
