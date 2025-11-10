@@ -23,6 +23,10 @@ public class CharacterController2D : MonoBehaviour
     public float coyoteTime = 0.12f;            // 살짝 여유
     public float jumpBufferTime = 0.15f;        // 살짝 여유
 
+    [Header("행동력(AP) 소모")]
+    public int jumpAPCost = 10;
+    public int moveAPCostPerSecond = 5;
+
     [Header("디버그")]
     public bool debugLogs = true;
     public bool ignoreCastingForJumpTest = false;
@@ -30,17 +34,20 @@ public class CharacterController2D : MonoBehaviour
     private Rigidbody2D rb;
     private CharacterAnimation anim;
     private CharacterCombat combat;
+    private CharacterAP characterAP;
     private PhotonView pv;
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
     private bool jumpButtonQueued = false;
+    private float accumulatedMoveAPCost = 0f; // 이동 AP 소모 누적용
 
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<CharacterAnimation>();
         combat = GetComponent<CharacterCombat>();
+        characterAP = GetComponent<CharacterAP>();
         pv = GetComponent<PhotonView>();
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
@@ -52,7 +59,7 @@ public class CharacterController2D : MonoBehaviour
 
         // [문제 2 해결] 자신의 턴일 때만 이동 가능
         bool isMyTurn = NetworkTestTurnManager.Instance == null || NetworkTestTurnManager.Instance.IsMyTurn();
-        
+
         // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
         coyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, coyoteTimer - Time.deltaTime);
@@ -86,6 +93,27 @@ public class CharacterController2D : MonoBehaviour
         }
 
         // 4) 이동
+        if (moveInput != 0)
+        {
+            if (characterAP != null && characterAP.CurrentAP <= 0)
+            {
+                moveInput = 0f; // AP가 0 이하면 이동 입력 무시
+            }
+            else if (characterAP != null && moveAPCostPerSecond > 0)
+            {
+                // AP 소모량을 누적했다가 1 이상이 되면 소모
+                accumulatedMoveAPCost += moveAPCostPerSecond * Time.deltaTime;
+                if (accumulatedMoveAPCost >= 1f)
+                {
+                    int costToConsume = Mathf.FloorToInt(accumulatedMoveAPCost);
+                    if (characterAP.ConsumeAP(costToConsume))
+                    {
+                        accumulatedMoveAPCost -= costToConsume;
+                    }
+                }
+            }
+        }
+
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
         anim.SetWalk(moveInput != 0);
         if (moveInput != 0) transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
@@ -97,13 +125,13 @@ public class CharacterController2D : MonoBehaviour
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;
         }
-/*
-        if (debugLogs)
-        {
-            // 프레임 상태 보기
-            if (Time.frameCount % 10 == 0) // 너무 시끄럽지 않게
-                Debug.Log($"[Controller] grounded={grounded}, coyote={coyoteTimer:F2}, buffer={jumpBufferTimer:F2}, vy={rb.linearVelocity.y:F2}");
-        }*/
+        /*
+                if (debugLogs)
+                {
+                    // 프레임 상태 보기
+                    if (Time.frameCount % 10 == 0) // 너무 시끄럽지 않게
+                        Debug.Log($"[Controller] grounded={grounded}, coyote={coyoteTimer:F2}, buffer={jumpBufferTimer:F2}, vy={rb.linearVelocity.y:F2}");
+                }*/
     }
 
     public void JumpButtonDown()
@@ -127,6 +155,21 @@ public class CharacterController2D : MonoBehaviour
 
     private void DoJump()
     {
+        // AP가 0 이하면 점프 시도조차 하지 않음
+        if (characterAP != null && characterAP.CurrentAP <= 0)
+        {
+            if (debugLogs) Debug.Log("[Controller] JUMP FAILED - AP가 0입니다.");
+            return;
+        }
+        // AP 소모 체크
+        if (characterAP != null)
+        {
+            if (!characterAP.ConsumeAP(jumpAPCost))
+            {
+                if (debugLogs) Debug.Log("[Controller] JUMP FAILED - AP 부족");
+                return; // AP가 부족하면 점프하지 않음
+            }
+        }
         // 수직속도 초기화 후 임펄스
         rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
         rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
