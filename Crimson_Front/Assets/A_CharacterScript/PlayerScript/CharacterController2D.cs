@@ -36,6 +36,7 @@ public class CharacterController2D : MonoBehaviour
     private CharacterCombat combat;
     private CharacterAP characterAP;
     private PhotonView pv;
+    private CharacterAP characterAP;
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
@@ -49,6 +50,7 @@ public class CharacterController2D : MonoBehaviour
         combat = GetComponent<CharacterCombat>();
         characterAP = GetComponent<CharacterAP>();
         pv = GetComponent<PhotonView>();
+        characterAP = GetComponent<CharacterAP>();
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
 

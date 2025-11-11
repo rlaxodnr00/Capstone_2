@@ -60,7 +60,7 @@ public class PlayerMovement2D : MonoBehaviourPun
         // gravityScale은 Update/FixedUpdate에서 턴에 따라 동적으로 설정
         rb2d.gravityScale = 1f; // 초기값 (턴 시작 전)
         rb2d.constraints = RigidbodyConstraints2D.FreezeRotation; // Z축 회전 고정
-        rb2d.angularDrag = 4f; // 회전 감쇠
+        rb2d.angularDamping = 4f; // 회전 감쇠
         
         isInitialized = true;
         CacheTurnManagerReference();
@@ -139,7 +139,7 @@ public class PlayerMovement2D : MonoBehaviourPun
                 // [문제 2 해결] 자신의 턴이 아니면 완전히 이동 차단 및 애니메이션 정지
                 if (rb2d != null)
                 {
-                    rb2d.velocity = new Vector2(0f, rb2d.velocity.y); // X만 차단, Y는 중력 유지
+                    rb2d.linearVelocity = new Vector2(0f, rb2d.linearVelocity.y); // X만 차단, Y는 중력 유지
                 }
                 
                 // 이동 애니메이션도 정지 (CharacterAnimation이 있으면)
@@ -160,7 +160,7 @@ public class PlayerMovement2D : MonoBehaviourPun
             // TurnManager가 없으면 완전 차단
             if (rb2d != null && isMyCharacter)
             {
-                rb2d.velocity = Vector2.zero;
+                rb2d.linearVelocity = Vector2.zero;
             }
         }
     }
@@ -184,7 +184,7 @@ public class PlayerMovement2D : MonoBehaviourPun
             // 자신의 캐릭터이지만 턴이 아닌 경우 속도 차단
             if (isMyCharacter && !isMyTurn)
             {
-                rb2d.velocity = new Vector2(0f, rb2d.velocity.y); // X만 차단
+                rb2d.linearVelocity = new Vector2(0f, rb2d.linearVelocity.y); // X만 차단
                 rb2d.angularVelocity = 0f;
             }
         }
@@ -196,7 +196,7 @@ public class PlayerMovement2D : MonoBehaviourPun
         if (currentTurnManager == null && isMyCharacter)
         {
             // TurnManager가 없으면 완전 차단
-            rb2d.velocity = Vector2.zero;
+            rb2d.linearVelocity = Vector2.zero;
             rb2d.angularVelocity = 0f;
         }
         
@@ -226,7 +226,7 @@ public class PlayerMovement2D : MonoBehaviourPun
             
             // Rigidbody2D로 힘을 가하여 이동 (Dynamic이므로)
             Vector2 force = new Vector2(movement.x * moveSpeed, 0f);
-            rb2d.velocity = new Vector2(force.x, rb2d.velocity.y); // Y 속도는 유지 (중력/물리 영향)
+            rb2d.linearVelocity = new Vector2(force.x, rb2d.linearVelocity.y); // Y 속도는 유지 (중력/물리 영향)
             
             // [문제 4 해결] 회전 없이 scale만 사용 (X축 반전)
             if (horizontal > 0.1f)
@@ -244,13 +244,13 @@ public class PlayerMovement2D : MonoBehaviourPun
             
             if (showDebugLogs && Time.frameCount % 60 == 0) // Log every second
             {
-                Debug.Log($"[PlayerMovement2D] Moving: X={transform.position.x}, Velocity: {rb2d.velocity}");
+                Debug.Log($"[PlayerMovement2D] Moving: X={transform.position.x}, Velocity: {rb2d.linearVelocity}");
             }
         }
         else
         {
             // 입력 없으면 X축 속도만 멈춤 (Y는 중력 영향 유지)
-            rb2d.velocity = new Vector2(0f, rb2d.velocity.y);
+            rb2d.linearVelocity = new Vector2(0f, rb2d.linearVelocity.y);
         }
     }
     

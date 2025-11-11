@@ -167,8 +167,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damage: 15
-  gravityScale: 1.2
+  arrowType: 0
+  gravityScaleNormal: 1.1
+  gravityScaleSnipe: 0.05
+  linearDrag: 0
   rotateTarget: {fileID: 0}
-  alignToVelocity: 1
+  spriteForward: {x: 0, y: 1}
+  additionalAngleOffsetDeg: 0
   rotationLerp: 20
-  minAlignSpeed: 1
+  minAlignSpeed: 0.05
+  compensateForParentFlipX: 0
