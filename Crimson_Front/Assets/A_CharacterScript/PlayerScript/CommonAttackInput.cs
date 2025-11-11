@@ -17,22 +17,16 @@ public class CommonAttackInput : MonoBehaviour
     CharacterCombat combat;
     CharacterAP characterAP;
     private PhotonView pv;
-    CharacterAP characterAP;
 
     void Awake()
     {
         anim = GetComponent<Animator>();
         combat = GetComponent<CharacterCombat>();
-<<<<<<< HEAD
         characterAP = GetComponent<CharacterAP>();
-        if (firePoint == null)
-            pv = GetComponent<PhotonView>();
-        if (!firePoint)
-=======
+
         pv = GetComponent<PhotonView>();
-        characterAP = GetComponent<CharacterAP>();
-        if (firePoint == null)
->>>>>>> origin/123_ksm_1
+
+        if (!firePoint)
         {
             var t = transform.Find("FirePoint");
             if (t) firePoint = t;
@@ -45,8 +39,7 @@ public class CommonAttackInput : MonoBehaviour
         if (characterAP != null && characterAP.CurrentAP <= 0) return;
         // 자신의 캐릭터가 아니면 무시
         if (pv != null && !pv.IsMine) return;
-        // AP가 0 이하면 공격 입력 자체를 무시
-        if (characterAP != null && characterAP.CurrentAP <= 0) return;
+
 
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
 

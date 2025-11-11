@@ -36,7 +36,6 @@ public class CharacterController2D : MonoBehaviour
     private CharacterCombat combat;
     private CharacterAP characterAP;
     private PhotonView pv;
-    private CharacterAP characterAP;
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
