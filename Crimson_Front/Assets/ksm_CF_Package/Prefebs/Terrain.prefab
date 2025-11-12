@@ -777,8 +777,8 @@ MonoBehaviour:
   bodyMap: {fileID: 36682646726911954}
   topMap: {fileID: 6122323383103763698}
   sideMap: {fileID: 6538163857132953562}
-  bodyTile: {fileID: 11400000, guid: 3bd9c1bb80c14ec40901942e7a0477da, type: 2}
-  topTile: {fileID: 11400000, guid: 3ff280420c7ee044aa8fe561aea2cd07, type: 2}
+  bodyTile: {fileID: 11400000, guid: bbe2018c6c1729145839bacfc26a50fb, type: 2}
+  topTile: {fileID: 11400000, guid: 84ffd6292a8bf404983fb0b6d14fcb3b, type: 2}
   sideTile: {fileID: 0}
   mapWidth: 100
   minHeight: 2
