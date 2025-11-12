@@ -1,0 +1,1651 @@
+fileFormatVersion: 2
+guid: e9d7ad8421d508747ac166f9b0e598cc
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6184569544728064037
+    second: Overlay_Wind_2_0
+  - first:
+      213: 1393071549325285661
+    second: Overlay_Wind_2_1
+  - first:
+      213: -2788027101734479087
+    second: Overlay_Wind_2_2
+  - first:
+      213: -1374070432658311614
+    second: Overlay_Wind_2_3
+  - first:
+      213: -422827543737967945
+    second: Overlay_Wind_2_4
+  - first:
+      213: -5777033524298375748
+    second: Overlay_Wind_2_5
+  - first:
+      213: -6211537271705679109
+    second: Overlay_Wind_2_6
+  - first:
+      213: -308474596211217804
+    second: Overlay_Wind_2_7
+  - first:
+      213: -719811839419322016
+    second: Overlay_Wind_2_8
+  - first:
+      213: 7885891633454454482
+    second: Overlay_Wind_2_9
+  - first:
+      213: -8078595259125325520
+    second: Overlay_Wind_2_10
+  - first:
+      213: 6313504381095639845
+    second: Overlay_Wind_2_11
+  - first:
+      213: 1777525070659411362
+    second: Overlay_Wind_2_12
+  - first:
+      213: -9155393592340520342
+    second: Overlay_Wind_2_13
+  - first:
+      213: 7503064932914693353
+    second: Overlay_Wind_2_14
+  - first:
+      213: -5709250459227221827
+    second: Overlay_Wind_2_15
+  - first:
+      213: 8789589193348956419
+    second: Overlay_Wind_2_16
+  - first:
+      213: -2040672594578726119
+    second: Overlay_Wind_2_17
+  - first:
+      213: -1952641137320024815
+    second: Overlay_Wind_2_18
+  - first:
+      213: 8319641238545832407
+    second: Overlay_Wind_2_19
+  - first:
+      213: 1720496952093215257
+    second: Overlay_Wind_2_20
+  - first:
+      213: -7803249076779273202
+    second: Overlay_Wind_2_21
+  - first:
+      213: 5994257032568300619
+    second: Overlay_Wind_2_22
+  - first:
+      213: 7009022917778668005
+    second: Overlay_Wind_2_23
+  - first:
+      213: -9013040110473361402
+    second: Overlay_Wind_2_24
+  - first:
+      213: -4638657894153449685
+    second: Overlay_Wind_2_25
+  - first:
+      213: 1592245412557052960
+    second: Overlay_Wind_2_26
+  - first:
+      213: 8226800020894377172
+    second: Overlay_Wind_2_27
+  - first:
+      213: -1514699244946396818
+    second: Overlay_Wind_2_28
+  - first:
+      213: -7735457009486266825
+    second: Overlay_Wind_2_29
+  - first:
+      213: -8225965894412984491
+    second: Overlay_Wind_2_30
+  - first:
+      213: 9000706539802028333
+    second: Overlay_Wind_2_31
+  - first:
+      213: -7492038903739708490
+    second: Overlay_Wind_2_32
+  - first:
+      213: 8549873878523711643
+    second: Overlay_Wind_2_33
+  - first:
+      213: -6863662441050259503
+    second: Overlay_Wind_2_34
+  - first:
+      213: -7447140663328507116
+    second: Overlay_Wind_2_35
+  - first:
+      213: -7690840169136028963
+    second: Overlay_Wind_2_36
+  - first:
+      213: 7903186794818248783
+    second: Overlay_Wind_2_37
+  - first:
+      213: -3207066438309497437
+    second: Overlay_Wind_2_38
+  - first:
+      213: 8992677406012201953
+    second: Overlay_Wind_2_39
+  - first:
+      213: 1434114731734964294
+    second: Overlay_Wind_2_40
+  - first:
+      213: 1867065644154296596
+    second: Overlay_Wind_2_41
+  - first:
+      213: 1978219959019184250
+    second: Overlay_Wind_2_42
+  - first:
+      213: 4671925741004201070
+    second: Overlay_Wind_2_43
+  - first:
+      213: -5196058965489117194
+    second: Overlay_Wind_2_44
+  - first:
+      213: 6560451872160681171
+    second: Overlay_Wind_2_45
+  - first:
+      213: 1351260326427403595
+    second: Overlay_Wind_2_46
+  - first:
+      213: 5288720112093777254
+    second: Overlay_Wind_2_47
+  - first:
+      213: 8662120613812712986
+    second: Overlay_Wind_2_48
+  - first:
+      213: -8070333850267636944
+    second: Overlay_Wind_2_49
+  - first:
+      213: -900043190502074903
+    second: Overlay_Wind_2_50
+  - first:
+      213: -8186184061849434598
+    second: Overlay_Wind_2_51
+  - first:
+      213: -3611151404908046541
+    second: Overlay_Wind_2_52
+  - first:
+      213: 7822795683934158695
+    second: Overlay_Wind_2_53
+  - first:
+      213: -4523841625049487290
+    second: Overlay_Wind_2_54
+  - first:
+      213: -695557712751848545
+    second: Overlay_Wind_2_55
+  - first:
+      213: -4583304800349119576
+    second: Overlay_Wind_2_56
+  - first:
+      213: -1912881232887515017
+    second: Overlay_Wind_2_57
+  - first:
+      213: -6594475941669575467
+    second: Overlay_Wind_2_58
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 0
+    wrapW: 0
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Overlay_Wind_2_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 906
+        width: 756
+        height: 69
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5203732db3104d550800000000000000
+      internalID: 6184569544728064037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_1
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 888
+        width: 265
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d199c3c713f255310800000000000000
+      internalID: 1393071549325285661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_2
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 941
+        width: 389
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11b54f06f10fe49d0800000000000000
+      internalID: -2788027101734479087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_3
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 863
+        width: 745
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 246b80db8325eece0800000000000000
+      internalID: -1374070432658311614
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_4
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 910
+        width: 280
+        height: 67
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ba5f36d690d12af0800000000000000
+      internalID: -422827543737967945
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_5
+      rect:
+        serializedVersion: 2
+        x: 899
+        y: 945
+        width: 125
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbd1ca02e9ad3dfa0800000000000000
+      internalID: -5777033524298375748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_6
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 823
+        width: 149
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfa42e2f2cf2cc9a0800000000000000
+      internalID: -6211537271705679109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_7
+      rect:
+        serializedVersion: 2
+        x: 167
+        y: 849
+        width: 245
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 47a29963df318bbf0800000000000000
+      internalID: -308474596211217804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_8
+      rect:
+        serializedVersion: 2
+        x: 424
+        y: 818
+        width: 564
+        height: 59
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0617a4e12f6b206f0800000000000000
+      internalID: -719811839419322016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_9
+      rect:
+        serializedVersion: 2
+        x: 731
+        y: 846
+        width: 293
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2d6174dc8a0507d60800000000000000
+      internalID: 7885891633454454482
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_10
+      rect:
+        serializedVersion: 2
+        x: 999
+        y: 826
+        width: 25
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0312eaff96013ef80800000000000000
+      internalID: -8078595259125325520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_11
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 773
+        width: 225
+        height: 55
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52bf313c8c21e9750800000000000000
+      internalID: 6313504381095639845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_12
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 737
+        width: 390
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ad510052a90ba810800000000000000
+      internalID: 1777525070659411362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_13
+      rect:
+        serializedVersion: 2
+        x: 153
+        y: 783
+        width: 871
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a62e7adf80281f080800000000000000
+      internalID: -9155393592340520342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_14
+      rect:
+        serializedVersion: 2
+        x: 408
+        y: 712
+        width: 305
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e40215bdcd302860800000000000000
+      internalID: 7503064932914693353
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_15
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 750
+        width: 300
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db0960cc4faa4c0b0800000000000000
+      internalID: -5709250459227221827
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_16
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 702
+        width: 306
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3014d275dc4eaf970800000000000000
+      internalID: 8789589193348956419
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_17
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 641
+        width: 918
+        height: 77
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 913a24156131ea3e0800000000000000
+      internalID: -2040672594578726119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_18
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 713
+        width: 224
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 115a93c2b33d6e4e0800000000000000
+      internalID: -1952641137320024815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_19
+      rect:
+        serializedVersion: 2
+        x: 719
+        y: 624
+        width: 290
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7d9173a80ad457370800000000000000
+      internalID: 8319641238545832407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_20
+      rect:
+        serializedVersion: 2
+        x: 733
+        y: 707
+        width: 291
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91a88a2ccde60e710800000000000000
+      internalID: 1720496952093215257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_21
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 608
+        width: 922
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e043dacde4a45b390800000000000000
+      internalID: -7803249076779273202
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_22
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 553
+        width: 294
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b44ee9e1301ef2350800000000000000
+      internalID: 5994257032568300619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_23
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 604
+        width: 387
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e9f4c4553d054160800000000000000
+      internalID: 7009022917778668005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_24
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 527
+        width: 725
+        height: 83
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 60843ecc5cf3be280800000000000000
+      internalID: -9013040110473361402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_25
+      rect:
+        serializedVersion: 2
+        x: 943
+        y: 599
+        width: 81
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2f0c60d83d20afb0800000000000000
+      internalID: -4638657894153449685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_26
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 537
+        width: 61
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 02c55b244cac81610800000000000000
+      internalID: 1592245412557052960
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_27
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 455
+        width: 808
+        height: 90
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d4e59318077b2270800000000000000
+      internalID: 8226800020894377172
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_28
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 530
+        width: 235
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e69ea6bdf05bafae0800000000000000
+      internalID: -1514699244946396818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_29
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 509
+        width: 268
+        height: 63
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 73ef34685d226a490800000000000000
+      internalID: -7735457009486266825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_30
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 396
+        width: 1024
+        height: 115
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 55f19012a9f77dd80800000000000000
+      internalID: -8225965894412984491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_31
+      rect:
+        serializedVersion: 2
+        x: 835
+        y: 463
+        width: 189
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d296f6009eee8ec70800000000000000
+      internalID: 9000706539802028333
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_32
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 331
+        width: 599
+        height: 107
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6bb0033cf4ee60890800000000000000
+      internalID: -7492038903739708490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_33
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 327
+        width: 319
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b901ccb4ef047a670800000000000000
+      internalID: 8549873878523711643
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_34
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 201
+        height: 110
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1df3207006f5fb0a0800000000000000
+      internalID: -6863662441050259503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_35
+      rect:
+        serializedVersion: 2
+        x: 281
+        y: 351
+        width: 394
+        height: 64
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 41bffe9f50176a890800000000000000
+      internalID: -7447140663328507116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_36
+      rect:
+        serializedVersion: 2
+        x: 552
+        y: 359
+        width: 472
+        height: 57
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd2875e2d95a44590800000000000000
+      internalID: -7690840169136028963
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_37
+      rect:
+        serializedVersion: 2
+        x: 706
+        y: 349
+        width: 159
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4023ba5482cdad60800000000000000
+      internalID: 7903186794818248783
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_38
+      rect:
+        serializedVersion: 2
+        x: 217
+        y: 267
+        width: 738
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a53c7de0163e73d0800000000000000
+      internalID: -3207066438309497437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_39
+      rect:
+        serializedVersion: 2
+        x: 967
+        y: 325
+        width: 57
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ebd90d94786ccc70800000000000000
+      internalID: 8992677406012201953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_40
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 261
+        width: 195
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 648973010cff6e310800000000000000
+      internalID: 1434114731734964294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_41
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 243
+        width: 434
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 419172caf4629e910800000000000000
+      internalID: 1867065644154296596
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_42
+      rect:
+        serializedVersion: 2
+        x: 968
+        y: 279
+        width: 56
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a702de8529c047b10800000000000000
+      internalID: 1978219959019184250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_43
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 206
+        width: 178
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e6c1f8165b306d040800000000000000
+      internalID: 4671925741004201070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_44
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 133
+        width: 449
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f7990a96e3e3e7b0800000000000000
+      internalID: -5196058965489117194
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_45
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 141
+        width: 647
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3dc0f2e08386b0b50800000000000000
+      internalID: 6560451872160681171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_46
+      rect:
+        serializedVersion: 2
+        x: 183
+        y: 175
+        width: 348
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b45a8cb8b14a0c210800000000000000
+      internalID: 1351260326427403595
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_47
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 172
+        width: 557
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66d40ddcbee456940800000000000000
+      internalID: 5288720112093777254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_48
+      rect:
+        serializedVersion: 2
+        x: 488
+        y: 207
+        width: 536
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a1635ebedc8063870800000000000000
+      internalID: 8662120613812712986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_49
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 124
+        width: 321
+        height: 53
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03bacf32f1a600090800000000000000
+      internalID: -8070333850267636944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_50
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 88
+        width: 292
+        height: 52
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e55d93ac776283f0800000000000000
+      internalID: -900043190502074903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_51
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 55
+        width: 365
+        height: 85
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a16008fc7f4d46e80800000000000000
+      internalID: -8186184061849434598
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_52
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 39
+        width: 373
+        height: 119
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3379d401eec92edc0800000000000000
+      internalID: -3611151404908046541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_53
+      rect:
+        serializedVersion: 2
+        x: 799
+        y: 96
+        width: 225
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 76fba534a37209c60800000000000000
+      internalID: 7822795683934158695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_54
+      rect:
+        serializedVersion: 2
+        x: 807
+        y: 137
+        width: 217
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 648acc6a2061831c0800000000000000
+      internalID: -4523841625049487290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_55
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 53
+        width: 310
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f9394aa02f1e856f0800000000000000
+      internalID: -695557712751848545
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_56
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 45
+        width: 117
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ab19d54194d460c0800000000000000
+      internalID: -4583304800349119576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_57
+      rect:
+        serializedVersion: 2
+        x: 783
+        y: 62
+        width: 241
+        height: 35
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7787a3057a41475e0800000000000000
+      internalID: -1912881232887515017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Overlay_Wind_2_58
+      rect:
+        serializedVersion: 2
+        x: 935
+        y: 45
+        width: 89
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d4ece0f117bb74a0800000000000000
+      internalID: -6594475941669575467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Overlay_Wind_2_0: 6184569544728064037
+      Overlay_Wind_2_1: 1393071549325285661
+      Overlay_Wind_2_10: -8078595259125325520
+      Overlay_Wind_2_11: 6313504381095639845
+      Overlay_Wind_2_12: 1777525070659411362
+      Overlay_Wind_2_13: -9155393592340520342
+      Overlay_Wind_2_14: 7503064932914693353
+      Overlay_Wind_2_15: -5709250459227221827
+      Overlay_Wind_2_16: 8789589193348956419
+      Overlay_Wind_2_17: -2040672594578726119
+      Overlay_Wind_2_18: -1952641137320024815
+      Overlay_Wind_2_19: 8319641238545832407
+      Overlay_Wind_2_2: -2788027101734479087
+      Overlay_Wind_2_20: 1720496952093215257
+      Overlay_Wind_2_21: -7803249076779273202
+      Overlay_Wind_2_22: 5994257032568300619
+      Overlay_Wind_2_23: 7009022917778668005
+      Overlay_Wind_2_24: -9013040110473361402
+      Overlay_Wind_2_25: -4638657894153449685
+      Overlay_Wind_2_26: 1592245412557052960
+      Overlay_Wind_2_27: 8226800020894377172
+      Overlay_Wind_2_28: -1514699244946396818
+      Overlay_Wind_2_29: -7735457009486266825
+      Overlay_Wind_2_3: -1374070432658311614
+      Overlay_Wind_2_30: -8225965894412984491
+      Overlay_Wind_2_31: 9000706539802028333
+      Overlay_Wind_2_32: -7492038903739708490
+      Overlay_Wind_2_33: 8549873878523711643
+      Overlay_Wind_2_34: -6863662441050259503
+      Overlay_Wind_2_35: -7447140663328507116
+      Overlay_Wind_2_36: -7690840169136028963
+      Overlay_Wind_2_37: 7903186794818248783
+      Overlay_Wind_2_38: -3207066438309497437
+      Overlay_Wind_2_39: 8992677406012201953
+      Overlay_Wind_2_4: -422827543737967945
+      Overlay_Wind_2_40: 1434114731734964294
+      Overlay_Wind_2_41: 1867065644154296596
+      Overlay_Wind_2_42: 1978219959019184250
+      Overlay_Wind_2_43: 4671925741004201070
+      Overlay_Wind_2_44: -5196058965489117194
+      Overlay_Wind_2_45: 6560451872160681171
+      Overlay_Wind_2_46: 1351260326427403595
+      Overlay_Wind_2_47: 5288720112093777254
+      Overlay_Wind_2_48: 8662120613812712986
+      Overlay_Wind_2_49: -8070333850267636944
+      Overlay_Wind_2_5: -5777033524298375748
+      Overlay_Wind_2_50: -900043190502074903
+      Overlay_Wind_2_51: -8186184061849434598
+      Overlay_Wind_2_52: -3611151404908046541
+      Overlay_Wind_2_53: 7822795683934158695
+      Overlay_Wind_2_54: -4523841625049487290
+      Overlay_Wind_2_55: -695557712751848545
+      Overlay_Wind_2_56: -4583304800349119576
+      Overlay_Wind_2_57: -1912881232887515017
+      Overlay_Wind_2_58: -6594475941669575467
+      Overlay_Wind_2_6: -6211537271705679109
+      Overlay_Wind_2_7: -308474596211217804
+      Overlay_Wind_2_8: -719811839419322016
+      Overlay_Wind_2_9: 7885891633454454482
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
