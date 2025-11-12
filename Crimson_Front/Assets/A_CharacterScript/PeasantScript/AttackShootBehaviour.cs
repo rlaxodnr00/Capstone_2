@@ -1,7 +1,7 @@
 using UnityEngine;
 
 public class AttackShootBehaviour : StateMachineBehaviour
-{
+{/*
     // 공격 애니메이션 도중 총알을 발사할 시점을 0~1 사이의 normalizedTime 비율로 지정
     [Range(0f,1f)] public float fireMoment = 0.5f;
 
@@ -66,4 +66,7 @@ public class AttackShootBehaviour : StateMachineBehaviour
             fired = true;
         }
     }
+    // 이 스크립트는 새로운 공격 시스템에서 더 이상 사용되지 않습니다.
+    // 컴파일 오류를 방지하기 위해 내용은 비워둡니다.
+    */
 }

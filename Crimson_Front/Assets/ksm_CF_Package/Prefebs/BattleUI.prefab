@@ -793,6 +793,13 @@ MonoBehaviour:
   DamageBar: {fileID: 0}
   panelMove: {fileID: 1375913700442041887}
   turnText: {fileID: 6851314770545694632}
+  timerText: {fileID: 0}
+  timerNormalColor: {r: 0, g: 0, b: 0, a: 1}
+  timerWarningColor: {r: 1, g: 0, b: 0, a: 1}
+  timerWarningThreshold: 5
+  timerFillImage: {fileID: 0}
+  timerFillLerpSpeed: 1
+  turnEndButton: {fileID: 0}
 --- !u!1 &2115532066221904709
 GameObject:
   m_ObjectHideFlags: 0

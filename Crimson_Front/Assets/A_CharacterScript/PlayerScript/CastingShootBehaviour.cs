@@ -6,8 +6,7 @@ using UnityEngine;
 /// (루프 상태면 매 루프마다 호출 가능)
 /// </summary>
 public class CastingShootBehaviour : StateMachineBehaviour
-{
-    [Range(0f, 1f)] public float fireMoment = 0.5f;
+{/*    [Range(0f, 1f)] public float fireMoment = 0.5f;
     public bool fireEveryLoop = false;
 
     private bool fired;
@@ -48,5 +47,5 @@ public class CastingShootBehaviour : StateMachineBehaviour
 
             fired = true;
         }
-    }
+    }*/
 }

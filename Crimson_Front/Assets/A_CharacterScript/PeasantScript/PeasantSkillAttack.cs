@@ -7,6 +7,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
     // 멀티샷 패턴 (현재는 Parallel만 사용 중)
     public enum MultiMode { Parallel, Fan, Burst }
+    private enum AttackType { Basic, MultiShot, SnipeShot }
 
     [Header("공통")]
     public GameObject arrowPrefab;
@@ -38,6 +39,10 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     [Tooltip("Burst 모드에서 발사 간 딜레이(초)")]
     public float burstDelay = 0.08f;
 
+    // 공격 흐름 제어용 변수
+    private bool isWaitingForFlow = false;
+    private AttackType attackToPerform;
+
     private void Awake()
     {
         if (!firePoint)
@@ -48,94 +53,77 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
     }
 
-    // === UI 버튼: 스킬 선택/취소 토글 ===
-    public void ToggleSkill(int skillIndex)
+    public void ExecuteBasicAttack()
     {
-        var next = (PeasantSkillType)skillIndex;
-        if (skillActive && currentSkill == next)
-        {
-            skillActive = false;
-            Debug.Log($"[Skill] Cancel {next}");
-        }
-        else
-        {
-            currentSkill = next;
-            skillActive = true;
-            Debug.Log($"[Skill] Ready {next}");
-        }
+        PerformAttack(false, 0);
     }
 
-    // === 애니메이션 타이밍에서 실제 발사 ===
-    public void OnSkillShoot()
+    public void ExecuteSkill(int skillIndex)
+    {
+        PerformAttack(true, skillIndex);
+    }
+
+    private void PerformAttack(bool isSkill, int skillIndex)
     {
         if (Time.time - lastFireTime < minFireInterval) return;
         lastFireTime = Time.time;
 
         if (!arrowPrefab || !firePoint) return;
 
+        // 공격 흐름이 진행 중이면 새 공격을 시작하지 않음
+        if (isWaitingForFlow)
+        {
+            Debug.Log("이미 다른 공격이 진행 중입니다.");
+            return;
+        }
+
         float dir = (transform.localScale.x < 0) ? 1f : -1f;
 
-        if (skillActive && currentSkill == PeasantSkillType.MultiShot)
-        {
-            int requiredAP = GetSkillAPCost((int)currentSkill);
-            if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
-            {
-                Debug.Log($"AP가 부족하여 '{currentSkill}' 스킬을 사용할 수 없습니다.");
-                return;
-            }
+        // 이미 공격 흐름이 진행 중이면 입력을 무시합니다.
+        if (isWaitingForFlow) return;
 
-            if (AimAndPowerUI.Active)
-            {
-                ApplyManualAimParallel(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
-                AimAndPowerUI.Close();
-            }
-            else
-            {
-                ShootMulti_Parallel(laneOffsetY);
-            }
-            characterAP?.ConsumeAP(requiredAP);
-            skillActive = false;
+        // AP 확인
+        int requiredAP = isSkill ? GetSkillAPCost(skillIndex) : basicAttackAPCost;
+        if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
+        {
+            Debug.Log($"AP가 부족하여 공격할 수 없습니다.");
             return;
         }
 
-        if (skillActive && currentSkill == PeasantSkillType.SnipeShot)
+        // 공격 종류 결정
+        bool isRanged = true; // 농부는 모든 공격이 원거리
+        if (isSkill)
         {
-            int requiredAP = GetSkillAPCost((int)currentSkill);
-            if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
-            {
-                Debug.Log($"AP가 부족하여 '{currentSkill}' 스킬을 사용할 수 없습니다.");
-                return;
-            }
-
-            if (AimAndPowerUI.Active)
-            {
-                ApplyManualAimSnipe(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
-                AimAndPowerUI.Close();
-            }
-            else
-            {
-                ShootSnipe();
-            }
-            characterAP?.ConsumeAP(requiredAP);
-            skillActive = false;
-            return;
-        }
-
-        // 기본 공격
-        if (AimAndPowerUI.Active)
-        {
-            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
-            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
-
-            ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dir);
-            AimAndPowerUI.Close();
+            // skillIndex를 PeasantSkillType으로 변환
+            currentSkill = (PeasantSkillType)skillIndex;
+            attackToPerform = (currentSkill == PeasantSkillType.MultiShot) ? AttackType.MultiShot : AttackType.SnipeShot;
         }
         else
         {
-            // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
-            if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
-            ShootBasic();
+            attackToPerform = AttackType.Basic;
         }
+
+        isWaitingForFlow = true;
+        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
+        {
+            // AP 소모
+            if (characterAP == null || !characterAP.ConsumeAP(requiredAP)) return;
+
+            // 공격 실행
+            switch (attackToPerform)
+            {
+                case AttackType.Basic:
+                    ApplyManualAimBasic(angle, power, dir);
+                    break;
+                case AttackType.MultiShot:
+                    ApplyManualAimParallel(angle, power, dir);
+                    break;
+                case AttackType.SnipeShot:
+                    ApplyManualAimSnipe(angle, power, dir);
+                    break;
+            }
+            isWaitingForFlow = false;
+        });
     }
 
     public string[] GetSkillNames() => new[] { "다발 화살", "저격 화살" };
@@ -146,51 +134,12 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         return skillAPCosts[skillIndex];
     }
 
-    // ===== 기본/저격/멀티 =====
-
-    private void ShootBasic()
+    /// <summary>각도/파워/방향을 수동 적용해 기본 한 발</summary>
+    private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * shootForce, upwardBias);
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
         SpawnArrow(v, ArrowType.Normal);
     }
-
-    private void ShootSnipe()
-    {
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v0 = new Vector2(dir * shootForce * 1.6f, 0f); // 직선 강조
-        SpawnArrow(v0, ArrowType.Snipe);
-    }
-
-    // 멀티샷 엔트리 → 현재 Parallel만 사용
-    private void ShootMulti()
-    {
-        ShootMulti_Parallel(laneOffsetY);
-        // switch (multiMode)
-        // {
-        //     case MultiMode.Fan:      ShootMulti_Fan(multiSpreadDeg);     break;
-        //     case MultiMode.Parallel: ShootMulti_Parallel(laneOffsetY);   break;
-        //     case MultiMode.Burst:    StartCoroutine(ShootMulti_Burst()); break;
-        // }
-    }
-
-    // 2) 평행 3줄
-    private void ShootMulti_Parallel(float offsetY)
-    {
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * shootForce, upwardBias);
-
-        // 중앙
-        SpawnArrowFrom(firePoint.position, v, ArrowType.Normal);
-
-        // 위/아래 라인
-        Vector3 upPos   = firePoint.position + new Vector3(0f,  offsetY, 0f);
-        Vector3 downPos = firePoint.position + new Vector3(0f, -offsetY, 0f);
-        SpawnArrowFrom(upPos,   v, ArrowType.Normal);
-        SpawnArrowFrom(downPos, v, ArrowType.Normal);
-    }
-
-    // ====== ⬇ 수동 각도/파워 적용 헬퍼(★ 추가된 부분) ======
 
     /// <summary>각도/파워/방향을 수동 적용해 평행 3줄 발사</summary>
     private void ApplyManualAimParallel(float angleDeg, float power, float dirSign)
@@ -205,13 +154,6 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         Vector3 downPos = firePoint.position + new Vector3(0f, -laneOffsetY, 0f);
         SpawnArrowFrom(upPos,   baseV, ArrowType.Normal);
         SpawnArrowFrom(downPos, baseV, ArrowType.Normal);
-    }
-
-    /// <summary>각도/파워/방향을 수동 적용해 기본 한 발</summary>
-    private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
-    {
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
-        SpawnArrow(v, ArrowType.Normal);
     }
 
     /// <summary>각도/파워/방향을 수동 적용해 저격 한 발(직선 강조)</summary>
@@ -254,12 +196,5 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         proj.arrowType = type;
         proj.SetLifeTime(arrowLife);
         proj.Launch(velocity, gameObject);
-    }
-
-    public void ToggleBasicAttack()
-    {
-        // 기본공격 준비 상태로 둠(스킬 비활성)
-        skillActive = false;
-        Debug.Log("[Skill] Ready BasicAttack");
     }
 }

@@ -26,6 +26,9 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private float _lastFireTime;
     private bool _coolingDown;
 
+    // 공격 흐름 제어용 변수
+    private bool isWaitingForFlow = false;
+
     private ThiefSkillType _currentSkill = ThiefSkillType.ThrowingDagger;
     public ThiefSkillType CurrentSkill
     {
@@ -38,16 +41,6 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
     }
 
-    private void Update()
-    {
-        // 예시 입력: Q를 눌러 스킬 발사
-        if (Input.GetKeyDown(KeyCode.Q))
-        {
-            _skillActive = true;
-            OnSkillShoot();
-        }
-    }
-
     #region ICharacterSkill 구현
 
     public string[] GetSkillNames() => new[] { "투척 단검", "기습 폭탄" };
@@ -58,99 +51,107 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         return skillAPCosts[skillIndex];
     }
 
-    public void ToggleBasicAttack()
+    public void ExecuteBasicAttack()
     {
-        _skillActive = false;
-        Debug.Log("[ThiefSkill] 기본 공격 준비");
+        PerformAttack(false, 0);
     }
 
-    public void ToggleSkill(int skillIndex)
+    public void ExecuteSkill(int skillIndex)
     {
-        if (skillIndex < 0 || skillIndex >= System.Enum.GetValues(typeof(ThiefSkillType)).Length)
-        {
-            Debug.LogWarning($"[ThiefSkill] 잘못된 스킬 인덱스: {skillIndex}");
-            return;
-        }
-
-        var nextSkill = (ThiefSkillType)skillIndex;
-
-        if (_skillActive && _currentSkill == nextSkill)
-        {
-            _skillActive = false;
-            Debug.Log($"[ThiefSkill] {nextSkill} 스킬 준비 취소");
-        }
-        else
-        {
-            _currentSkill = nextSkill;
-            _skillActive = true;
-            Debug.Log($"[ThiefSkill] {nextSkill} 스킬 준비");
-        }
+        PerformAttack(true, skillIndex);
     }
 
     #endregion
 
-    public void OnSkillShoot()
+    private void PerformAttack(bool isSkill, int skillIndex)
     {
-        if (!_skillActive)
-        {
-            // 스킬이 활성화되지 않았으면 기본 공격으로 간주하고 AP 소모
-            Debug.Log("기본 공격 시도");
-            if (characterAP != null && !characterAP.ConsumeAP(basicAttackAPCost)) return;
-            return; // 기본 공격은 별도 애니메이션/로직을 따르므로 여기서는 AP 소모만 처리
-        }
-
-        int requiredAP = GetSkillAPCost((int)_currentSkill);
-        if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
-        {
-            Debug.Log($"AP가 부족하여 '{_currentSkill}' 스킬을 사용할 수 없습니다.");
-            _skillActive = false; // AP 부족 시 스킬 준비 상태 해제
-            return;
-        }
+        // 이미 공격 흐름이 진행 중이면 입력을 무시합니다.
+        if (isWaitingForFlow) return;
 
         if (_coolingDown || Time.time - _lastFireTime < minFireInterval) return;
 
+        int requiredAP;
+        if (isSkill)
+        {
+            requiredAP = GetSkillAPCost(skillIndex);
+        }
+        else
+        {
+            requiredAP = basicAttackAPCost;
+        }
+
+        if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
+        {
+            Debug.Log($"AP가 부족하여 공격할 수 없습니다.");
+            return;
+        }
+
         _lastFireTime = Time.time;
 
-        characterAP?.ConsumeAP(requiredAP);
+        // 공격 종류 결정
+        bool isRanged;
+        if (isSkill)
+        {
+            _currentSkill = (ThiefSkillType)skillIndex;
+            isRanged = (_currentSkill == ThiefSkillType.ThrowingDagger);
+        }
+        else
+        {
+            isRanged = true; // 기본 공격은 원거리로 처리
+        }
 
-        // 프로젝트 규칙 통일: localScale.x < 0 이 오른쪽을 바라보는 것
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
         float dirSign = invertFacingDirection ? -baseDir : baseDir; // 오른쪽이 +1
 
-        switch (_currentSkill)
+        isWaitingForFlow = true;
+        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
         {
-            case ThiefSkillType.ThrowingDagger:
-                UseThrowingDagger(dirSign);
-                break;
+            // AP 소모
+            if (characterAP == null || !characterAP.ConsumeAP(requiredAP)) return;
 
-            case ThiefSkillType.AmbushBomb:
-                //UseAmbushBomb();
-                break;
-        }
+            // 공격/스킬 실행
+            if (isSkill)
+            {
+                if (_currentSkill == ThiefSkillType.ThrowingDagger)
+                    UseThrowingDagger(dirSign, angle, power);
+                else if (_currentSkill == ThiefSkillType.AmbushBomb)
+                {
+                    //UseAmbushBomb(power);
+                }
+            }
+            else // 기본 공격
+            {
+                // 도적의 기본 공격을 원거리 공격으로 처리
+                UseThrowingDagger(dirSign, angle, power, true);
+            }
 
-        _skillActive = false;
-        if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
+            isWaitingForFlow = false;
+            if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
+        });
     }
 
-    private void UseThrowingDagger(float dirSign)
+    private void UseThrowingDagger(float dirSign, float angleDeg, float power, bool isBasicAttack = false)
     {
         // (선택) 비주얼 스왑
         // weaponSwap?.SwapOnce(SkillVisual.Dagger, revertDelay, this);
 
         if (daggerPrefab && firePoint)
         {
+            float rad = angleDeg * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
+            Vector2 velocity = dir * (daggerLaunchForce * Mathf.Clamp01(power));
+
             var go = Instantiate(daggerPrefab, firePoint.position, firePoint.rotation);
             var rb = go.GetComponent<Rigidbody2D>();
             if (rb != null)
             {
-                rb.linearVelocity = new Vector2(dirSign * daggerLaunchForce, 0f);
+                rb.linearVelocity = velocity;
             }
             // 필요 시 DaggerProjectile 컴포넌트를 찾아 추가 로직 수행
         }
     }
 /*
-오류 떠서 임시로 주석처리 119번째줄도 같이  
-    private void UseAmbushBomb()
+    private void UseAmbushBomb(float power)
     {
         // (선택) 비주얼 스왑
         // weaponSwap?.SwapOnce(SkillVisual.Bomb, revertDelay, this);
@@ -159,7 +160,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         {
             // 땅에 설치하는 느낌으로 firePoint 위치에 생성
             var go = Instantiate(bombPrefab, firePoint.position, Quaternion.identity);
-            
+
             // (선택) 폭탄에 설치자 정보를 넘겨주어, 설치자는 피해를 입지 않도록 할 수 있습니다.
             var bomb = go.GetComponent<AmbushBomb>(); // AmbushBomb 컴포넌트를 찾습니다.
             if (bomb)

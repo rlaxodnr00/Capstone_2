@@ -44,14 +44,16 @@ public class SkillUIManager : MonoBehaviour
 
     public void SetCharacter(GameObject character)
     {
+        // 이전 캐릭터의 AP 이벤트 구독 해제
+        UnsubscribeAPEvents();
+
         if (character == null)
         {
-            Debug.LogWarning("[SkillUIManager] SetCharacter(null)");
+            Debug.LogWarning("[SkillUIManager] SetCharacter가 null로 호출되어 UI를 초기화합니다.");
             HideOrDisableAllButtons();
             apBar?.SetTarget(null);
             currentSkill = null;
             currentCharacterObj = null;
-            UnsubscribeAPEvents();
             return;
         }
 
@@ -63,14 +65,11 @@ public class SkillUIManager : MonoBehaviour
 
         if (currentSkill == null)
         {
-            Debug.LogWarning($"[SkillUIManager] '{character.name}' 에 ICharacterSkill 이 없음");
+            Debug.LogError($"[SkillUIManager] 캐릭터 '{character.name}'에서 ICharacterSkill을 구현한 스킬 스크립트를 찾을 수 없습니다! 캐릭터 프리팹을 확인하세요.");
             HideOrDisableAllButtons();
             apBar?.SetTarget(null);
             return;
         }
-
-        // 이전 캐릭터의 AP 이벤트 구독 해제
-        UnsubscribeAPEvents();
 
         // AP 바 설정
         currentCharacterAP = character.GetComponent<CharacterAP>();
@@ -107,7 +106,7 @@ public class SkillUIManager : MonoBehaviour
                     // 0번 = 기본공격
                     btn.onClick.AddListener(() =>
                     {
-                        currentSkill.ToggleBasicAttack(); // ← 인터페이스에 존재
+                        currentSkill.ExecuteBasicAttack();
                     });
                 }
                 else
@@ -115,7 +114,7 @@ public class SkillUIManager : MonoBehaviour
                     // 그 외 = 스킬(인덱스 보정: 버튼 i -> 스킬 i-1)
                     btn.onClick.AddListener(() =>
                     {
-                        currentSkill.ToggleSkill(index - 1);
+                        currentSkill.ExecuteSkill(index - 1);
                     });
                 }
 
