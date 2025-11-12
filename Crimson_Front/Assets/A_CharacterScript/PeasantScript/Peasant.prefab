@@ -837,8 +837,43 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 48a337acd5f115d45a423dd2e7d5be99, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hpSlider: {fileID: 7121203180983758003}
-  offset: {x: 0, y: 1.5, z: 0}
+  target: {fileID: 0}
+  fill: {fileID: 0}
+  cg: {fileID: 0}
+  billboardTarget: {fileID: 0}
+  faceCamera: 1
+  hideWhenFull: 1
+  smooth: 0.2
+  gradient:
+    serializedVersion: 2
+    key0: {r: 1, g: 1, b: 1, a: 1}
+    key1: {r: 1, g: 1, b: 1, a: 1}
+    key2: {r: 0, g: 0, b: 0, a: 0}
+    key3: {r: 0, g: 0, b: 0, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 65535
+    ctime2: 0
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 65535
+    atime2: 0
+    atime3: 0
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 2
+    m_NumAlphaKeys: 2
 --- !u!1 &6661905519642608248
 GameObject:
   m_ObjectHideFlags: 0
@@ -995,6 +1030,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHP: 100
+  currentHP: 0
+  damageReductionFactor: 0
 --- !u!114 &6824863804604631255
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1025,8 +1062,15 @@ MonoBehaviour:
   groundCheckRadius: 0.15
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 0
   bodyCollider: {fileID: 6881719822139331045}
+  joystick: {fileID: 0}
+  coyoteTime: 0.12
+  jumpBufferTime: 0.15
+  jumpAPCost: 10
+  moveAPCostPerSecond: 5
+  debugLogs: 1
+  ignoreCastingForJumpTest: 0
 --- !u!114 &2124312337802286680
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1058,7 +1102,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   arrowPrefab: {fileID: 5582635142717563191, guid: 72a7cf7ab0dfc5e4db93b223e34abf2d, type: 3}
   firePoint: {fileID: 720252444321888847}
+  characterAP: {fileID: 0}
   shootForce: 12
+  basicAttackAPCost: 20
+  skillAPCosts: b40000002c010000
   upwardBias: 2
   arrowLife: 5
   currentSkill: 0

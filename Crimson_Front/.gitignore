@@ -38,8 +38,7 @@ Crimson_Front_clone_*
 **/llvm-lipo
 **/dsymutil
 
-# Unity 메타 파일
-*.meta
+
 
 *.log
 

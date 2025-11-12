@@ -697,6 +697,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxHP: 100
   currentHP: 0
+  damageReductionFactor: 0
 --- !u!114 &4115572397981030253
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -727,11 +728,13 @@ MonoBehaviour:
   groundCheckRadius: 0.15
   groundLayer:
     serializedVersion: 2
-    m_Bits: 64
+    m_Bits: 0
   bodyCollider: {fileID: 5880666836334319688}
   joystick: {fileID: 0}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
+  jumpAPCost: 10
+  moveAPCostPerSecond: 5
   debugLogs: 1
   ignoreCastingForJumpTest: 0
 --- !u!114 &8287686567349506743
@@ -792,9 +795,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   firePoint: {fileID: 8111948481341723337}
+  characterAP: {fileID: 0}
   holyBoltPrefab: {fileID: 9038845849036429781, guid: fc1bff4464666154aa88cd6f71362fd7, type: 3}
   fireballPrefab: {fileID: 1529076956387993169, guid: b3fd6efaefe307b478db13e19d79916f, type: 3}
   chainPrefab: {fileID: 3969876556259400369, guid: 9fbe7af10eabc694cbbcb647893be25d, type: 3}
+  basicAttackAPCost: 30
+  skillAPCosts: c80000005e010000
+  skillDamages: 3200000028000000
   shootForce: 12
   upwardBias: 0
   projectileLife: 5
