@@ -10,6 +10,7 @@ public class CharacterAP : MonoBehaviour
     [SerializeField] private int maxAP = 1000;
     [SerializeField] private int currentAP;
     [Tooltip("턴마다 회복되는 AP 양")]
+    public int basicAttackAPCost = 10; // [추가] 기본 공격 AP 소모량
     public int apRegenPerTurn = 100;
 
     /// <summary>

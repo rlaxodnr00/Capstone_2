@@ -14,6 +14,7 @@ public class SkillUIManager : MonoBehaviour
 
     [Header("UI 참조")]
     public APBar apBar; // AP 바 UI
+    public CF_BattleUIController battleUIController; // [추가] 배틀 UI 컨트롤러 참조
     public bool hideExtraButtons = true;
 
     [Header("시작 시 자동 바인딩(시험용)")]
@@ -39,6 +40,12 @@ public class SkillUIManager : MonoBehaviour
         if (feedbackMessageUI == null)
         {
             feedbackMessageUI = FindFirstObjectByType<FeedbackMessageUI>();
+        }
+
+        // [추가] 배틀 UI 컨트롤러 자동 찾기
+        if (battleUIController == null)
+        {
+            battleUIController = FindFirstObjectByType<CF_BattleUIController>();
         }
     }
 
@@ -104,17 +111,34 @@ public class SkillUIManager : MonoBehaviour
                 if (index == 0)
                 {
                     // 0번 = 기본공격
-                    btn.onClick.AddListener(() =>
-                    {
-                        currentSkill.ExecuteBasicAttack();
+                    btn.onClick.AddListener(() => {
+                        // 기본 공격이 원거리인지 확인하고 공격 흐름 시작
+                        bool isRanged = currentSkill.IsRangedAttack(false, -1);
+                        AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
+                            (angle, power) => {
+                                // [수정] AP 소모 로직 추가
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetBasicAttackAPCost()))
+                                {
+                                    currentSkill.ExecuteBasicAttack(angle, power); // 공격 정보 저장
+                                }
+                            });
                     });
                 }
                 else
                 {
                     // 그 외 = 스킬(인덱스 보정: 버튼 i -> 스킬 i-1)
-                    btn.onClick.AddListener(() =>
-                    {
-                        currentSkill.ExecuteSkill(index - 1);
+                    int skillIndex = index - 1;
+                    btn.onClick.AddListener(() => {
+                        // 해당 스킬이 원거리인지 확인하고 공격 흐름 시작
+                        bool isRanged = currentSkill.IsRangedAttack(true, skillIndex);
+                        AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
+                            (angle, power) => {
+                                // [수정] AP 소모 로직 추가
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetSkillAPCost(skillIndex)))
+                                {
+                                    currentSkill.ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
+                                }
+                            });
                     });
                 }
 

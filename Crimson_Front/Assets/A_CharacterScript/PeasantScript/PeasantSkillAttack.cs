@@ -42,6 +42,15 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     // 공격 흐름 제어용 변수
     private bool isWaitingForFlow = false;
     private AttackType attackToPerform;
+    
+    // 발사 타이밍 조절을 위한 임시 저장 변수
+    private bool isAttackPending = false;
+    private bool isPendingAttackSkill = false;
+    private int pendingSkillIndex = -1;
+    private float pendingAngle = 0f;
+    private float pendingPower = 0f;
+
+    private Animator animator;
 
     private void Awake()
     {
@@ -51,16 +60,61 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             if (t) firePoint = t;
         }
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        animator = GetComponent<Animator>();
     }
 
     public void ExecuteBasicAttack()
     {
+        // [수정] 기본 공격 시에도 PerformAttack을 호출하여 공격 흐름을 시작합니다.
         PerformAttack(false, 0);
+    }
+
+    public void ExecuteBasicAttack(float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = false;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
     public void ExecuteSkill(int skillIndex)
     {
         PerformAttack(true, skillIndex);
+    }
+    
+    public void ExecuteSkill(int skillIndex, float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = true;
+        pendingSkillIndex = skillIndex;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
+
+    public void FireProjectileNow()
+    {
+        if (!isAttackPending) return;
+
+        float dir = (transform.localScale.x < 0) ? 1f : -1f;
+
+        if (isPendingAttackSkill) // 스킬 공격
+        {
+            var skillType = (PeasantSkillType)pendingSkillIndex;
+            if (skillType == PeasantSkillType.MultiShot)
+                ApplyManualAimParallel(pendingAngle, pendingPower, dir);
+            else if (skillType == PeasantSkillType.SnipeShot)
+                ApplyManualAimSnipe(pendingAngle, pendingPower, dir);
+        }
+        else // 기본 공격
+        {
+            ApplyManualAimBasic(pendingAngle, pendingPower, dir);
+        }
+
+        isAttackPending = false; // 발사 완료
     }
 
     private void PerformAttack(bool isSkill, int skillIndex)
@@ -107,21 +161,10 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
         {
             // AP 소모
-            if (characterAP == null || !characterAP.ConsumeAP(requiredAP)) return;
+            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
+            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
+            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
 
-            // 공격 실행
-            switch (attackToPerform)
-            {
-                case AttackType.Basic:
-                    ApplyManualAimBasic(angle, power, dir);
-                    break;
-                case AttackType.MultiShot:
-                    ApplyManualAimParallel(angle, power, dir);
-                    break;
-                case AttackType.SnipeShot:
-                    ApplyManualAimSnipe(angle, power, dir);
-                    break;
-            }
             isWaitingForFlow = false;
         });
     }
@@ -132,6 +175,14 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (skillIndex < 0 || skillIndex >= skillAPCosts.Length) return 0;
         return skillAPCosts[skillIndex];
+    }
+
+    public int GetBasicAttackAPCost() => basicAttackAPCost;
+
+    public bool IsRangedAttack(bool isSkill, int skillIndex)
+    {
+        // 농부는 기본 공격과 모든 스킬이 원거리입니다.
+        return true;
     }
 
     /// <summary>각도/파워/방향을 수동 적용해 기본 한 발</summary>
@@ -196,5 +247,25 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         proj.arrowType = type;
         proj.SetLifeTime(arrowLife);
         proj.Launch(velocity, gameObject);
+    }
+
+    private IEnumerator WaitForAttackAnimationAndFire()
+    {
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        {
+            yield return null;
+        }
+
+        // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") &&
+               (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
+        {
+            yield return null;
+        }
+
+        // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+            FireProjectileNow();
     }
 }

@@ -29,6 +29,14 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     // 공격 흐름 제어용 변수
     private bool isWaitingForFlow = false;
 
+    // 발사 타이밍 조절을 위한 임시 저장 변수
+    private bool isAttackPending = false;
+    private bool isPendingAttackSkill = false;
+    private int pendingSkillIndex = -1;
+    private float pendingAngle = 0f;
+    private float pendingPower = 0f;
+
+    private Animator animator;
     private ThiefSkillType _currentSkill = ThiefSkillType.ThrowingDagger;
     public ThiefSkillType CurrentSkill
     {
@@ -39,6 +47,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private void Awake()
     {
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        animator = GetComponent<Animator>();
     }
 
     #region ICharacterSkill 구현
@@ -51,16 +60,73 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         return skillAPCosts[skillIndex];
     }
 
+    public int GetBasicAttackAPCost() => basicAttackAPCost;
+
     public void ExecuteBasicAttack()
     {
         PerformAttack(false, 0);
     }
 
+    public void ExecuteBasicAttack(float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = false;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
+
+
+
     public void ExecuteSkill(int skillIndex)
     {
         PerformAttack(true, skillIndex);
     }
+    
+    public void ExecuteSkill(int skillIndex, float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = true;
+        pendingSkillIndex = skillIndex;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
 
+    public void FireProjectileNow()
+    {
+        if (!isAttackPending) return;
+
+        float baseDir = transform.localScale.x < 0 ? 1f : -1f;
+        float dirSign = invertFacingDirection ? -baseDir : baseDir;
+
+        if (isPendingAttackSkill)
+        {
+            if ((ThiefSkillType)pendingSkillIndex == ThiefSkillType.ThrowingDagger)
+                UseThrowingDagger(dirSign, pendingAngle, pendingPower);
+        }
+        else // 기본 공격
+        {
+            UseThrowingDagger(dirSign, pendingAngle, pendingPower);
+        }
+        // else if ((ThiefSkillType)skillIndex == ThiefSkillType.AmbushBomb) UseAmbushBomb(power);
+    }
+
+    public bool IsRangedAttack(bool isSkill, int skillIndex)
+    {
+        if (isSkill)
+        {
+            // 스킬의 경우, '투척 단검'만 원거리입니다.
+            return (ThiefSkillType)skillIndex == ThiefSkillType.ThrowingDagger;
+        }
+        else
+        {
+            // 도적의 기본 공격은 원거리(단검 투척)입니다.
+            return true;
+        }
+    }
     #endregion
 
     private void PerformAttack(bool isSkill, int skillIndex)
@@ -97,7 +163,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         }
         else
         {
-            isRanged = true; // 기본 공격은 원거리로 처리
+            isRanged = true; // 기본 공격은 단검 투척이므로 원거리
         }
 
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
@@ -107,30 +173,16 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
         {
             // AP 소모
-            if (characterAP == null || !characterAP.ConsumeAP(requiredAP)) return;
-
-            // 공격/스킬 실행
-            if (isSkill)
-            {
-                if (_currentSkill == ThiefSkillType.ThrowingDagger)
-                    UseThrowingDagger(dirSign, angle, power);
-                else if (_currentSkill == ThiefSkillType.AmbushBomb)
-                {
-                    //UseAmbushBomb(power);
-                }
-            }
-            else // 기본 공격
-            {
-                // 도적의 기본 공격을 원거리 공격으로 처리
-                UseThrowingDagger(dirSign, angle, power, true);
-            }
+            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
+            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
+            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
 
             isWaitingForFlow = false;
             if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
         });
     }
 
-    private void UseThrowingDagger(float dirSign, float angleDeg, float power, bool isBasicAttack = false)
+    private void UseThrowingDagger(float dirSign, float angleDeg, float power)
     {
         // (선택) 비주얼 스왑
         // weaponSwap?.SwapOnce(SkillVisual.Dagger, revertDelay, this);
@@ -175,5 +227,27 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         _coolingDown = true;
         yield return new WaitForSeconds(seconds);
         _coolingDown = false;
+    }
+
+    private IEnumerator WaitForAttackAnimationAndFire()
+    {
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        // GetCurrentAnimatorStateInfo(0)의 0은 첫 번째 레이어를 의미합니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        {
+            yield return null;
+        }
+
+        // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반 재생될 때까지 기다립니다.
+        // normalizedTime은 루프를 포함하므로 소수점 부분만 사용합니다.
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") && 
+               (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
+        {
+            yield return null;
+        }
+
+        // 발사 조건이 충족되면 발사
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+            FireProjectileNow();
     }
 }

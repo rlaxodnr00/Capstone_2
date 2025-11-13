@@ -15,6 +15,7 @@ public class AttackFlowManager : MonoBehaviour
     private bool isFlowActive = false;
     private bool isRangedAttack = false;
     private ICharacterSkill currentSkillController;
+    private Animator currentTargetAnimator; // [추가] 현재 타겟의 애니메이터 참조
     private Transform currentTarget;
 
     // 콜백
@@ -55,7 +56,15 @@ public class AttackFlowManager : MonoBehaviour
             {
                 // 파워 확정 -> 공격 실행
                 float lockedPower = powerGauge.SampleMultiplier();
-                float finalAngle = isRangedAttack ? angleGauge.GetCurrentAngleDeg() : 0f;
+                float finalAngle = isRangedAttack ? angleGauge.GetCurrentAngleDeg() : 0f; // 근접 공격 시 각도는 0
+
+                // [수정] 공격 확정 시점에 Casting 애니메이션 트리거 발동
+                if (currentTargetAnimator != null)
+                {
+                    // 혹시 남아있을 Attack 트리거를 리셋하고 Casting 트리거를 건다.
+                    currentTargetAnimator.ResetTrigger("Attack");
+                    currentTargetAnimator.SetTrigger("Casting");
+                }
 
                 onFlowComplete?.Invoke(finalAngle, lockedPower);
                 EndFlow();
@@ -83,6 +92,7 @@ public class AttackFlowManager : MonoBehaviour
         isFlowActive = true;
         currentSkillController = skillController;
         currentTarget = target;
+        currentTargetAnimator = target.GetComponent<Animator>(); // [추가] 애니메이터 참조 저장
         isRangedAttack = isRanged;
         onFlowComplete = onComplete;
 

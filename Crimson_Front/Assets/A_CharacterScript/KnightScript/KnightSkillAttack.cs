@@ -37,6 +37,14 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     // 공격 흐름 제어용 변수
     private bool isWaitingForFlow = false;
 
+    // 발사 타이밍 조절을 위한 임시 저장 변수
+    private bool isAttackPending = false;
+    private bool isPendingAttackSkill = false;
+    private int pendingSkillIndex = -1;
+    private float pendingAngle = 0f;
+    private float pendingPower = 0f;
+
+    private Animator animator;
     private KnightSkillType _currentSkill = KnightSkillType.RushingSpear;
     public KnightSkillType CurrentSkill
     {
@@ -47,6 +55,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     private void Awake()
     {
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        animator = GetComponent<Animator>();
     }
 
     #region ICharacterSkill 구현
@@ -59,14 +68,61 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         return skillAPCosts[skillIndex];
     }
 
+    public int GetBasicAttackAPCost() => basicAttackAPCost;
+
     public void ExecuteBasicAttack()
     {
+        // [수정] 기본 공격 시에도 PerformAttack을 호출하여 공격 흐름을 시작합니다.
         PerformAttack(false, 0);
+    }
+
+    public void ExecuteBasicAttack(float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = false;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
     public void ExecuteSkill(int skillIndex)
     {
         PerformAttack(true, skillIndex);
+    }
+    
+    public void ExecuteSkill(int skillIndex, float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = true;
+        pendingSkillIndex = skillIndex;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
+
+    public void FireProjectileNow()
+    {
+        if (!isAttackPending) return;
+
+        // AttackFlowManager로부터 받은 값으로 스킬을 실행합니다.
+        float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
+
+        if (isPendingAttackSkill) // 스킬 공격
+        {
+            var skillType = (KnightSkillType)pendingSkillIndex;
+            if (skillType == KnightSkillType.RushingSpear) UseSpear(dirSign, pendingAngle, pendingPower);
+            else if (skillType == KnightSkillType.IronWall) UseIronWall(pendingPower);
+        }
+        else // 기본 공격
+        {
+            // 기사의 기본 공격은 원거리 UI를 사용하지만, 실제로는 근접 판정입니다.
+            Debug.Log("기사의 기본 공격 실행! (애니메이션 이벤트)");
+            // TODO: 여기에 실제 근접 공격 판정 로직을 구현하세요.
+        }
+
+        isAttackPending = false; // 발사 완료
     }
 
     #endregion
@@ -103,42 +159,33 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         if (isSkill)
         {
             _currentSkill = (KnightSkillType)skillIndex;
-            isRanged = (_currentSkill == KnightSkillType.RushingSpear);
+            isRanged = IsRangedAttack(true, skillIndex);
         }
         else
         {
-            isRanged = true; // 기본 공격은 원거리로 처리
+            isRanged = IsRangedAttack(false, -1);
         }
 
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
         float dirSign = invertFacingDirection ? -baseDir : baseDir;
 
         isWaitingForFlow = true;
+        // [수정] 콜백에서 직접 공격을 실행하는 대신, 수정된 ExecuteSkill/ExecuteBasicAttack을 호출하도록 변경합니다.
         AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
         {
             // AP 소모
-            if (characterAP == null || !characterAP.ConsumeAP(requiredAP)) return;
+            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
 
-            // 공격/스킬 실행
-            if (isSkill)
-            {
-                if (_currentSkill == KnightSkillType.RushingSpear)
-                    UseSpear(dirSign, angle, power);
-                else if (_currentSkill == KnightSkillType.IronWall)
-                    UseIronWall(power); // 파워 값으로 효과 조절 가능
-            }
-            else // 기본 공격
-            {
-                // 기사의 기본 공격을 원거리 공격으로 처리합니다.
-                UseSpear(dirSign, angle, power, true);
-            }
+            // 공격/스킬 실행 (새로운 메서드 호출)
+            if (isSkill) ExecuteSkill(skillIndex, angle, power);
+            else ExecuteBasicAttack(angle, power);
 
             isWaitingForFlow = false;
             if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
         });
     }
 
-    private void UseSpear(float dirSign, float angleDeg, float power, bool isBasicAttack = false)
+    private void UseSpear(float dirSign, float angleDeg, float power)
     {
         // (A) 비주얼: 창으로 잠깐 스왑
         weaponSwap?.SwapOnce(SkillVisual.Spear, revertDelay, this);
@@ -146,18 +193,9 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         // (B) 투사체 생성/발사
         if (spearPrefab && firePoint)
         {
-            // 원거리 공격은 각도/파워를, 기본 공격은 고정 값 사용
-            Vector2 velocity;
-            if (!isBasicAttack)
-            {
-                float rad = angleDeg * Mathf.Deg2Rad;
-                Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
-                velocity = dir * (launchForce * Mathf.Clamp01(power));
-            }
-            else
-            {
-                velocity = new Vector2(dirSign * launchForce, 0f);
-            }
+            float rad = angleDeg * Mathf.Deg2Rad;
+            Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
+            Vector2 velocity = dir * (launchForce * Mathf.Clamp01(power));
 
             var go = Instantiate(spearPrefab, firePoint.position, firePoint.rotation);
             var proj = go.GetComponent<SpearProjectile>();
@@ -178,6 +216,13 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             float reduction = Mathf.Lerp(0.3f, 0.7f, power); // 파워에 따라 30%~70% 피해 감소
             health.ApplyDamageReduction(reduction, duration);
         }
+    }
+
+    // ICharacterSkill 인터페이스 구현
+    public bool IsRangedAttack(bool isSkill, int skillIndex)
+    {
+        // [수정] 모든 공격을 원거리 UI 흐름으로 처리
+        return true;
     }
 
     //private void UseHammer(float dirSign)
@@ -206,5 +251,25 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         _coolingDown = true;
         yield return new WaitForSeconds(seconds);
         _coolingDown = false;
+    }
+
+    private IEnumerator WaitForAttackAnimationAndFire()
+    {
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        {
+            yield return null;
+        }
+
+        // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") &&
+               (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
+        {
+            yield return null;
+        }
+
+        // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+            FireProjectileNow();
     }
 }
