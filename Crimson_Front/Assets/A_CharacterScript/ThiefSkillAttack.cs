@@ -233,21 +233,21 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     {
         // 'Attack' 상태로 전환될 때까지 기다립니다.
         // GetCurrentAnimatorStateInfo(0)의 0은 첫 번째 레이어를 의미합니다.
-        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
             yield return null;
         }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반 재생될 때까지 기다립니다.
         // normalizedTime은 루프를 포함하므로 소수점 부분만 사용합니다.
-        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") && 
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") && 
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
             yield return null;
         }
 
         // 발사 조건이 충족되면 발사
-        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
     }
 }

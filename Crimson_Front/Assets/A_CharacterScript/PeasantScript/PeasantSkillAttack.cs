@@ -252,20 +252,20 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     private IEnumerator WaitForAttackAnimationAndFire()
     {
         // 'Attack' 상태로 전환될 때까지 기다립니다.
-        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
             yield return null;
         }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
-        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") &&
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
             yield return null;
         }
 
         // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
-        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
     }
 }

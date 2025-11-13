@@ -1253,6 +1253,10 @@ MonoBehaviour:
   hpBarImage: {fileID: 1748776109}
   damageTextPrefab: {fileID: 2796066097462892143, guid: 6f1c46319ef9e53468e6f2bc6226d306, type: 3}
   damageTextSpawnPoint: {fileID: 2033333916}
+  enableRegeneration: 1
+  regenerationDelay: 5
+  regenerationInterval: 1
+  regenerationAmount: 150
 --- !u!114 &1446905998
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2366,6 +2370,14 @@ PrefabInstance:
       propertyPath: billboardTarget
       value: 
       objectReference: {fileID: 1523684091}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: meleeAttackRange
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: targetLayer.m_Bits
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 8172913110607475887, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
       propertyPath: m_Enabled
       value: 0

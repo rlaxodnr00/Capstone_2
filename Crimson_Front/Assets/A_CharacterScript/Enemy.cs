@@ -17,8 +17,17 @@ public class Enemy : MonoBehaviour
     [Tooltip("데미지 텍스트가 생성될 위치입니다. 지정하지 않으면 적의 위치에 생성됩니다.")]
     public Transform damageTextSpawnPoint; // 데미지 텍스트 생성 위치
 
+    [Header("자동 체력 회복")]
+    [Tooltip("체력 자동 회복 기능을 사용할지 여부를 설정합니다.")]
+    public bool enableRegeneration = false;
+    [Tooltip("마지막 피격 후 몇 초 뒤에 회복을 시작할지 설정합니다.")]
+    public float regenerationDelay = 5.0f;
+    [Tooltip("회복 주기(초)입니다. 이 시간마다 체력이 회복됩니다.")]
+    public float regenerationInterval = 1.0f;
+    [Tooltip("매 주기마다 회복될 체력의 양입니다.")]
+    public int regenerationAmount = 5;
+
     private CharacterHealth characterHealth;
-    private GameObject lastDamageTextInstance; // 마지막으로 생성된 데미지 텍스트 참조
 
     private void Awake()
     {
@@ -63,6 +72,24 @@ public class Enemy : MonoBehaviour
         {
             ShowDamageText(damageTaken);
         }
+
+        // 자동 회복 로직 (기능이 활성화되어 있고, 데미지를 입었을 때만)
+        if (enableRegeneration && damageTaken > 0 && gameObject.activeInHierarchy)
+        {
+            // 기존에 실행 중인 회복 코루틴이 있다면 중지시킵니다.
+            StopAllCoroutines();
+            // 새로운 회복 코루틴을 시작합니다.
+            StartCoroutine(RegenerateHealth());
+        }
+    }
+
+    private void OnDeath()
+    {
+        Debug.Log($"{gameObject.name}이(가) 사망했습니다.");
+        // 사망 시 모든 코루틴을 중지하여 더 이상 회복하지 않도록 합니다.
+        StopAllCoroutines();
+        // 여기에 사망 시 처리할 로직을 추가하세요 (예: 아이템 드랍, 오브젝트 파괴 등)
+        Destroy(gameObject, 1.0f); // 1초 후 오브젝트 파괴
     }
 
     /// <summary>
@@ -73,18 +100,11 @@ public class Enemy : MonoBehaviour
     {
         if (damageTextPrefab == null) return;
 
-        // 이전에 생성된 데미지 텍스트가 아직 남아있다면 즉시 파괴합니다.
-        if (lastDamageTextInstance != null)
-        {
-            Destroy(lastDamageTextInstance);
-        }
-
         // 데미지 텍스트 생성 위치 결정
         Vector3 spawnPosition = (damageTextSpawnPoint != null) ? damageTextSpawnPoint.position : transform.position;
 
         // 프리팹 인스턴스화
         GameObject textInstance = Instantiate(damageTextPrefab, spawnPosition, Quaternion.identity);
-        lastDamageTextInstance = textInstance; // 새로 생성된 인스턴스를 추적합니다.
 
         // 2초 후에 생성된 데미지 텍스트 오브젝트를 자동으로 파괴합니다.
         Destroy(textInstance, 2.0f);
@@ -105,10 +125,22 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    private void OnDeath()
+    /// <summary>
+    /// 지정된 딜레이 이후 체력을 자동으로 회복하기 시작하는 코루틴입니다.
+    /// </summary>
+    private IEnumerator RegenerateHealth()
     {
-        Debug.Log($"{gameObject.name}이(가) 사망했습니다.");
-        // 여기에 사망 시 처리할 로직을 추가하세요 (예: 아이템 드랍, 오브젝트 파괴 등)
-        Destroy(gameObject, 1.0f); // 1초 후 오브젝트 파괴
+        // 마지막 피격 후 지정된 시간만큼 기다립니다.
+        yield return new WaitForSeconds(regenerationDelay);
+
+        // 체력이 가득 찰 때까지 주기적으로 회복을 시도합니다.
+        while (characterHealth.CurrentHP < characterHealth.maxHP)
+        {
+            // 체력을 회복시킵니다. ApplyDamage에 음수 값을 주어 회복을 구현합니다.
+            characterHealth.Heal(regenerationAmount);
+
+            // 다음 회복까지 지정된 시간만큼 기다립니다.
+            yield return new WaitForSeconds(regenerationInterval);
+        }
     }
 }

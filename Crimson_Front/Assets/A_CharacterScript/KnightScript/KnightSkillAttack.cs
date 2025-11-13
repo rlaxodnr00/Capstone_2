@@ -30,6 +30,12 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     public float skillCooldown = 5f;          // 스킬 쿨다운(예시)
     public float minFireInterval = 0.1f;      // 연사 방지 최소 간격
 
+    [Header("근접 공격 설정")]
+    public int meleeAttackDamage = 25;        // 근접 공격 데미지
+    public float meleeAttackRange = 1.2f;     // 근접 공격 범위
+    public Vector2 meleeHitOffset = new Vector2(0.7f, 0f); // 캐릭터 앞쪽 오프셋
+    public LayerMask targetLayer;             // 공격 대상 레이어 (예: Enemy)
+
     private bool _skillActive;                // 스킬 대기 상태 여부 (ICharacterSkill 호환을 위해 public으로 변경 가능)
     private float _lastFireTime;              // 마지막 발사 시각
     private bool _coolingDown;                // 쿨다운 중 여부
@@ -118,8 +124,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         else // 기본 공격
         {
             // 기사의 기본 공격은 원거리 UI를 사용하지만, 실제로는 근접 판정입니다.
-            Debug.Log("기사의 기본 공격 실행! (애니메이션 이벤트)");
-            // TODO: 여기에 실제 근접 공격 판정 로직을 구현하세요.
+            ApplyMeleeAttack();
         }
 
         isAttackPending = false; // 발사 완료
@@ -256,20 +261,52 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     private IEnumerator WaitForAttackAnimationAndFire()
     {
         // 'Attack' 상태로 전환될 때까지 기다립니다.
-        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
             yield return null;
         }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
-        while (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack") &&
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
             yield return null;
         }
 
         // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
-        if (animator.GetCurrentAnimatorStateInfo(0).IsName("Attack"))
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
+    }
+
+    /// <summary>
+    /// 근접 공격 판정 로직을 실행합니다.
+    /// </summary>
+    private void ApplyMeleeAttack()
+    {
+        // 캐릭터의 현재 방향에 따라 공격 판정 위치를 조정합니다.
+        Vector3 center = transform.position + new Vector3(
+            (transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
+
+        // 지정된 범위 내의 모든 Collider2D를 감지합니다.
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, meleeAttackRange, targetLayer);
+
+        foreach (var c in hits)
+        {
+            // CharacterHealth 컴포넌트를 찾아 데미지를 적용합니다.
+            var enemyHealth = c.GetComponent<CharacterHealth>();
+            if (enemyHealth != null)
+            {
+                enemyHealth.ApplyDamage(meleeAttackDamage);
+            }
+        }
+        Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {meleeAttackDamage} 데미지 적용.");
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Vector3 center = transform.position + new Vector3(
+            (transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
+        Gizmos.DrawWireSphere(center, meleeAttackRange);
     }
 }
