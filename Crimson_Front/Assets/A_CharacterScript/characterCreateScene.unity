@@ -609,6 +609,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -4718092907869524582, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      propertyPath: basicAttackIcon
+      value: 
+      objectReference: {fileID: 21300000, guid: f9a9a3bdd6e3c8847818f44655b4cda6, type: 3}
+    - target: {fileID: -4718092907869524582, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      propertyPath: skillIcons.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: -4718092907869524582, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      propertyPath: 'skillIcons.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 9ba13d6f39e6aa54d83c2bf04c4267f8, type: 3}
+    - target: {fileID: -4718092907869524582, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
+      propertyPath: 'skillIcons.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: e2f7cf4dcbe48ed43a010d3cf95019c5, type: 3}
     - target: {fileID: 2124312337802286680, guid: 50d00dbce0ad9314f8863c2e3bab90c6, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -2197,6 +2213,22 @@ PrefabInstance:
       propertyPath: groundLayer.m_Bits
       value: 64
       objectReference: {fileID: 0}
+    - target: {fileID: 5367186473713925784, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
+      propertyPath: basicAttackIcon
+      value: 
+      objectReference: {fileID: 21300000, guid: f807d777ae64c964cb74547a5b71f9a1, type: 3}
+    - target: {fileID: 5367186473713925784, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
+      propertyPath: skillIcons.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5367186473713925784, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
+      propertyPath: 'skillIcons.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: bf1e8c88f94fe8b45b9fd0fb17855278, type: 3}
+    - target: {fileID: 5367186473713925784, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
+      propertyPath: 'skillIcons.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 3b9f329e68b999440981e0ff7db0bd4d, type: 3}
     - target: {fileID: 5481894506881372400, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -2543,6 +2575,10 @@ PrefabInstance:
       value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: basicAttackIcon
+      value: 
+      objectReference: {fileID: 21300000, guid: 2aecc5a2a324ee94caf1bf8ecd1bb432, type: 3}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
       propertyPath: meleeAttackRange
       value: 2
       objectReference: {fileID: 0}
@@ -2550,6 +2586,18 @@ PrefabInstance:
       propertyPath: targetLayer.m_Bits
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: skillIcons.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: 'skillIcons.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: a07ac72a0b02efd44a7bc7880a3b6807, type: 3}
+    - target: {fileID: 7425750078048916602, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
+      propertyPath: 'skillIcons.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 6af2ae38a2225c447a38c9b9846f2dc4, type: 3}
     - target: {fileID: 8172913110607475887, guid: 8ad52c9c69b82ff428364f8b1dcb2710, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -3124,6 +3172,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 556311239422275954, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: basicAttackIcon
+      value: 
+      objectReference: {fileID: 21300000, guid: 5961c0828da34574a82ac84dd564d5f7, type: 3}
+    - target: {fileID: 556311239422275954, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: skillIcons.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 556311239422275954, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: 'skillIcons.Array.data[0]'
+      value: 
+      objectReference: {fileID: 21300000, guid: ea8fd5f50bd970e4e8268616008643a6, type: 3}
+    - target: {fileID: 556311239422275954, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: 'skillIcons.Array.data[1]'
+      value: 
+      objectReference: {fileID: 21300000, guid: 50fafd4d044337e4ca62568561b966e7, type: 3}
     - target: {fileID: 1041138091566071200, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
       propertyPath: target
       value: 
@@ -3199,6 +3263,10 @@ PrefabInstance:
     - target: {fileID: 8005561298288470226, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
       propertyPath: m_Name
       value: Thief
+      objectReference: {fileID: 0}
+    - target: {fileID: 8005561298288470226, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3460,8 +3528,8 @@ SceneRoots:
   - {fileID: 1191874485261372678}
   - {fileID: 2064200878}
   - {fileID: 936102467}
-  - {fileID: 1983375460}
   - {fileID: 683799004}
+  - {fileID: 1983375460}
   - {fileID: 441767961714859364}
   - {fileID: 1446905992}
   - {fileID: 1668145023}

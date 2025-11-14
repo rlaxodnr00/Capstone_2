@@ -86,13 +86,13 @@ public class SkillUIManager : MonoBehaviour
         }
         SubscribeAPEvents();
 
-        // 스킬 이름 목록
-        string[] skillNames = currentSkill.GetSkillNames() ?? new string[0];
+        // 스킬 아이콘 목록
+        Sprite basicAttackIcon = currentSkill.GetBasicAttackIcon();
+        Sprite[] skillIcons = currentSkill.GetSkillIcons() ?? new Sprite[0];
 
-        // 버튼 라벨 구성: [기본공격] + [스킬들...]
-        List<string> finalNames = new List<string>(1 + skillNames.Length);
-        finalNames.Add("기본공격");       // 0번
-        finalNames.AddRange(skillNames);  // 1..N
+        // 버튼에 표시할 아이콘 목록 구성
+        List<Sprite> finalIcons = new List<Sprite>(1 + skillIcons.Length) { basicAttackIcon };
+        finalIcons.AddRange(skillIcons);
 
         // 버튼 바인딩
         for (int i = 0; i < skillButtons.Length; i++)
@@ -100,7 +100,7 @@ public class SkillUIManager : MonoBehaviour
             var btn = skillButtons[i];
             if (!btn) continue;
 
-            if (i < finalNames.Count)
+            if (i < finalIcons.Count)
             {
                 if (hideExtraButtons) btn.gameObject.SetActive(true);
                 btn.interactable = true;
@@ -142,7 +142,7 @@ public class SkillUIManager : MonoBehaviour
                     });
                 }
 
-                SetButtonLabel(btn, finalNames[i]);
+                SetButtonImage(btn, finalIcons[i]);
             }
             else
             {
@@ -151,14 +151,14 @@ public class SkillUIManager : MonoBehaviour
                 {
                     btn.interactable = false;
                     SetButtonLabel(btn, "");
+                    SetButtonImage(btn, null); // 사용하지 않는 버튼 이미지 초기화
                 }
                 btn.onClick.RemoveAllListeners();
             }
         }
-
-        if (skillButtons.Length < finalNames.Count)
+        if (skillButtons.Length < finalIcons.Count)
         {
-            Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalNames.Count})");
+            Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalIcons.Count})");
         }
     }
 
@@ -193,6 +193,21 @@ public class SkillUIManager : MonoBehaviour
 
         var ugui = btn.GetComponentInChildren<Text>(true);
         if (ugui) { ugui.text = text; return; }
+    }
+    private void SetButtonImage(Button btn, Sprite icon)
+    {
+        // 1. 버튼의 Image 컴포넌트에 아이콘 설정
+        var btnImage = btn.GetComponent<Image>();
+        if (btnImage != null)
+        {
+            btnImage.sprite = icon;
+        }
+
+        // 2. 버튼 하위의 텍스트는 비활성화 (아이콘만 보이도록)
+        var tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (tmp) tmp.gameObject.SetActive(false);
+        var ugui = btn.GetComponentInChildren<Text>(true);
+        if (ugui) ugui.gameObject.SetActive(false);
     }
 
     private void HideOrDisableAllButtons()

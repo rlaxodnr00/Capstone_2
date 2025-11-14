@@ -22,6 +22,11 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     public float skillCooldown = 3f;          // 스킬 쿨다운
     public float minFireInterval = 0.1f;      // 연사 방지 최소 간격
 
+    [Header("UI (아이콘)")]
+    public Sprite basicAttackIcon;
+    public Sprite[] skillIcons;
+
+
     private bool _skillActive;
     private float _lastFireTime;
     private bool _coolingDown;
@@ -53,6 +58,12 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     #region ICharacterSkill 구현
 
     public string[] GetSkillNames() => new[] { "투척 단검", "기습 폭탄" };
+
+    public Sprite GetBasicAttackIcon() => basicAttackIcon;
+
+    public Sprite[] GetSkillIcons() => skillIcons;
+
+
 
     public int GetSkillAPCost(int skillIndex)
     {

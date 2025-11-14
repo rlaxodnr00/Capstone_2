@@ -23,6 +23,10 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public float upwardBias = 0f;
     public float projectileLife = 5f;
 
+    [Header("UI (아이콘)")]
+    public Sprite basicAttackIcon;
+    public Sprite[] skillIcons;
+
     [Header("상태")]
     public PriestSkillType currentSkill = PriestSkillType.Fireball;
     public bool skillActive = false;
@@ -167,6 +171,12 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     }
 
     public string[] GetSkillNames() => new[] { "파이어볼", "체인 라이트닝" };
+
+    public Sprite GetBasicAttackIcon() => basicAttackIcon;
+
+    public Sprite[] GetSkillIcons() => skillIcons;
+
+
 
     public int GetSkillAPCost(int skillIndex)
     {

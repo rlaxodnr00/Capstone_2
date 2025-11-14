@@ -1,3 +1,5 @@
+using UnityEngine;
+
 /// <summary>
 /// 모든 조종 캐릭터가 공통으로 구현해야 하는 스킬 인터페이스.
 /// - UI는 이 인터페이스만 알고 캐릭터를 제어합니다.
@@ -16,6 +18,12 @@ public interface ICharacterSkill
 
     /// <summary>스킬 버튼에 표시할 이름들을 반환</summary>
     string[] GetSkillNames();
+
+    /// <summary>기본 공격 아이콘을 반환합니다.</summary>
+    Sprite GetBasicAttackIcon();
+
+    /// <summary>스킬 버튼에 표시할 아이콘들을 반환합니다.</summary>
+    Sprite[] GetSkillIcons();
 
     /// <summary>애니메이션 이벤트에서 호출될 실제 발사 함수입니다.</summary>
     void FireProjectileNow();

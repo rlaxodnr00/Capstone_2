@@ -14,6 +14,10 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     public Transform firePoint;
     public CharacterAP characterAP; // AP 관리 컴포넌트
 
+    [Header("UI (아이콘)")]
+    public Sprite basicAttackIcon;
+    public Sprite[] skillIcons;
+
     [Header("수치")]
     public float shootForce = 12f;
     public int basicAttackAPCost = 20; // 기본 공격 AP 소모량
@@ -170,6 +174,10 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     }
 
     public string[] GetSkillNames() => new[] { "다발 화살", "저격 화살" };
+
+    public Sprite GetBasicAttackIcon() => basicAttackIcon;
+
+    public Sprite[] GetSkillIcons() => skillIcons;
 
     public int GetSkillAPCost(int skillIndex)
     {

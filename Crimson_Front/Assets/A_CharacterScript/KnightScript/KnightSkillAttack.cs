@@ -36,6 +36,10 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     public Vector2 meleeHitOffset = new Vector2(0.7f, 0f); // 캐릭터 앞쪽 오프셋
     public LayerMask targetLayer;             // 공격 대상 레이어 (예: Enemy)
 
+    [Header("UI (아이콘)")]
+    public Sprite basicAttackIcon;
+    public Sprite[] skillIcons;
+
     private bool _skillActive;                // 스킬 대기 상태 여부 (ICharacterSkill 호환을 위해 public으로 변경 가능)
     private float _lastFireTime;              // 마지막 발사 시각
     private bool _coolingDown;                // 쿨다운 중 여부
@@ -67,6 +71,12 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     #region ICharacterSkill 구현
 
     public string[] GetSkillNames() => new[] { "돌진창", "철벽 방패"/*, "파괴의 망치"*/ };
+
+    public Sprite GetBasicAttackIcon() => basicAttackIcon;
+
+    public Sprite[] GetSkillIcons() => skillIcons;
+
+
 
     public int GetSkillAPCost(int skillIndex)
     {

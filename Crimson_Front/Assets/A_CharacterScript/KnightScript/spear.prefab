@@ -168,7 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lifeTime: 5
-  damage: 20
+  damage: 0
   hitEffectPrefab: {fileID: 0}
 --- !u!114 &4164576293811603518
 MonoBehaviour:
@@ -182,7 +182,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42ad978d612c73b4bb57ac11be3be5f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  damage: 15
+  damage: 30
   arrowType: 0
   gravityScaleNormal: 1.1
   gravityScaleSnipe: 0.05
