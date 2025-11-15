@@ -29,6 +29,7 @@ public class CharacterController2D : MonoBehaviour
 
     [Header("디버그")]
     public bool debugLogs = true;
+    public bool enableKeyboardInput = true; // 키보드 입력 온오프 설정
     public bool ignoreCastingForJumpTest = false;
 
     private Rigidbody2D rb;
@@ -55,6 +56,7 @@ public class CharacterController2D : MonoBehaviour
 
     void Update()
     {
+
         // 자신의 캐릭터가 아니면 무시
         if (pv != null && !pv.IsMine) return;
 
@@ -65,6 +67,11 @@ public class CharacterController2D : MonoBehaviour
         bool grounded = IsGroundedRobust();
         coyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, coyoteTimer - Time.deltaTime);
         jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
+
+        if (enableKeyboardInput && Input.GetKeyDown(KeyCode.Space))
+        {
+            JumpButtonDown();
+        }
 
         // 2) 입력(키보드 OR 조이스틱) - 턴 체크
         float moveInput = 0f;
@@ -77,11 +84,17 @@ public class CharacterController2D : MonoBehaviour
             return;
         }
 
-        if (joystick != null) moveInput = joystick.Horizontal();
-        else
+        // 키보드 입력을 먼저 처리합니다.
+        if (enableKeyboardInput)
         {
             if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveInput = -1f;
             else if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveInput = 1f;
+        }
+
+        // 키보드 입력이 없을 경우에만 조이스틱 입력을 받습니다.
+        if (moveInput == 0f && joystick != null)
+        {
+            moveInput = joystick.Horizontal();
         }
 
         // 3) 캐스팅 중 이동/점프 차단 (테스트시 우회 가능)
@@ -137,6 +150,12 @@ public class CharacterController2D : MonoBehaviour
 
     public void JumpButtonDown()
     {
+        // 자신의 턴이 아니면 점프 입력 무시
+        bool isMyTurn = NetworkTestTurnManager.Instance == null || NetworkTestTurnManager.Instance.IsMyTurn();
+        if (!isMyTurn)
+        {
+            return;
+        }
         // 버튼 눌리는 즉시 버퍼 기록
         jumpBufferTimer = jumpBufferTime;
         jumpButtonQueued = true;
@@ -144,7 +163,7 @@ public class CharacterController2D : MonoBehaviour
         // 즉시 점프 시도(조건 맞으면 바로 뜀)
         bool grounded = IsGroundedRobust();
         if (grounded || coyoteTimer > 0f)
-        {
+        {   
             DoJump();
             jumpBufferTimer = 0f;
             coyoteTimer = 0f;

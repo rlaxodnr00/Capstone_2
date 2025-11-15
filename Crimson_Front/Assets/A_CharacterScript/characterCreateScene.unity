@@ -2213,6 +2213,10 @@ PrefabInstance:
       propertyPath: groundLayer.m_Bits
       value: 64
       objectReference: {fileID: 0}
+    - target: {fileID: 4606064875319752534, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
+      propertyPath: enableKeyboardInput
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5367186473713925784, guid: d3e6e6fd8a1488544992eb34cadcfcba, type: 3}
       propertyPath: basicAttackIcon
       value: 
@@ -2512,6 +2516,11 @@ GameObject:
 --- !u!1 &1000013614038909 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8005561298288470226, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+  m_PrefabInstance: {fileID: 4894497743327347536}
+  m_PrefabAsset: {fileID: 0}
+--- !u!70 &1000013614038917 stripped
+CapsuleCollider2D:
+  m_CorrespondingSourceObject: {fileID: 5158577797139112287, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
   m_PrefabInstance: {fileID: 4894497743327347536}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &441767961714859364
@@ -3204,6 +3213,10 @@ PrefabInstance:
       propertyPath: groundCheck
       value: 
       objectReference: {fileID: 952319939}
+    - target: {fileID: 4388036306483927750, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
+      propertyPath: bodyCollider
+      value: 
+      objectReference: {fileID: 1000013614038917}
     - target: {fileID: 4388036306483927750, guid: cb23a6401c1e02442bad1ae2ababe73b, type: 3}
       propertyPath: groundLayer.m_Bits
       value: 64
