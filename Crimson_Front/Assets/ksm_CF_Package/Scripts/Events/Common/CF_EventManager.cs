@@ -22,18 +22,29 @@ public class CF_EventManager : MonoBehaviour {
 
         _ctx = new BattleContext {
             EnumerateActors = DefaultEnumerateActors,
-            OnTelegraph = (info) => OnEventTelegraph?.Invoke(info),
             OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain),
             rng = new System.Random(12345),
-            CurrentTurn = 0
+            CurrentTurn = 0,
+            IsAuthoritative = true
         };
+        _ctx.OnTelegraph += RaiseTelegraph;
     }
 
-    public void InjectContext(BattleContext ctx) { _ctx = ctx; }
+    public void InjectContext(BattleContext ctx) {
+        if (ctx == null) throw new ArgumentNullException(nameof(ctx));
+        _ctx = ctx;
+        _ctx.OnTelegraph += RaiseTelegraph;
+        if (_ctx.OnEnvIcon == null) {
+            _ctx.OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain);
+        }
+    }
 
     public int CurrentTurn => _ctx != null ? _ctx.CurrentTurn : 0;
 
-    public void Schedule(HazardEventDef def) { _scheduled.Add(def); }
+    public void Schedule(HazardEventDef def) {
+        if (def == null) return;
+        _scheduled.Add(def);
+    }
 
     public void Cancel(string eventId) {
         for (int i = _active.Count - 1; i >= 0; --i) {
@@ -60,11 +71,10 @@ public class CF_EventManager : MonoBehaviour {
         return false;
     }
 
-    // 턴 시스템에서 턴 시작 시 호출
     public void OnTurnStart(int turnIndex) {
+        if (_ctx == null) return;
         _ctx.CurrentTurn = turnIndex;
 
-        // 새 이벤트 Arm
         for (int i = _scheduled.Count - 1; i >= 0; --i) {
             var def = _scheduled[i];
             if (def.startTurn == turnIndex) {
@@ -82,10 +92,8 @@ public class CF_EventManager : MonoBehaviour {
             }
         }
 
-        // Tick
         foreach (var a in _active) a.handler.Tick(turnIndex);
 
-        // 자동 Disarm
         for (int i = _active.Count - 1; i >= 0; --i) {
             var def = _active[i].def;
             if (turnIndex >= def.startTurn + def.durationTurns) {
@@ -96,13 +104,17 @@ public class CF_EventManager : MonoBehaviour {
     }
 
     private IEnumerable<IBattleActor> DefaultEnumerateActors() {
-    // Include: 비활성 오브젝트까지, SortMode.None: 정렬 없이 빠르게
-    var behaviours = FindObjectsByType<MonoBehaviour>(
-        FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var behaviours = FindObjectsByType<MonoBehaviour>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
 
-    foreach (var b in behaviours) {
-        if (b is IBattleActor a) yield return a;
+        foreach (var behaviour in behaviours) {
+            if (behaviour is IBattleActor actor) {
+                yield return actor;
+            }
+        }
     }
-}
 
+    private void RaiseTelegraph(HazardEventRuntimeInfo info) {
+        OnEventTelegraph?.Invoke(info);
+    }
 }

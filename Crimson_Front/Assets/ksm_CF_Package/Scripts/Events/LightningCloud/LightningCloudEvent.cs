@@ -108,10 +108,10 @@ public class LightningCloudEvent : HazardEventBase
         TryPlayOneShot(sfxStrike);
         // TryShakeCamera();
 
-        // 범위 내 액터에 피해 적용
-        if (_ctx?.EnumerateActors != null)
+        // ?? ?? ??? ??
+        if (_ctx?.IsAuthoritative ?? true)
         {
-            var actors = _ctx.EnumerateActors();
+            IEnumerable<IBattleActor> actors = _ctx?.EnumerateActors != null ? _ctx.EnumerateActors() : null;
             ApplyDamageInRadius(actors, _strikeGroundPos, _def.areaRadius, _def.damage);
         }
     }
@@ -130,20 +130,37 @@ public class LightningCloudEvent : HazardEventBase
     {
         float r = Mathf.Max(0.01f, radius);
 
-        foreach (var health in FindAllHealthTargets())
+        bool appliedToActors = false;
+
+        if (actors != null)
         {
-            if (Vector2.Distance(health.transform.position, center) <= r)
-                health.ApplyDamage(dmg.amount);
+            foreach (var a in actors)
+            {
+                if (a == null)
+                {
+                    continue;
+                }
+
+                var dist = Vector2.Distance(a.Position, center);
+                if (dist <= r)
+                {
+                    a.ApplyDamage(dmg);
+                }
+            }
+
+            appliedToActors = true;
         }
 
-        // foreach (var a in actors)
-        // {
-        //     var dist = Vector2.Distance(a.Position, center);
-        //     if (dist <= r)
-        //     {
-        //         a.ApplyDamage(dmg);
-        //     }
-        // }
+        if (appliedToActors)
+        {
+            return;
+        }
+
+        foreach (var health in FindAllHealthTargets())
+        {
+            if (health != null && Vector2.Distance(health.transform.position, center) <= r)
+                health.ApplyDamage(dmg.amount);
+        }
     }
 
     private void TryPlayOneShot(AudioClip clip)

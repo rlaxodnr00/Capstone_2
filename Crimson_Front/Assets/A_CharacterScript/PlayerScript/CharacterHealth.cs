@@ -6,7 +6,7 @@ using System.Collections;
 /// 캐릭터의 체력(HP)을 관리하는 컴포넌트입니다.
 /// 데미지 적용, 회복, 사망 처리 및 관련 이벤트를 담당합니다.
 /// </summary>
-public class CharacterHealth : MonoBehaviour
+public class CharacterHealth : MonoBehaviour, IBattleActor
 {
     [Header("체력 설정")]
     public int maxHP = 100;
@@ -34,6 +34,8 @@ public class CharacterHealth : MonoBehaviour
     /// 현재 체력을 반환합니다.
     /// </summary>
     public int CurrentHP => currentHP;
+
+    public Vector2 Position => transform.position;
 
     /// <summary>
     /// 캐릭터가 사망했는지 여부를 반환합니다.
@@ -67,6 +69,11 @@ public class CharacterHealth : MonoBehaviour
         OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
 
         if (currentHP <= 0) OnDied?.Invoke();
+    }
+
+    public void ApplyDamage(DamageProfile damageProfile)
+    {
+        ApplyDamage(damageProfile.amount);
     }
 
     /// <summary>

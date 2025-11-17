@@ -1,4 +1,5 @@
 using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,6 +31,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     private const string PropCurrentTurnView = "CurrentTurnView";
     private const string PropCurrentTurnEndTime = "CurrentTurnEnds";
     private const string PropActiveBattleEvent = "ActiveBattleEvent";
+    private const string PropTurnNumber = "TurnNumber";
 
     private readonly Queue<TurnEntry> turnQueue = new();
     private readonly List<GameObject> battleCharacters = new();
@@ -41,11 +43,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public event Action<GameObject> OnTurnStarted;
     public event Action<float, float> OnTurnTimerChanged;
     public event Action<BattleEventState> OnBattleEventChanged;
+    public event Action<int> OnTurnNumberChanged;
 
     private bool turnOrderInitialized;
     private BattleEventState activeBattleEvent;
     private double currentTurnEndTime = -1;
     private float nextTimerBroadcastTime;
+    private int currentTurnNumber;
     
 
     private void Awake()
@@ -87,6 +91,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     {
         battleCharacters.Clear();
         battleCharacters.AddRange(allCharacters.Where(go => go != null));
+        currentTurnNumber = 0;
 
         Log($"전투 시작: 총 {battleCharacters.Count}개의 캐릭터");
 
@@ -107,6 +112,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
             CalculateTurnOrder();
             StartNextTurn();
         }
+    }
+
+    public int GetCurrentTurnNumber()
+    {
+        return currentTurnNumber;
     }
 
     public void RecalculateTurnOrder()
@@ -215,11 +225,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
         double endTime = PhotonNetwork.Time + turnDurationSeconds;
         currentTurnEndTime = endTime;
         nextTimerBroadcastTime = 0f;
+        currentTurnNumber = Mathf.Max(0, currentTurnNumber) + 1;
 
         Hashtable props = new Hashtable
         {
             { PropCurrentTurnView, currentTurnViewId },
-            { PropCurrentTurnEndTime, endTime }
+            { PropCurrentTurnEndTime, endTime },
+            { PropTurnNumber, currentTurnNumber }
         };
 
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
@@ -433,8 +445,9 @@ public class TurnManager : MonoBehaviourPunCallbacks
         bool turnViewChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnView);
         bool endTimeChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnEndTime);
         bool eventChanged = propertiesThatChanged.ContainsKey(PropActiveBattleEvent);
+        bool turnNumberChanged = propertiesThatChanged.ContainsKey(PropTurnNumber);
 
-        if (!turnViewChanged && !endTimeChanged && !eventChanged)
+        if (!turnViewChanged && !endTimeChanged && !eventChanged && !turnNumberChanged)
         {
             return;
         }
@@ -457,6 +470,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
         {
             object rawEvent = propertiesThatChanged[PropActiveBattleEvent];
             ResolveActiveBattleEvent(rawEvent);
+        }
+
+        if (turnNumberChanged)
+        {
+            int turnNumber = Convert.ToInt32(propertiesThatChanged[PropTurnNumber]);
+            ResolveTurnNumber(turnNumber);
         }
     }
 
@@ -481,6 +500,23 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         UpdateCurrentTurn(view);
+    }
+
+    private void ResolveTurnNumber(int turnNumber)
+    {
+        if (turnNumber <= 0)
+        {
+            return;
+        }
+
+        if (turnNumber <= currentTurnNumber)
+        {
+            currentTurnNumber = Mathf.Max(currentTurnNumber, turnNumber);
+            return;
+        }
+
+        currentTurnNumber = turnNumber;
+        OnTurnNumberChanged?.Invoke(currentTurnNumber);
     }
 
     private IEnumerator WaitForViewResolution(int viewId)

@@ -11,8 +11,9 @@ public class BattleContext {
     public Func<IEnumerable<IBattleActor>> EnumerateActors; // 런타임 주입
     public Action<HazardEventRuntimeInfo> OnTelegraph;       // 경고 UI 브로드캐스트
     public Action<string, int> OnEnvIcon;                    // (iconId, remainingTurns)
-    public Random rng;                                       // 매치 공용 RNG(고정 시드)
+    public Random rng;                                       // ?? ?? RNG(?? ??)
     public int CurrentTurn;
+    public bool IsAuthoritative;
     public GlobalWindState? ActiveWind { get; private set; }
     public Action<GlobalWindState?> OnGlobalWindChanged;
 

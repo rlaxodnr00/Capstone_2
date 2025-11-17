@@ -124,19 +124,47 @@ public class ArrowRain : HazardEventBase
 
     private void ApplyDamageToAllActors()
     {
+        if (!(_ctx?.IsAuthoritative ?? true))
+        {
+            return;
+        }
+
         var profile = ResolveDamageProfile();
+        bool appliedToActors = false;
+
+        if (_ctx?.EnumerateActors != null)
+        {
+            foreach (var actor in SafeEnumerateActors(_ctx.EnumerateActors))
+            {
+                if (actor == null || !IsActorInRadius(actor))
+                {
+                    continue;
+                }
+
+                actor.ApplyDamage(profile);
+            }
+
+            appliedToActors = true;
+        }
+
+        if (appliedToActors)
+        {
+            return;
+        }
+
+        float radius = Mathf.Max(0.01f, _def.areaRadius);
         foreach (var health in FindAllHealthTargets())
         {
-            health?.ApplyDamage(profile.amount);
-        }
-        // if (_ctx?.EnumerateActors == null)
-        //     return;
+            if (health == null)
+            {
+                continue;
+            }
 
-        // var profile = ResolveDamageProfile();
-        // foreach (var actor in SafeEnumerateActors(_ctx.EnumerateActors))
-        // {
-        //     actor?.ApplyDamage(profile);
-        // }
+            if (Vector2.Distance(health.transform.position, _def.worldPos) <= radius)
+            {
+                health.ApplyDamage(profile.amount);
+            }
+        }
     }
 
     private DamageProfile ResolveDamageProfile()
