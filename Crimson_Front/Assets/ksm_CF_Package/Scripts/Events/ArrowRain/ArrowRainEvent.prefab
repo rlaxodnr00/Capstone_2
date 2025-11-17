@@ -85,6 +85,20 @@ MonoBehaviour:
   arrowRainVfxLifetime: 3
   arrowRainSfx: {fileID: 0}
   arrowRainSfxVolume: 0.85
+  stickSettings:
+    enableStick: 0
+    terrainMask:
+      serializedVersion: 2
+      m_Bits: 64
+    stuckArrowPrefab: {fileID: 0}
+    fallbackScale: {x: 1, y: 1, z: 1}
+    forwardAxis: {x: 0, y: -1, z: 0}
+    embedDepth: 0.08
+    minLifetime: 1
+    maxLifetime: 3
+    maxConcurrentArrows: 30
+    randomTwist: 6
+    killParticleOnImpact: 1
   overrideDamage: 0
   overrideDamageAmount: 0
   overrideDamageType: Physical

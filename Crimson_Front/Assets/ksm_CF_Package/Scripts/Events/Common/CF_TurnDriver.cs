@@ -16,7 +16,7 @@ public class CF_TurnDriver : MonoBehaviour {
     }
 
     private void Update() {
-        if (Input.GetKeyDown(KeyCode.Space)) StepTurn();
+        if (Input.GetKeyDown(KeyCode.Y)) StepTurn();
     }
 
     public void StepTurn() {

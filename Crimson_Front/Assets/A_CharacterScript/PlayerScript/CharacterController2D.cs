@@ -116,7 +116,10 @@ public class CharacterController2D : MonoBehaviour
             else if (characterAP != null && moveAPCostPerSecond > 0)
             {
                 // AP 소모량을 누적했다가 1 이상이 되면 소모
-                accumulatedMoveAPCost += moveAPCostPerSecond * Time.deltaTime;
+                // 바람의 방향에 따라 누적되는 소모량이 달라짐 (GetAdjustedCost)
+                // GlobalWindService는 정적(static) 클래스
+                accumulatedMoveAPCost += GlobalWindService.GetAdjustedCost(new Vector2(moveInput, 0f), moveAPCostPerSecond) * Time.deltaTime;
+                
                 if (accumulatedMoveAPCost >= 1f)
                 {
                     int costToConsume = Mathf.FloorToInt(accumulatedMoveAPCost);
