@@ -18,6 +18,11 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     public Sprite basicAttackIcon;
     public Sprite[] skillIcons;
 
+    [Header("사운드")]
+    public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
+    public AudioClip basicAttackSound;
+    public AudioClip[] skillSounds; // 다발 화살, 저격 화살 순
+
     [Header("수치")]
     public float shootForce = 12f;
     public int basicAttackAPCost = 20; // 기본 공격 AP 소모량
@@ -64,6 +69,12 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             if (t) firePoint = t;
         }
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
         animator = GetComponent<Animator>();
     }
 
@@ -108,12 +119,9 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         if (isPendingAttackSkill) // 스킬 공격
         {
             var skillType = (PeasantSkillType)pendingSkillIndex;
-            if (skillType == PeasantSkillType.MultiShot)
-                ApplyManualAimParallel(pendingAngle, pendingPower, dir);
-            else if (skillType == PeasantSkillType.SnipeShot)
-                ApplyManualAimSnipe(pendingAngle, pendingPower, dir);
-        }
-        else // 기본 공격
+            if (skillType == PeasantSkillType.MultiShot) ApplyManualAimParallel(pendingAngle, pendingPower, dir);
+            else if (skillType == PeasantSkillType.SnipeShot) ApplyManualAimSnipe(pendingAngle, pendingPower, dir);
+        } else // 기본 공격
         {
             ApplyManualAimBasic(pendingAngle, pendingPower, dir);
         }
@@ -256,6 +264,11 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         proj.SetLifeTime(arrowLife);
         proj.Launch(velocity, gameObject);
     }
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
@@ -264,6 +277,15 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         {
             yield return null;
         }
+
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        if (isPendingAttackSkill)
+        {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
+                PlaySound(skillSounds[pendingSkillIndex]);
+        }
+        else
+            PlaySound(basicAttackSound);
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&

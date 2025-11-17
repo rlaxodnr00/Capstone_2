@@ -27,6 +27,11 @@ public class CharacterController2D : MonoBehaviour
     public int jumpAPCost = 10;
     public int moveAPCostPerSecond = 5;
 
+    [Header("사운드")]
+    public AudioClip[] footstepSounds; // 걷기/뛰기 시 재생할 발소리 (다양하게)
+    [Tooltip("발소리가 재생되는 간격 (초)")]
+    public float footstepInterval = 0.5f;
+
     [Header("디버그")]
     public bool debugLogs = true;
     public bool enableKeyboardInput = true; // 키보드 입력 온오프 설정
@@ -35,11 +40,13 @@ public class CharacterController2D : MonoBehaviour
     private Rigidbody2D rb;
     private CharacterAnimation anim;
     private CharacterCombat combat;
+    private AudioSource audioSource;
     private CharacterAP characterAP;
     private PhotonView pv;
 
     private float coyoteTimer = 0f;
     private float jumpBufferTimer = 0f;
+    private float footstepTimer = 0f;
     private bool jumpButtonQueued = false;
     private float accumulatedMoveAPCost = 0f; // 이동 AP 소모 누적용
 
@@ -48,8 +55,14 @@ public class CharacterController2D : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         anim = GetComponent<CharacterAnimation>();
         combat = GetComponent<CharacterCombat>();
-        characterAP = GetComponent<CharacterAP>();
         pv = GetComponent<PhotonView>();
+
+        // [수정] AudioSource를 안전하게 가져오거나 추가합니다.
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
         characterAP = GetComponent<CharacterAP>();
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
@@ -131,6 +144,17 @@ public class CharacterController2D : MonoBehaviour
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
         anim.SetWalk(moveInput != 0);
         if (moveInput != 0) transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
+
+        // [수정] 발소리 재생 로직
+        if (moveInput != 0 && grounded)
+        {
+            footstepTimer -= Time.deltaTime;
+            if (footstepTimer <= 0f)
+            {
+                PlayFootstepSound();
+                footstepTimer = footstepInterval;
+            }
+        }
 
         // 5) 점프 처리 (버퍼 + 코요테)
         if (jumpBufferTimer > 0f && coyoteTimer > 0f)
@@ -233,5 +257,17 @@ public class CharacterController2D : MonoBehaviour
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
+    }
+
+    /// <summary>
+    /// 발소리를 재생하는 메서드입니다.
+    /// </summary>
+    private void PlayFootstepSound()
+    {
+        if (audioSource == null || footstepSounds == null || footstepSounds.Length == 0) return;
+
+        // 발소리 배열에서 무작위로 하나를 선택하여 재생합니다.
+        AudioClip clip = footstepSounds[Random.Range(0, footstepSounds.Length)];
+        audioSource.PlayOneShot(clip);
     }
 }

@@ -188,9 +188,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84bc5e478c134bf41a50ed20ce2cc54e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hitMask:
-    serializedVersion: 2
-    m_Bits: 72
-  explosionPrefab: {fileID: 6564105369782393482, guid: 528b3043d5c76ce43aea45714c60c6b2, type: 3}
-  stopOnHit: 1
+  damage: 15
   lifeTime: 5
+  explosionPrefab: {fileID: 6564105369782393482, guid: 528b3043d5c76ce43aea45714c60c6b2, type: 3}
+  hitSound: {fileID: 8300000, guid: 8a44b12d3e3f24b1a89dc7f0b66756f4, type: 3}
+  soundVolume: 1

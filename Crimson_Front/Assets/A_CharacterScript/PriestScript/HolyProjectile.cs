@@ -8,6 +8,10 @@ public class HolyProjectile : MonoBehaviour
     public float lifeTime = 5f; // 최대 생존 시간
     public GameObject explosionPrefab; // 충돌 시 생성할 폭발 이펙트
 
+    [Header("Sound")]
+    public AudioClip hitSound; // 충돌 시 재생할 사운드
+    public float soundVolume = 1.0f;
+
     // 내부 변수
     private Rigidbody2D rb;
     private GameObject owner; // 발사한 캐릭터 (자신에게 맞는 것 방지)
@@ -49,6 +53,12 @@ public class HolyProjectile : MonoBehaviour
         {
             Vector3 hitPoint = hitCollider.ClosestPoint(transform.position);
             Instantiate(explosionPrefab, hitPoint, Quaternion.identity);
+        }
+
+        // [추가] 충돌 사운드 재생
+        if (hitSound != null)
+        {
+            AudioSource.PlayClipAtPoint(hitSound, transform.position, soundVolume);
         }
 
         // 충돌 후 투사체는 즉시 파괴 (폭발 이펙트는 별도로 생존)

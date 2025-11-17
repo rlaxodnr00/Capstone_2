@@ -26,6 +26,11 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     public Sprite basicAttackIcon;
     public Sprite[] skillIcons;
 
+    [Header("사운드")]
+    public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
+    public AudioClip basicAttackSound;
+    public AudioClip[] skillSounds; // 투척 단검, 기습 폭탄 순
+
 
     private bool _skillActive;
     private float _lastFireTime;
@@ -52,6 +57,12 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private void Awake()
     {
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
         animator = GetComponent<Animator>();
     }
 
@@ -115,14 +126,12 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 
         if (isPendingAttackSkill)
         {
-            if ((ThiefSkillType)pendingSkillIndex == ThiefSkillType.ThrowingDagger)
-                UseThrowingDagger(dirSign, pendingAngle, pendingPower);
+            if ((ThiefSkillType)pendingSkillIndex == ThiefSkillType.ThrowingDagger) UseThrowingDagger(dirSign, pendingAngle, pendingPower);
         }
         else // 기본 공격
         {
             UseThrowingDagger(dirSign, pendingAngle, pendingPower);
         }
-        // else if ((ThiefSkillType)skillIndex == ThiefSkillType.AmbushBomb) UseAmbushBomb(power);
     }
 
     public bool IsRangedAttack(bool isSkill, int skillIndex)
@@ -239,6 +248,11 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         yield return new WaitForSeconds(seconds);
         _coolingDown = false;
     }
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
+
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
@@ -248,6 +262,15 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         {
             yield return null;
         }
+
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        if (isPendingAttackSkill)
+        {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
+                PlaySound(skillSounds[pendingSkillIndex]);
+        }
+        else
+            PlaySound(basicAttackSound);
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반 재생될 때까지 기다립니다.
         // normalizedTime은 루프를 포함하므로 소수점 부분만 사용합니다.

@@ -40,6 +40,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     public Sprite basicAttackIcon;
     public Sprite[] skillIcons;
 
+    [Header("사운드")]
+    public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
+    public AudioClip basicAttackSound;
+    public AudioClip[] skillSounds; // 돌진창, 철벽 방패 순
+
     private bool _skillActive;                // 스킬 대기 상태 여부 (ICharacterSkill 호환을 위해 public으로 변경 가능)
     private float _lastFireTime;              // 마지막 발사 시각
     private bool _coolingDown;                // 쿨다운 중 여부
@@ -65,6 +70,12 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     private void Awake()
     {
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
         animator = GetComponent<Animator>();
     }
 
@@ -276,6 +287,15 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             yield return null;
         }
 
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        if (isPendingAttackSkill)
+        {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
+                PlaySound(skillSounds[pendingSkillIndex]);
+        }
+        else
+            PlaySound(basicAttackSound);
+
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
@@ -310,6 +330,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             }
         }
         Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {meleeAttackDamage} 데미지 적용.");
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
     }
 
     void OnDrawGizmosSelected()

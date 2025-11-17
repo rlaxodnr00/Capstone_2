@@ -201,6 +201,7 @@ MonoBehaviour:
   rotationLerp: 20
   minAlignSpeed: 0.05
   compensateForParentFlipX: 0
+  hitSound: {fileID: 8300000, guid: a15c0f3fe74004cf89b51cfd5604f582, type: 3}
 --- !u!114 &-5203396879726500805
 MonoBehaviour:
   m_ObjectHideFlags: 0

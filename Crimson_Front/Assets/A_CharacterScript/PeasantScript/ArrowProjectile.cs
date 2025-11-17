@@ -23,6 +23,9 @@ public class ArrowProjectile : MonoBehaviour
     public float    minAlignSpeed = 0.05f;       // 이 속도보다 느리면 회전 정렬 안 함
     public bool     compensateForParentFlipX = false; // 부모 객체가 좌우 반전일 때 보정 여부
 
+    [Header("Sound")]
+    public AudioClip hitSound; // 충돌 시 재생할 사운드
+
     private Rigidbody2D rb;      // Rigidbody2D 캐시
     private GameObject owner;    // 발사한 주체 (자기 자신에게 맞지 않도록)
     private float lifeTimer = 5f; // 기본 생존 시간
@@ -122,6 +125,12 @@ public class ArrowProjectile : MonoBehaviour
         // 피격 대상의 체력 컴포넌트를 찾아서 데미지 전달
         var hp = other.GetComponent<CharacterHealth>();
         if (hp) hp.ApplyDamage(damage);
+
+        // [추가] 충돌 사운드 재생
+        if (hitSound != null)
+        {
+            AudioSource.PlayClipAtPoint(hitSound, transform.position);
+        }
 
         // 충돌 후 화살 제거
         Destroy(gameObject);

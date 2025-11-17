@@ -27,6 +27,11 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public Sprite basicAttackIcon;
     public Sprite[] skillIcons;
 
+    [Header("사운드")]
+    public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
+    public AudioClip basicAttackSound;
+    public AudioClip[] skillSounds; // 파이어볼, 체인 라이트닝 순
+
     [Header("상태")]
     public PriestSkillType currentSkill = PriestSkillType.Fireball;
     public bool skillActive = false;
@@ -56,6 +61,12 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (t) firePoint = t;
         }
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
         animator = GetComponent<Animator>();
     }
 
@@ -212,6 +223,10 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
         SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
     }
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
+    }
 
     private Vector2 DirFromAngle(float angleDeg, float dirSign)
     {
@@ -245,6 +260,26 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
+        // [수정] 사운드 재생 시점을 코루틴 시작으로 앞당깁니다.
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+        {
+            yield return null;
+        }
+
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        if (isPendingAttackSkill)
+        {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
+            {
+                PlaySound(skillSounds[pendingSkillIndex]);
+            }
+        }
+        else
+        {
+            PlaySound(basicAttackSound);
+        }
+
         // 'Attack' 상태로 전환될 때까지 기다립니다.
         while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
