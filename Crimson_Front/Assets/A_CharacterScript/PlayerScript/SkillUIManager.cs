@@ -14,6 +14,7 @@ public class SkillUIManager : MonoBehaviour
 
     [Header("UI 참조")]
     public APBar apBar; // AP 바 UI
+    public CF_BattleUIController battleUIController; // [추가] 배틀 UI 컨트롤러 참조
     public bool hideExtraButtons = true;
 
     [Header("시작 시 자동 바인딩(시험용)")]
@@ -40,18 +41,26 @@ public class SkillUIManager : MonoBehaviour
         {
             feedbackMessageUI = FindFirstObjectByType<FeedbackMessageUI>();
         }
+
+        // [추가] 배틀 UI 컨트롤러 자동 찾기
+        if (battleUIController == null)
+        {
+            battleUIController = FindFirstObjectByType<CF_BattleUIController>();
+        }
     }
 
     public void SetCharacter(GameObject character)
     {
+        // 이전 캐릭터의 AP 이벤트 구독 해제
+        UnsubscribeAPEvents();
+
         if (character == null)
         {
-            Debug.LogWarning("[SkillUIManager] SetCharacter(null)");
+            Debug.LogWarning("[SkillUIManager] SetCharacter가 null로 호출되어 UI를 초기화합니다.");
             HideOrDisableAllButtons();
             apBar?.SetTarget(null);
             currentSkill = null;
             currentCharacterObj = null;
-            UnsubscribeAPEvents();
             return;
         }
 
@@ -63,14 +72,11 @@ public class SkillUIManager : MonoBehaviour
 
         if (currentSkill == null)
         {
-            Debug.LogWarning($"[SkillUIManager] '{character.name}' 에 ICharacterSkill 이 없음");
+            Debug.LogError($"[SkillUIManager] 캐릭터 '{character.name}'에서 ICharacterSkill을 구현한 스킬 스크립트를 찾을 수 없습니다! 캐릭터 프리팹을 확인하세요.");
             HideOrDisableAllButtons();
             apBar?.SetTarget(null);
             return;
         }
-
-        // 이전 캐릭터의 AP 이벤트 구독 해제
-        UnsubscribeAPEvents();
 
         // AP 바 설정
         currentCharacterAP = character.GetComponent<CharacterAP>();
@@ -80,13 +86,13 @@ public class SkillUIManager : MonoBehaviour
         }
         SubscribeAPEvents();
 
-        // 스킬 이름 목록
-        string[] skillNames = currentSkill.GetSkillNames() ?? new string[0];
+        // 스킬 아이콘 목록
+        Sprite basicAttackIcon = currentSkill.GetBasicAttackIcon();
+        Sprite[] skillIcons = currentSkill.GetSkillIcons() ?? new Sprite[0];
 
-        // 버튼 라벨 구성: [기본공격] + [스킬들...]
-        List<string> finalNames = new List<string>(1 + skillNames.Length);
-        finalNames.Add("기본공격");       // 0번
-        finalNames.AddRange(skillNames);  // 1..N
+        // 버튼에 표시할 아이콘 목록 구성
+        List<Sprite> finalIcons = new List<Sprite>(1 + skillIcons.Length) { basicAttackIcon };
+        finalIcons.AddRange(skillIcons);
 
         // 버튼 바인딩
         for (int i = 0; i < skillButtons.Length; i++)
@@ -94,7 +100,7 @@ public class SkillUIManager : MonoBehaviour
             var btn = skillButtons[i];
             if (!btn) continue;
 
-            if (i < finalNames.Count)
+            if (i < finalIcons.Count)
             {
                 if (hideExtraButtons) btn.gameObject.SetActive(true);
                 btn.interactable = true;
@@ -105,21 +111,38 @@ public class SkillUIManager : MonoBehaviour
                 if (index == 0)
                 {
                     // 0번 = 기본공격
-                    btn.onClick.AddListener(() =>
-                    {
-                        currentSkill.ToggleBasicAttack(); // ← 인터페이스에 존재
+                    btn.onClick.AddListener(() => {
+                        // 기본 공격이 원거리인지 확인하고 공격 흐름 시작
+                        bool isRanged = currentSkill.IsRangedAttack(false, -1);
+                        AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
+                            (angle, power) => {
+                                // [수정] AP 소모 로직 추가
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetBasicAttackAPCost()))
+                                {
+                                    currentSkill.ExecuteBasicAttack(angle, power); // 공격 정보 저장
+                                }
+                            });
                     });
                 }
                 else
                 {
                     // 그 외 = 스킬(인덱스 보정: 버튼 i -> 스킬 i-1)
-                    btn.onClick.AddListener(() =>
-                    {
-                        currentSkill.ToggleSkill(index - 1);
+                    int skillIndex = index - 1;
+                    btn.onClick.AddListener(() => {
+                        // 해당 스킬이 원거리인지 확인하고 공격 흐름 시작
+                        bool isRanged = currentSkill.IsRangedAttack(true, skillIndex);
+                        AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
+                            (angle, power) => {
+                                // [수정] AP 소모 로직 추가
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetSkillAPCost(skillIndex)))
+                                {
+                                    currentSkill.ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
+                                }
+                            });
                     });
                 }
 
-                SetButtonLabel(btn, finalNames[i]);
+                SetButtonImage(btn, finalIcons[i]);
             }
             else
             {
@@ -128,14 +151,14 @@ public class SkillUIManager : MonoBehaviour
                 {
                     btn.interactable = false;
                     SetButtonLabel(btn, "");
+                    SetButtonImage(btn, null); // 사용하지 않는 버튼 이미지 초기화
                 }
                 btn.onClick.RemoveAllListeners();
             }
         }
-
-        if (skillButtons.Length < finalNames.Count)
+        if (skillButtons.Length < finalIcons.Count)
         {
-            Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalNames.Count})");
+            Debug.LogWarning($"[SkillUIManager] 버튼({skillButtons.Length}) < 표시 항목({finalIcons.Count})");
         }
     }
 
@@ -170,6 +193,21 @@ public class SkillUIManager : MonoBehaviour
 
         var ugui = btn.GetComponentInChildren<Text>(true);
         if (ugui) { ugui.text = text; return; }
+    }
+    private void SetButtonImage(Button btn, Sprite icon)
+    {
+        // 1. 버튼의 Image 컴포넌트에 아이콘 설정
+        var btnImage = btn.GetComponent<Image>();
+        if (btnImage != null)
+        {
+            btnImage.sprite = icon;
+        }
+
+        // 2. 버튼 하위의 텍스트는 비활성화 (아이콘만 보이도록)
+        var tmp = btn.GetComponentInChildren<TextMeshProUGUI>(true);
+        if (tmp) tmp.gameObject.SetActive(false);
+        var ugui = btn.GetComponentInChildren<Text>(true);
+        if (ugui) ugui.gameObject.SetActive(false);
     }
 
     private void HideOrDisableAllButtons()

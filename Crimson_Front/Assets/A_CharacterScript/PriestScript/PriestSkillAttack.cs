@@ -4,6 +4,7 @@ using System.Collections;
 public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 {
     public enum PriestSkillType { Fireball = 0, ChainLightning = 1 }
+    private enum AttackType { Basic, Fireball, ChainLightning }
 
     [Header("공통")]
     public Transform firePoint;
@@ -22,9 +23,31 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public float upwardBias = 0f;
     public float projectileLife = 5f;
 
+    [Header("UI (아이콘)")]
+    public Sprite basicAttackIcon;
+    public Sprite[] skillIcons;
+
+    [Header("사운드")]
+    public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
+    public AudioClip basicAttackSound;
+    public AudioClip[] skillSounds; // 파이어볼, 체인 라이트닝 순
+
     [Header("상태")]
     public PriestSkillType currentSkill = PriestSkillType.Fireball;
     public bool skillActive = false;
+
+    // 공격 흐름 제어용 변수
+    private bool isWaitingForFlow = false;
+    private AttackType attackToPerform;
+
+    // 발사 타이밍 조절을 위한 임시 저장 변수
+    private bool isAttackPending = false;
+    private bool isPendingAttackSkill = false;
+    private int pendingSkillIndex = -1;
+    private float pendingAngle = 0f;
+    private float pendingPower = 0f;
+
+    private Animator animator;
 
     // 중복 발사 안전장치 (PeasantSkillAttack 패턴 호환)
     private float lastFireTime = -999f;
@@ -38,30 +61,81 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (t) firePoint = t;
         }
         if (characterAP == null) characterAP = GetComponent<CharacterAP>();
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
+        animator = GetComponent<Animator>();
     }
 
-    // === UI 버튼/키: 스킬 선택/해제 ===
-    public void ToggleSkill(int skillIndex)
+    public void ExecuteBasicAttack()
     {
-        var next = (PriestSkillType)skillIndex;
-        if (skillActive && currentSkill == next)
-        {
-            skillActive = false;
-            Debug.Log($"[Priest] Cancel {next}");
-        }
-        else
-        {
-            currentSkill = next;
-            skillActive = true;
-            Debug.Log($"[Priest] Ready {next}");
-        }
+        // [수정] 기본 공격 시에도 PerformAttack을 호출하여 공격 흐름을 시작합니다.
+        PerformAttack(false, 0);
     }
 
-    // === CastingShootBehaviour에서 애니 타이밍에 호출 ===
-    public void OnSkillShoot()
+    public void ExecuteBasicAttack(float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = false;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
+
+    public void ExecuteSkill(int skillIndex)
+    {
+        PerformAttack(true, skillIndex);
+    }
+    
+    public void ExecuteSkill(int skillIndex, float angle, float power)
+    {
+        // [수정] 공격 정보를 저장만 합니다.
+        isAttackPending = true;
+        isPendingAttackSkill = true;
+        pendingSkillIndex = skillIndex;
+        pendingAngle = angle;
+        pendingPower = power;
+        StartCoroutine(WaitForAttackAnimationAndFire());
+    }
+
+    public void FireProjectileNow()
+    {
+        if (!isAttackPending) return;
+
+        float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
+
+        if (isPendingAttackSkill) // 스킬 공격
+        {
+            var skillType = (PriestSkillType)pendingSkillIndex;
+            if (skillType == PriestSkillType.Fireball)
+                ApplyManualAimFireball(pendingAngle, pendingPower, dirSign);
+            else if (skillType == PriestSkillType.ChainLightning)
+                ApplyManualAimChain(pendingAngle, pendingPower, dirSign);
+        }
+        else // 기본 공격
+        {
+            ApplyManualAimBasic(pendingAngle, pendingPower, dirSign);
+        }
+
+        isAttackPending = false; // 발사 완료
+    }
+
+
+    private void PerformAttack(bool isSkill, int skillIndex)
     {
         if (Time.time - lastFireTime < minFireInterval) return;
         lastFireTime = Time.time;
+
+        // 공격 흐름이 진행 중이면 새 공격을 시작하지 않음
+        if (isWaitingForFlow)
+        {
+            Debug.Log("이미 다른 공격이 진행 중입니다.");
+            return;
+        }
 
         if (!firePoint)
         {
@@ -69,75 +143,51 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             return;
         }
 
+        // 이미 공격 흐름이 진행 중이면 입력을 무시합니다.
+        if (isWaitingForFlow) return;
+
         float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
 
-        if (skillActive)
+        // AP 확인
+        int requiredAP = isSkill ? GetSkillAPCost(skillIndex) : basicAttackAPCost;
+        if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
         {
-            int requiredAP = GetSkillAPCost((int)currentSkill);
-            if (characterAP != null && !characterAP.HasEnoughAP(requiredAP))
-            {
-                Debug.Log($"AP가 부족하여 '{currentSkill}' 스킬을 사용할 수 없습니다.");
-                // 1회성 소비 취소
-                // skillActive = false; // AP 부족 시 스킬 준비 상태를 유지할지 결정
-                return;
-            }
+            Debug.Log($"AP가 부족하여 공격할 수 없습니다.");
+            return;
+        }
 
-            Debug.Log($"[Priest] SHOOT {currentSkill}");
-            
-            // Fireball, ChainLightning은 조준 UI 사용 가능
-            if (AimAndPowerUI.Active)
-            {
-                switch (currentSkill)
-                {
-                    case PriestSkillType.Fireball:
-                        ApplyManualAimFireball(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
-                        break;
-                    case PriestSkillType.ChainLightning:
-                        ApplyManualAimChain(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
-                        break;
-                }
-                AimAndPowerUI.Close();
-            }
-            else
-            {
-                switch (currentSkill)
-                {
-                    case PriestSkillType.Fireball:
-                        ShootFireball();
-                        break;
-                    case PriestSkillType.ChainLightning:
-                        ShootChain();
-                        break;
-                }
-            }
-            // AP 소모
-            characterAP?.ConsumeAP(requiredAP);
-
-            // 1회성 소비(원하면 유지 가능)
-            skillActive = false;
+        // 공격 종류 결정
+        bool isRanged = true; // 사제는 모든 공격이 원거리
+        if (isSkill)
+        {
+            // skillIndex를 PriestSkillType으로 변환
+            currentSkill = (PriestSkillType)skillIndex;
+            attackToPerform = (currentSkill == PriestSkillType.Fireball) ? AttackType.Fireball : AttackType.ChainLightning;
         }
         else
         {
-            // 스킬 미선택: 기본탄
-            Debug.Log("[Priest] SHOOT Basic");
-            if (AimAndPowerUI.Active)
-            {
-                // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
-                if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
-
-                ApplyManualAimBasic(AimAndPowerUI.AngleDeg, AimAndPowerUI.Power, dirSign);
-                AimAndPowerUI.Close();
-            }
-            else
-            {
-                // 기본 공격도 AP를 소모하도록 ConsumeAP 호출
-                if (characterAP == null || !characterAP.ConsumeAP(basicAttackAPCost)) return;
-                ShootBasic();
-            }
+            attackToPerform = AttackType.Basic;
         }
+
+        isWaitingForFlow = true;
+        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
+        {
+            // AP 소모
+            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
+            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
+            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
+
+            isWaitingForFlow = false;
+        });
     }
 
     public string[] GetSkillNames() => new[] { "파이어볼", "체인 라이트닝" };
+
+    public Sprite GetBasicAttackIcon() => basicAttackIcon;
+
+    public Sprite[] GetSkillIcons() => skillIcons;
+
+
 
     public int GetSkillAPCost(int skillIndex)
     {
@@ -145,33 +195,13 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         return skillAPCosts[skillIndex];
     }
 
-    // ===== 기본탄/스킬 구체 동작 =====
+    public int GetBasicAttackAPCost() => basicAttackAPCost;
 
-    private void ShootBasic()
+    public bool IsRangedAttack(bool isSkill, int skillIndex)
     {
-        if (!holyBoltPrefab) return;
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * shootForce, upwardBias); 
-        SpawnProjectile(holyBoltPrefab, firePoint.position, v, 15); // 기본 공격 데미지 15
+        // 사제는 기본 공격과 모든 스킬이 원거리입니다.
+        return true;
     }
-
-    private void ShootFireball()
-    {
-        if (!fireballPrefab) return; 
-        float dir = (transform.localScale.x < 0) ? 1f : -1f; 
-        Vector2 v = new Vector2(dir * (shootForce * 1.0f), upwardBias); 
-        SpawnProjectile(fireballPrefab, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
-    }
-
-    private void ShootChain()
-    {
-        if (!chainPrefab) return;
-        float dir = (transform.localScale.x < 0) ? 1f : -1f;
-        Vector2 v = new Vector2(dir * (shootForce * 1.2f), 0f); // 번개는 직선 강조
-        SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
-    }
-
-    // ====== ⬇ 수동 각도/파워 적용 헬퍼 (PeasantSkillAttack과 유사) ======
 
     private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
@@ -192,6 +222,10 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (!chainPrefab) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
         SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
+    }
+    private void PlaySound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
     }
 
     private Vector2 DirFromAngle(float angleDeg, float dirSign)
@@ -223,10 +257,44 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (projectileLife > 0f) Destroy(go, projectileLife);
         }
     }
-        public void ToggleBasicAttack()
+
+    private IEnumerator WaitForAttackAnimationAndFire()
     {
-        // 기본공격 준비 상태로 둠(스킬 비활성)
-        skillActive = false;
-        Debug.Log("[Skill] Ready BasicAttack");
+        // [수정] 사운드 재생 시점을 코루틴 시작으로 앞당깁니다.
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+        {
+            yield return null;
+        }
+
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        if (isPendingAttackSkill)
+        {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
+            {
+                PlaySound(skillSounds[pendingSkillIndex]);
+            }
+        }
+        else
+        {
+            PlaySound(basicAttackSound);
+        }
+
+        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+        {
+            yield return null;
+        }
+
+        // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
+        while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
+               (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
+        {
+            yield return null;
+        }
+
+        // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
+        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+            FireProjectileNow();
     }
 }

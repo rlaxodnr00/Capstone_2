@@ -177,3 +177,4 @@ MonoBehaviour:
   rotationLerp: 20
   minAlignSpeed: 0.05
   compensateForParentFlipX: 0
+  hitSound: {fileID: 8300000, guid: 047022a17434f674592c17ebe4853c89, type: 3}

@@ -17,6 +17,11 @@ public class CharacterHealth : MonoBehaviour
     [SerializeField] private float damageReductionFactor = 0f;
     private Coroutine damageReductionCoroutine;
 
+    [Header("사운드")]
+    public AudioSource audioSource;
+    public AudioClip hitSound; // 피격 시 재생할 사운드
+    public AudioClip deathSound; // 사망 시 재생할 사운드
+
     // --- 이벤트 ---
     /// <summary>
     /// 체력이 변경될 때 호출되는 이벤트입니다. (입은 데미지, 현재 HP, 최대 HP)
@@ -44,6 +49,13 @@ public class CharacterHealth : MonoBehaviour
     {
         // 시작 시 체력을 최대로 설정합니다.
         currentHP = maxHP;
+
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+        }
     }
 
     private void Start()
@@ -62,11 +74,22 @@ public class CharacterHealth : MonoBehaviour
 
         // 최종 데미지 = 기본 데미지 * (1 - 피해 감소율)
         int finalDamage = Mathf.RoundToInt(Mathf.Abs(damage) * (1 - damageReductionFactor));
+        if (finalDamage > 0 && audioSource != null && hitSound != null)
+        {
+            audioSource.PlayOneShot(hitSound);
+        }
 
         currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
         OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
 
-        if (currentHP <= 0) OnDied?.Invoke();
+        if (currentHP <= 0)
+        {
+            OnDied?.Invoke();
+            if (audioSource != null && deathSound != null)
+            {
+                audioSource.PlayOneShot(deathSound);
+            }
+        }
     }
 
     /// <summary>

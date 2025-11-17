@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class LightningCloudEvent : HazardEventBase
+{
+    [Header("Prefabs / Visuals")]
+    public GameObject cloudPrefab;         // 구름(상단에 떠 있는 비주얼)
+    public GameObject telegraphPrefab;     // 경고용 바닥 링(깜빡임 등)
+    public GameObject strikePrefab;        // 실제 번개 기둥 / 전기 스파크
+
+    [Header("Audio (optional)")]
+    public AudioClip sfxWarn;              // 경고용 낮은 천둥
+    public AudioClip sfxStrike;            // 낙뢰 사운드
+    public float sfxVolume = 0.9f;
+
+    [Header("Timing")]
+    [Tooltip("낙뢰 N턴 전에 경고 시작(>=0). 예: 1이면 직전 턴부터 경고.")]
+    public int warnTurns = 1;
+
+    [Header("Offsets")]
+    public Vector2 cloudOffset;
+    public Vector2 telegraphOffset;
+
+
+    [Header("Camera Shake (optional)")]
+    public float shakeIntensity = 0.4f;
+    public float shakeDuration = 0.18f;
+
+    private GameObject _cloudGO;
+    private GameObject _telegraphGO;
+    private GameObject _strikeGO;
+
+    private int _strikeTurn;       // 낙뢰가 실제로 떨어지는 턴 (사라지기 직전)
+    private int _warnStartTurn;    // 경고 시작 턴
+    private bool _didStrike;
+
+    public override void Arm(HazardEventDef def, BattleContext ctx)
+    {
+        base.Arm(def, ctx);
+
+        // strikeTurn = startTurn + duration - 1 (다음 턴에 Disarm되도록)
+        _strikeTurn = def.startTurn + Mathf.Max(1, def.durationTurns) - 1;
+        _warnStartTurn = Mathf.Max(def.startTurn, _strikeTurn - Mathf.Max(0, warnTurns));
+
+        // 구름 생성 (반드시 worldPos 위에 스폰)
+        if (cloudPrefab != null)
+        {
+            var cloudPos = (Vector3)(_def.worldPos + cloudOffset);
+            _cloudGO = Instantiate(cloudPrefab, cloudPos, Quaternion.identity);
+        }
+
+        // 경고는 지금 턴이 warnStartTurn 이상일 때부터 표시
+        if (_ctx.CurrentTurn >= _warnStartTurn && telegraphPrefab != null)
+        {
+            var telegraphPos = (Vector3)(_def.worldPos + telegraphOffset);
+            _telegraphGO = Instantiate(telegraphPrefab, telegraphPos, Quaternion.identity);
+            TryPlayOneShot(sfxWarn);
+        }
+    }
+
+    public override void Tick(int currentTurn)
+    {
+        base.Tick(currentTurn);
+
+        // 1) 경고 시작 시점 도달했는데 아직 안 깔렸다면 지금 생성
+        if (_telegraphGO == null && currentTurn >= _warnStartTurn && telegraphPrefab != null && !_didStrike)
+        {
+            _telegraphGO = Instantiate(telegraphPrefab, _def.worldPos, Quaternion.identity);
+            TryPlayOneShot(sfxWarn);
+        }
+
+        // 2) 타격 턴이면 낙뢰 발생 (한 번만)
+        if (!_didStrike && currentTurn == _strikeTurn)
+        {
+            DoStrike();
+            _didStrike = true;
+
+            // 경고 링 제거(맞기 직전까지만 보이고 타격 순간엔 제거)
+            if (_telegraphGO != null) Destroy(_telegraphGO);
+        }
+
+        // 3) 다음 턴(= EventManager가 Disarm 호출 직전)엔 구름/번개 자취가 남아 있다가 자연스레 Disarm로 정리
+    }
+
+    private void DoStrike()
+    {
+        // 비주얼 & 사운드
+        if (strikePrefab != null)
+        {
+            var lightningPos = (Vector3)(_def.worldPos + cloudOffset);
+            _strikeGO = Instantiate(strikePrefab, lightningPos, Quaternion.identity);
+        }
+        TryPlayOneShot(sfxStrike);
+        // TryShakeCamera();
+
+        // 범위 내 액터에 피해 적용
+        if (_ctx?.EnumerateActors != null)
+        {
+            var actors = _ctx.EnumerateActors();
+            ApplyDamageInRadius(actors, _def.worldPos, _def.areaRadius, _def.damage);
+        }
+    }
+
+    public override void Disarm()
+    {
+        // 낙뢰 후 다음 턴에 매니저가 호출 → 모든 비주얼 정리
+        if (_telegraphGO != null) Destroy(_telegraphGO);
+        if (_strikeGO != null) Destroy(_strikeGO);
+        if (_cloudGO != null) Destroy(_cloudGO);
+
+        base.Disarm();
+    }
+
+    private void ApplyDamageInRadius(IEnumerable<IBattleActor> actors, Vector2 center, float radius, DamageProfile dmg)
+    {
+        float r = Mathf.Max(0.01f, radius);
+        foreach (var a in actors)
+        {
+            var dist = Vector2.Distance(a.Position, center);
+            if (dist <= r)
+            {
+                a.ApplyDamage(dmg);
+            }
+        }
+    }
+
+    private void TryPlayOneShot(AudioClip clip)
+    {
+        if (clip == null) return;
+        // 간단 원샷(장면에 AudioSource 준비 안 됐어도 동작)
+        AudioSource.PlayClipAtPoint(clip, (Vector3)_def.worldPos, sfxVolume);
+    }
+
+    // private void TryShakeCamera()
+    // {
+    //     // 선택: 카메라 흔들림 유틸이 있으면 호출
+    //     var shaker = Object.FindFirstObjectByType<SimpleCameraShake>(FindObjectsInactive.Exclude);
+    //     if (shaker != null) shaker.Shake(shakeIntensity, shakeDuration);
+    // }
+}

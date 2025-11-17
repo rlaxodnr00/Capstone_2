@@ -15,6 +15,7 @@ public class SpearProjectile : MonoBehaviour
 
     [Header("이펙트/사운드(선택)")]
     public GameObject hitEffectPrefab;
+    public AudioClip hitSound;
 
     private FaceVelocity2D _faceVelocity;    // 회전 처리를 위한 참조
 
@@ -59,6 +60,12 @@ public class SpearProjectile : MonoBehaviour
 
         // 히트 이펙트
         if (hitEffectPrefab) Instantiate(hitEffectPrefab, transform.position, Quaternion.identity);
+
+        // [추가] 충돌 사운드 재생
+        if (hitSound != null)
+        {
+            AudioSource.PlayClipAtPoint(hitSound, transform.position);
+        }
 
         Destroy(gameObject);
     }

@@ -466,7 +466,7 @@ AnimatorStateTransition:
   m_Mute: 0
   m_IsExit: 0
   serializedVersion: 3
-  m_TransitionDuration: 0.25
+  m_TransitionDuration: 0.1
   m_TransitionOffset: 0
   m_ExitTime: 0.5
   m_HasExitTime: 0
@@ -500,8 +500,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad889b653eb454341a561063534b5b5e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireMoment: 0.6
-  fireEveryLoop: 1
 --- !u!1102 &6956601971572692671
 AnimatorState:
   serializedVersion: 6

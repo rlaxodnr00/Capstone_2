@@ -72,7 +72,14 @@ public class CommonAttackInput : MonoBehaviour
             else
             {
                 // 근거리: 즉시 캐스팅 시작 → OnSkillShoot 에서 기본 로직
-                anim.SetTrigger("Casting");
+                // [수정] AimAndPowerUI 대신 AttackFlowManager를 직접 호출하여 파워 게이지만 사용
+                if (AttackFlowManager.Instance != null)
+                {
+                    // ICharacterSkill 인터페이스를 가진 컴포넌트를 찾습니다.
+                    var skill = GetComponent<ICharacterSkill>();
+                    // 근접 공격이므로 isRanged를 false로 설정하고, 완료 콜백에서 기본 공격을 실행합니다.
+                    AttackFlowManager.Instance.StartFlow(skill, transform, false, (angle, power) => { skill?.ExecuteBasicAttack(); });
+                }
             }
         }
     }
