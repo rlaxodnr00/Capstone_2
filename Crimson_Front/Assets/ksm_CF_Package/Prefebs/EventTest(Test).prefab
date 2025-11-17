@@ -68,3 +68,9 @@ MonoBehaviour:
   triggerAutomatically: 1
   autoTriggerDelaySeconds: 3
   manualTriggerKey: 116
+  autoDetectLightningBounds: 1
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  fallbackLightningMin: {x: -10, y: -2}
+  fallbackLightningMax: {x: 10, y: 5}

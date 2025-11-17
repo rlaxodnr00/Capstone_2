@@ -21,6 +21,14 @@ public class LightningCloudEvent : HazardEventBase
     public Vector2 cloudOffset;
     public Vector2 telegraphOffset;
 
+    [Header("Ground Targeting")]
+    [Tooltip("Raycast layers used to detect the terrain surface.")]
+    public LayerMask groundLayerMask = ~0;
+    [Tooltip("Height above the requested strike point to begin the probe.")]
+    public float groundRayStartHeight = 6f;
+    [Tooltip("Additional distance to keep probing downward if the request started underground.")]
+    public float groundRaycastDistance = 25f;
+
 
     [Header("Camera Shake (optional)")]
     public float shakeIntensity = 0.4f;
@@ -33,10 +41,12 @@ public class LightningCloudEvent : HazardEventBase
     private int _strikeTurn;       // 낙뢰가 실제로 떨어지는 턴 (사라지기 직전)
     private int _warnStartTurn;    // 경고 시작 턴
     private bool _didStrike;
+    private Vector2 _strikeGroundPos;
 
     public override void Arm(HazardEventDef def, BattleContext ctx)
     {
         base.Arm(def, ctx);
+        _strikeGroundPos = ResolveGroundStrikePosition(_def.worldPos);
 
         // strikeTurn = startTurn + duration - 1 (다음 턴에 Disarm되도록)
         _strikeTurn = def.startTurn + Mathf.Max(1, def.durationTurns) - 1;
@@ -45,14 +55,14 @@ public class LightningCloudEvent : HazardEventBase
         // 구름 생성 (반드시 worldPos 위에 스폰)
         if (cloudPrefab != null)
         {
-            var cloudPos = (Vector3)(_def.worldPos + cloudOffset);
+            var cloudPos = (Vector3)(_strikeGroundPos + cloudOffset);
             _cloudGO = Instantiate(cloudPrefab, cloudPos, Quaternion.identity);
         }
 
         // 경고는 지금 턴이 warnStartTurn 이상일 때부터 표시
         if (_ctx.CurrentTurn >= _warnStartTurn && telegraphPrefab != null)
         {
-            var telegraphPos = (Vector3)(_def.worldPos + telegraphOffset);
+            var telegraphPos = (Vector3)(_strikeGroundPos + telegraphOffset);
             _telegraphGO = Instantiate(telegraphPrefab, telegraphPos, Quaternion.identity);
             TryPlayOneShot(sfxWarn);
         }
@@ -65,7 +75,8 @@ public class LightningCloudEvent : HazardEventBase
         // 1) 경고 시작 시점 도달했는데 아직 안 깔렸다면 지금 생성
         if (_telegraphGO == null && currentTurn >= _warnStartTurn && telegraphPrefab != null && !_didStrike)
         {
-            _telegraphGO = Instantiate(telegraphPrefab, _def.worldPos, Quaternion.identity);
+            var telegraphPos = (Vector3)(_strikeGroundPos + telegraphOffset);
+            _telegraphGO = Instantiate(telegraphPrefab, telegraphPos, Quaternion.identity);
             TryPlayOneShot(sfxWarn);
         }
 
@@ -87,8 +98,12 @@ public class LightningCloudEvent : HazardEventBase
         // 비주얼 & 사운드
         if (strikePrefab != null)
         {
-            var lightningPos = (Vector3)(_def.worldPos + cloudOffset);
+            var lightningPos = (Vector3)(_strikeGroundPos + cloudOffset);
             _strikeGO = Instantiate(strikePrefab, lightningPos, Quaternion.identity);
+            if (_strikeGO.TryGetComponent(out LightningStrike strike))
+            {
+                strike.SetImpactPoint((Vector3)_strikeGroundPos);
+            }
         }
         TryPlayOneShot(sfxStrike);
         // TryShakeCamera();
@@ -97,7 +112,7 @@ public class LightningCloudEvent : HazardEventBase
         if (_ctx?.EnumerateActors != null)
         {
             var actors = _ctx.EnumerateActors();
-            ApplyDamageInRadius(actors, _def.worldPos, _def.areaRadius, _def.damage);
+            ApplyDamageInRadius(actors, _strikeGroundPos, _def.areaRadius, _def.damage);
         }
     }
 
@@ -114,21 +129,28 @@ public class LightningCloudEvent : HazardEventBase
     private void ApplyDamageInRadius(IEnumerable<IBattleActor> actors, Vector2 center, float radius, DamageProfile dmg)
     {
         float r = Mathf.Max(0.01f, radius);
-        foreach (var a in actors)
+
+        foreach (var health in FindAllHealthTargets())
         {
-            var dist = Vector2.Distance(a.Position, center);
-            if (dist <= r)
-            {
-                a.ApplyDamage(dmg);
-            }
+            if (Vector2.Distance(health.transform.position, center) <= r)
+                health.ApplyDamage(dmg.amount);
         }
+
+        // foreach (var a in actors)
+        // {
+        //     var dist = Vector2.Distance(a.Position, center);
+        //     if (dist <= r)
+        //     {
+        //         a.ApplyDamage(dmg);
+        //     }
+        // }
     }
 
     private void TryPlayOneShot(AudioClip clip)
     {
         if (clip == null) return;
         // 간단 원샷(장면에 AudioSource 준비 안 됐어도 동작)
-        AudioSource.PlayClipAtPoint(clip, (Vector3)_def.worldPos, sfxVolume);
+        AudioSource.PlayClipAtPoint(clip, (Vector3)_strikeGroundPos, sfxVolume);
     }
 
     // private void TryShakeCamera()
@@ -137,4 +159,24 @@ public class LightningCloudEvent : HazardEventBase
     //     var shaker = Object.FindFirstObjectByType<SimpleCameraShake>(FindObjectsInactive.Exclude);
     //     if (shaker != null) shaker.Shake(shakeIntensity, shakeDuration);
     // }
+
+    private Vector2 ResolveGroundStrikePosition(Vector2 desiredPos)
+    {
+        float startHeight = Mathf.Max(0.1f, groundRayStartHeight);
+        float probeDistance = Mathf.Max(startHeight, groundRaycastDistance);
+        Vector2 origin2D = desiredPos + Vector2.up * startHeight;
+        RaycastHit2D hit2D = Physics2D.Raycast(origin2D, Vector2.down, probeDistance, groundLayerMask);
+        if (hit2D.collider != null)
+        {
+            return new Vector2(desiredPos.x, hit2D.point.y);
+        }
+
+        Vector3 origin3D = new Vector3(desiredPos.x, origin2D.y, 0f);
+        if (Physics.Raycast(origin3D, Vector3.down, out var hit3D, probeDistance, groundLayerMask))
+        {
+            return new Vector2(hit3D.point.x, hit3D.point.y);
+        }
+
+        return desiredPos;
+    }
 }

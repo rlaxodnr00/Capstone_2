@@ -53,5 +53,10 @@ MonoBehaviour:
   warnTurns: 1
   cloudOffset: {x: 0, y: 6}
   telegraphOffset: {x: 0, y: 0.25}
+  groundLayerMask:
+    serializedVersion: 2
+    m_Bits: 64
+  groundRayStartHeight: 6
+  groundRaycastDistance: 25
   shakeIntensity: 0.4
   shakeDuration: 0.18
