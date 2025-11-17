@@ -1,6 +1,8 @@
+using System.Collections;
+using Photon.Pun;
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 /// <summary>
 /// 절차적 맵 또는 라이브러리에서 선택한 맵을 미리 생성하고 썸네일로 표시합니다.
@@ -25,8 +27,11 @@ public class MapPreviewGenerator : MonoBehaviour
     public float padding = 5f;
     public Color backgroundColor = Color.gray;
 
+    private const string PropMapSeed = "MapSeed";
+
     private Texture2D currentThumbnail;
     private int currentSeed;
+    private Coroutine seedAwaitRoutine;
 
     private void Start()
     {
@@ -51,14 +56,87 @@ public class MapPreviewGenerator : MonoBehaviour
             return;
         }
 
-        int? seed = null;
-        if (mapSelector == null)
+        if (mapSelector != null)
         {
-            currentSeed = Random.Range(0, int.MaxValue);
-            seed = currentSeed;
+            StartCoroutine(GeneratePreviewRoutine(null));
+            return;
         }
 
-        StartCoroutine(GeneratePreviewRoutine(seed));
+        if (mapGenerator == null)
+        {
+            return;
+        }
+
+        ResolveSeedAndGenerate();
+    }
+
+    private void ResolveSeedAndGenerate()
+    {
+        if (seedAwaitRoutine != null)
+        {
+            StopCoroutine(seedAwaitRoutine);
+            seedAwaitRoutine = null;
+        }
+
+        if (PhotonNetwork.InRoom)
+        {
+            if (TryGetRoomSeed(out int sharedSeed))
+            {
+                currentSeed = sharedSeed;
+                StartCoroutine(GeneratePreviewRoutine(currentSeed));
+                return;
+            }
+
+            if (PhotonNetwork.IsMasterClient)
+            {
+                currentSeed = Random.Range(int.MinValue, int.MaxValue);
+                Hashtable props = new Hashtable { { PropMapSeed, currentSeed } };
+                PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+                StartCoroutine(GeneratePreviewRoutine(currentSeed));
+                return;
+            }
+
+            seedAwaitRoutine = StartCoroutine(WaitForRoomSeed());
+            return;
+        }
+
+        currentSeed = Random.Range(int.MinValue, int.MaxValue);
+        StartCoroutine(GeneratePreviewRoutine(currentSeed));
+    }
+
+    private IEnumerator WaitForRoomSeed()
+    {
+        while (PhotonNetwork.InRoom)
+        {
+            if (TryGetRoomSeed(out int sharedSeed))
+            {
+                currentSeed = sharedSeed;
+                seedAwaitRoutine = null;
+                StartCoroutine(GeneratePreviewRoutine(currentSeed));
+                yield break;
+            }
+
+            yield return null;
+        }
+
+        seedAwaitRoutine = null;
+    }
+
+    private static bool TryGetRoomSeed(out int seed)
+    {
+        seed = 0;
+        if (!PhotonNetwork.InRoom || PhotonNetwork.CurrentRoom == null)
+        {
+            return false;
+        }
+
+        if (!PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropMapSeed, out var raw) || raw == null)
+        {
+            return false;
+        }
+
+        seed = (int)raw;
+        return true;
     }
 
     private IEnumerator GeneratePreviewRoutine(int? seed)
