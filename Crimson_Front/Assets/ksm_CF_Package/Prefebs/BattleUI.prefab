@@ -798,7 +798,7 @@ MonoBehaviour:
   timerWarningColor: {r: 1, g: 0, b: 0, a: 1}
   timerWarningThreshold: 5
   timerFillImage: {fileID: 0}
-  timerFillLerpSpeed: 1
+  timerFillLerpSpeed: 3
   turnEndButton: {fileID: 0}
 --- !u!1 &2115532066221904709
 GameObject:

@@ -2043,6 +2043,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7013541331856339569, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
+      propertyPath: characterPrefabs.Array.data[2].resourcePath
+      value: T_Priest
+      objectReference: {fileID: 0}
+    - target: {fileID: 7013541331856339569, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
+      propertyPath: characterPrefabs.Array.data[3].resourcePath
+      value: T_Priest
+      objectReference: {fileID: 0}
+    - target: {fileID: 7013541331856339569, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
+      propertyPath: characterPrefabs.Array.data[4].resourcePath
+      value: T_Priest
+      objectReference: {fileID: 0}
     - target: {fileID: 7877538092654938018, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
       propertyPath: m_Name
       value: TeamManager

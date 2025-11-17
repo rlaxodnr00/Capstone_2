@@ -25,7 +25,6 @@ public class TurnManager : MonoBehaviourPunCallbacks
     private const string PropCurrentTurnView = "CurrentTurnView";
     private const string PropCurrentTurnEndTime = "CurrentTurnEnds";
 
-    private readonly Queue<TurnEntry> turnQueue = new();
     private readonly List<GameObject> battleCharacters = new();
 
     private PhotonView currentTurnView;
@@ -35,10 +34,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public event Action<GameObject> OnTurnStarted;
     public event Action<float, float> OnTurnTimerChanged;
 
-    private bool turnOrderInitialized;
     private double currentTurnEndTime = -1;
     private float nextTimerBroadcastTime;
-    
+
+    //턴 계산기 (마스터 클라이언트만 사용)
+    private TimelineCalculator timelineCalculator;
+
+    //턴 미리보기 UI 갱신을 위한 이벤트
+    public event Action<List<int>> OnTurnPreviewUpdated;
+
+    //룸 프로퍼티 동기화용 상수
+    private const string PropTurnPreview = "TurnPreview";
 
     private void Awake()
     {
@@ -50,6 +56,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     private void OnDestroy()
@@ -92,75 +99,23 @@ public class TurnManager : MonoBehaviourPunCallbacks
             }
         }
 
-        turnOrderInitialized = false;
-
         if (PhotonNetwork.IsMasterClient)
         {
-            CalculateTurnOrder();
+            timelineCalculator = new TimelineCalculator();
+            // CharacterInitialData 리스트 생성
+            var initialData = battleCharacters
+                .Where(go => go != null && go.GetComponent<PhotonView>() != null)
+                .Select(go => new CharacterInitialData
+                {
+                    CharacterID = go.GetComponent<PhotonView>().ViewID,
+                    CharacterObject = go
+                });
+
+            timelineCalculator.Initialize(initialData);
+            Log("타임라인 계산기 초기화 완료 (마스터)");
+
             StartNextTurn();
         }
-    }
-
-    public void RecalculateTurnOrder()
-    {
-        if (!PhotonNetwork.IsMasterClient)
-        {
-            Log("RecalculateTurnOrder는 마스터 클라이언트만 호출할 수 있습니다.");
-            return;
-        }
-
-        CalculateTurnOrder();
-    }
-
-    private void CalculateTurnOrder()
-    {
-        turnQueue.Clear();
-
-        LogVerbose("턴 순서를 재계산합니다.");
-
-        foreach (GameObject character in battleCharacters)
-        {
-            if (character == null)
-            {
-                LogVerbose(" - NULL 캐릭터는 턴에 포함되지 않습니다.");
-                continue;
-            }
-
-            PhotonView view = character.GetComponent<PhotonView>();
-            if (view == null)
-            {
-                Log($"PhotonView가 없는 캐릭터는 턴 순서에 포함되지 않습니다: {character.name}");
-                continue;
-            }
-
-            float speed = UnityEngine.Random.Range(5f, 15f); // TODO: 실제 속도 스탯 기반으로 변경
-
-            turnQueue.Enqueue(new TurnEntry
-            {
-                Character = character,
-                View = view,
-                Speed = speed
-            });
-        }
-
-        if (turnQueue.Count == 0)
-        {
-            Log("턴 큐가 비었습니다. 캐릭터가 스폰되었는지 확인하세요.");
-            return;
-        }
-
-        // 속도 내림차순으로 정렬
-        List<TurnEntry> sorted = turnQueue.OrderByDescending(entry => entry.Speed).ToList();
-
-        turnQueue.Clear();
-        foreach (TurnEntry entry in sorted)
-        {
-            turnQueue.Enqueue(entry);
-            Log($"턴 순서 등록: {entry.View.ViewID} ({entry.Character.name}) - Speed {entry.Speed:F1}");
-        }
-
-        turnOrderInitialized = true;
-        LogVerbose($"턴 순서 초기화 완료 - 큐 크기: {turnQueue.Count}");
     }
 
     public void StartNextTurn()
@@ -171,33 +126,54 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
-        if (!turnOrderInitialized || turnQueue.Count == 0)
+        // timelineCalculator null 체크
+        if (timelineCalculator == null)
         {
-            LogVerbose("턴 큐가 초기화되지 않아 재계산을 시도합니다.");
-            CalculateTurnOrder();
-        }
-
-        if (turnQueue.Count == 0)
-        {
-            Log("턴 큐가 여전히 비었습니다. 턴을 시작할 수 없습니다.");
+            Log("TimelineCalculator가 초기화되지 않았습니다.");
+            // (선택) 여기서 StartBattle을 다시 호출하거나 에러 처리를 해야 할 수 있습니다.
             return;
         }
 
-        LogVerbose($"다음 턴 시작 - 남은 큐 크기: {turnQueue.Count}");
+        // 게임 종료 조건 확인
+        if (timelineCalculator.IsGameEndConditionMet())
+        {
+            Log($"게임 종료 조건 도달 (라운드: {timelineCalculator.GetCurrentRound()}). 턴을 시작하지 않습니다.");
+            // TODO: 여기서 게임 종료 로직 (예: RPC)을 호출합니다.
+            return;
+        }
 
-        TurnEntry entry = turnQueue.Dequeue();
+        // 턴 계산기에서 다음 턴 ID를 가져옵니다.
+        int nextTurnViewID = timelineCalculator.GetNextTurnCharacterID();
+        if (nextTurnViewID == -1)
+        {
+            Log("턴 큐가 비었습니다. 턴을 시작할 수 없습니다.");
+            return;
+        }
 
-        // 사용한 엔트리는 큐 끝에 재등록하여 순환
-        turnQueue.Enqueue(entry);
+        LogVerbose($"다음 턴 ID: {nextTurnViewID} (라운드: {timelineCalculator.GetCurrentRound()})");
 
-        BroadcastCurrentTurn(entry);
+        // ViewID로 뷰를 찾습니다.
+        PhotonView view = PhotonView.Find(nextTurnViewID);
+        if (view == null)
+        {
+            Log($"ViewID {nextTurnViewID}를 찾을 수 없어 턴을 스킵합니다. (캐릭터 사망 또는 퇴장)");
+            StartNextTurn(); // 즉시 다음 턴 재시도
+            return;
+        }
+
+        // [신규] 턴 미리보기 정보 생성 (요구사항 1)
+        // [0] = 현재 턴, [1]~[4] = 다음 4개 턴
+        List<int> turnPreviewIDs = timelineCalculator.GetTurnPreview(5);
+
+        // [수정] BroadcastCurrentTurn 호출 방식 변경
+        BroadcastCurrentTurn(view.gameObject, view, turnPreviewIDs);
     }
 
-    private void BroadcastCurrentTurn(TurnEntry entry)
+    private void BroadcastCurrentTurn(GameObject character, PhotonView view, List<int> turnPreviewIDs)
     {
-        currentTurnCharacter = entry.Character;
-        currentTurnView = entry.View;
-        currentTurnViewId = entry.View.ViewID;
+        currentTurnCharacter = character;
+        currentTurnView = view;
+        currentTurnViewId = view.ViewID;
 
         double endTime = PhotonNetwork.Time + turnDurationSeconds;
         currentTurnEndTime = endTime;
@@ -206,11 +182,15 @@ public class TurnManager : MonoBehaviourPunCallbacks
         Hashtable props = new Hashtable
         {
             { PropCurrentTurnView, currentTurnViewId },
-            { PropCurrentTurnEndTime, endTime }
+            { PropCurrentTurnEndTime, endTime },
+            { PropTurnPreview, turnPreviewIDs.ToArray() } // 턴 미리보기 배열을 룸 프로퍼티에 추가
         };
 
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
-        Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각(Photon 시간): {endTime:F3}, 남은 시간(초): {turnDurationSeconds:F1}");
+        Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각: {endTime:F3}");
+
+        // 로컬(마스터) 클라이언트의 이벤트 즉시 호출
+        OnTurnPreviewUpdated?.Invoke(turnPreviewIDs);
         NotifyTimerChanged();
     }
 
@@ -292,12 +272,39 @@ public class TurnManager : MonoBehaviourPunCallbacks
         return currentTurnView.IsMine;
     }
 
+    public PhotonView GetCurrentTurnView()
+    {
+        return currentTurnView;
+    }
+
+    public bool IsCurrentTurn(PhotonView view)
+    {
+        if (view == null || currentTurnView == null)
+        {
+            return false;
+        }
+
+        return view.ViewID == currentTurnViewId;
+    }
+
+    public bool IsCurrentTurn(GameObject character)
+    {
+        if (character == null)
+        {
+            return false;
+        }
+
+        PhotonView view = character.GetComponent<PhotonView>();
+        return IsCurrentTurn(view);
+    }
+
     public override void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged)
     {
         bool turnViewChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnView);
         bool endTimeChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnEndTime);
+        bool previewChanged = propertiesThatChanged.ContainsKey(PropTurnPreview);
 
-        if (!turnViewChanged && !endTimeChanged)
+        if (!turnViewChanged && !endTimeChanged && !previewChanged)
         {
             return;
         }
@@ -314,6 +321,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
             double endTime = Convert.ToDouble(propertiesThatChanged[PropCurrentTurnEndTime]);
             LogVerbose($"룸 프로퍼티 업데이트 - CurrentTurnEnds: {endTime:F3}");
             ResolveCurrentTurnEndTime(endTime);
+        }
+
+        // 턴 미리보기 프로퍼티가 변경되면 UI 갱신 이벤트를 호출합니다.
+        if (previewChanged)
+        {
+            int[] previewIDs = (int[])propertiesThatChanged[PropTurnPreview];
+            List<int> previewList = previewIDs.ToList();
+            LogVerbose($"룸 프로퍼티 업데이트 - TurnPreview: {string.Join(", ", previewList)}");
+
+            // UI가 구독할 이벤트를 호출합니다.
+            OnTurnPreviewUpdated?.Invoke(previewList);
         }
     }
 
@@ -429,11 +447,38 @@ public class TurnManager : MonoBehaviourPunCallbacks
         OnTurnTimerChanged.Invoke(remaining, turnDurationSeconds);
     }
 
-    private class TurnEntry
+    /// <summary>
+    /// 캐릭터 스탯 스크립트에서 속도 변경(버프/디버프) 시 호출할 RPC
+    /// </summary>
+    [PunRPC]
+    private void RPC_NotifySpeedChange(int viewID, float newSpeed)
     {
-        public GameObject Character;
-        public PhotonView View;
-        public float Speed;
+        if (!PhotonNetwork.IsMasterClient) return; // 마스터만 처리
+        if (timelineCalculator == null) return;
+
+        Log($"속도 변경 감지: ViewID {viewID}, 새 속도 {newSpeed}");
+
+        // 1. 계산기에서 속도 업데이트 (타임라인 즉시 재정렬됨)
+        timelineCalculator.UpdateCharacterSpeed(viewID, newSpeed);
+
+        // 2. 변경된 턴 미리보기(순서)를 모든 클라이언트에게 다시 브로드캐스트
+        List<int> updatedPreviewIDs = timelineCalculator.GetTurnPreview(5);
+
+        Hashtable props = new Hashtable
+    {
+        { PropTurnPreview, updatedPreviewIDs.ToArray() }
+    };
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+
+        // 마스터 클라이언트의 UI도 즉시 갱신
+        OnTurnPreviewUpdated?.Invoke(updatedPreviewIDs);
+    }
+
+    // 캐릭터가 버프를 받는 등 속도가 변경될 때 이 함수를 호출합니다.
+    public void RequestSpeedChange(int viewID, float newSpeed)
+    {
+        // RPC를 마스터 클라이언트에게 전송
+        photonView.RPC(nameof(RPC_NotifySpeedChange), RpcTarget.MasterClient, viewID, newSpeed);
     }
 }
 
