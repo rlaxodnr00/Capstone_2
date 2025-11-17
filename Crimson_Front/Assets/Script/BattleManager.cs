@@ -186,6 +186,14 @@ public class BattleManager : MonoBehaviourPunCallbacks
             CF_EnvUI.BindUI(battleUIController);
         }
 
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            Debug.Log($"{LogPrefix} Hazard 시스템은 마스터 전용으로 동작하므로 클라이언트에서는 초기화를 건너뜁니다.");
+            hazardContextReady = false;
+            hazardPlanInitialized = false;
+            return;
+        }
+
         hazardContext = new BattleContext
         {
             EnumerateActors = EnumerateBattleActors,
@@ -524,6 +532,11 @@ public class BattleManager : MonoBehaviourPunCallbacks
         {
             Debug.Log($"{LogPrefix} 새로운 마스터 클라이언트가 턴 재계산을 시도합니다.");
             turnManager.RecalculateTurnOrder();
+        }
+
+        if (PhotonNetwork.IsMasterClient)
+        {
+            InitializeHazardSystem();
         }
     }
 
