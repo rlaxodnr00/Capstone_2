@@ -941,6 +941,14 @@ MonoBehaviour:
   smoothingRadius: 1
   centerHorizontally: 1
   floorAtYZero: 1
+  generateSpawnMarkers: 1
+  spawnPairs: 3
+  spawnEdgePadding: 2
+  spawnColumnSpacing: 4
+  spawnMarkersRoot: {fileID: 0}
+  spawnMarkerPrefab: {fileID: 0}
+  spawnMarkerOffset: {x: 0, y: 0, z: 0}
+  useNetworkSeed: 1
 --- !u!156049354 &893256417
 Grid:
   m_ObjectHideFlags: 0

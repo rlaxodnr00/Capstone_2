@@ -8,7 +8,7 @@ using UnityEngine;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 /// <summary>
-/// Ä³¸¯ÅÍ ¼±ÅÃ Á¤º¸ ·Îµå, ÆÀ ¹èÁ¤, ½ºÆù±îÁö ´ã´çÇÏ´Â ¸Å´ÏÀúÀÔ´Ï´Ù.
+ /// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½, ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½Å´ï¿½ï¿½ï¿½ï¿½Ô´Ï´ï¿½.
 /// </summary>
 public class TeamManager : MonoBehaviourPunCallbacks
 {
@@ -18,14 +18,16 @@ public class TeamManager : MonoBehaviourPunCallbacks
     private const string TeamPropKey = "TeamSide";
     private const float MapSeedWaitDuration = 1.0f;
     private const string PropSpawnedCharacterViews = "SpawnedCharacterViews";
+	// AllTestScene ì „ìš©: í”Œë ˆì´ì–´ë³„ ì¤€ë¹„ ë°°ë¦¬ì–´
+	private const string PropAllTestReady = "RdyAllTest";
 
     [Serializable]
     public class CharacterPrefabEntry
     {
-        [Tooltip("Ä³¸¯ÅÍ ¼±ÅÃ ¾À¿¡¼­ Àü´ŞµÇ´Â ID °ª")]
+        [Tooltip("Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ŞµÇ´ï¿½ ID ï¿½ï¿½")]
         public int characterId;
 
-        [Tooltip("Resources ±âÁØ °æ·Î (¿¹: Characters/Warrior)")]
+        [Tooltip("Resources ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ (ï¿½ï¿½: Characters/Warrior)")]
         public string resourcePath;
     }
 
@@ -35,24 +37,24 @@ public class TeamManager : MonoBehaviourPunCallbacks
         Red = 1
     }
 
-    [Header("Ä³¸¯ÅÍ ÇÁ¸®ÆÕ ¼³Á¤")]
-    [Tooltip("Ä³¸¯ÅÍ ¼±ÅÃ ID¿Í Resources °æ·Î ¸ÅÇÎ")]
+    [Header("Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½")]
+    [Tooltip("Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ IDï¿½ï¿½ Resources ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½")]
     [SerializeField] private List<CharacterPrefabEntry> characterPrefabs = new();
 
-    [Header("½ºÆù ¸¶Ä¿ ¼³Á¤")]
-    [Tooltip("ºí·çÆÀ(¿ŞÂÊ) ½ºÆù ¸¶Ä¿ ºÎ¸ğ")]
+    [Header("ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½ï¿½ï¿½ï¿½")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½Î¸ï¿½")]
     public Transform leftSpawnMarkerRoot;
 
-    [Tooltip("·¹µåÆÀ(¿À¸¥ÂÊ) ½ºÆù ¸¶Ä¿ ºÎ¸ğ")]
+    [Tooltip("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½Î¸ï¿½")]
     public Transform rightSpawnMarkerRoot;
 
-    [Tooltip("ÀÚµ¿ Å½»ö ½Ã »ç¿ëÇÒ ¿ŞÂÊ ¸¶Ä¿ ÀÌ¸§")]
+    [Tooltip("ï¿½Úµï¿½ Å½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½Ì¸ï¿½")]
     public string leftSpawnMarkerName = "LeftSpawn";
 
-    [Tooltip("ÀÚµ¿ Å½»ö ½Ã »ç¿ëÇÒ ¿À¸¥ÂÊ ¸¶Ä¿ ÀÌ¸§")]
+    [Tooltip("ï¿½Úµï¿½ Å½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½Ì¸ï¿½")]
     public string rightSpawnMarkerName = "RightSpawn";
 
-    [Header("½ºÆù ´ë±â ¼³Á¤")]
+    [Header("ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½")]
     [SerializeField] private float teamAssignTimeout = 5f;
     [SerializeField] private float spawnTimeout = 10f;
 
@@ -73,6 +75,9 @@ public class TeamManager : MonoBehaviourPunCallbacks
     public IReadOnlyDictionary<int, int[]> PlayerSelections => playerSelections;
     public IReadOnlyDictionary<int, TeamSide> PlayerTeams => playerTeams;
 
+	// ìë™ ì˜¤ì¼€ìŠ¤íŠ¸ë ˆì´ì…˜ì€ BattleManagerê°€ ìˆ˜í–‰í•©ë‹ˆë‹¤.
+	// TeamManagerëŠ” ë”ë¸” ìŠ¤í°ì„ ë°©ì§€í•˜ê¸° ìœ„í•´ Startì—ì„œ ì•„ë¬´ ê²ƒë„ í•˜ì§€ ì•ŠìŠµë‹ˆë‹¤.
+	
     private void Awake()
     {
         BuildPrefabLookup();
@@ -90,13 +95,13 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
             if (characterPrefabLookup.ContainsKey(entry.characterId))
             {
-                Debug.LogWarning($"{LogPrefix} Áßº¹µÈ Ä³¸¯ÅÍ ID°¡ °¨ÁöµÇ¾ú½À´Ï´Ù: {entry.characterId}");
+                Debug.LogWarning($"{LogPrefix} ï¿½ßºï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ IDï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ç¾ï¿½ï¿½ï¿½ï¿½Ï´ï¿½: {entry.characterId}");
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(entry.resourcePath))
             {
-                Debug.LogWarning($"{LogPrefix} Ä³¸¯ÅÍ ID {entry.characterId}¿¡ ´ëÇÑ Resources °æ·Î°¡ ºñ¾î ÀÖ½À´Ï´Ù.");
+                Debug.LogWarning($"{LogPrefix} Ä³ï¿½ï¿½ï¿½ï¿½ ID {entry.characterId}ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Resources ï¿½ï¿½Î°ï¿½ ï¿½ï¿½ï¿½ ï¿½Ö½ï¿½ï¿½Ï´ï¿½.");
                 continue;
             }
 
@@ -104,7 +109,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
         }
     }
 
-    #region ¼±ÅÃ Á¤º¸ ·Îµå
+    #region ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½
 
     public void LoadAndDisplayPlayerSelections()
     {
@@ -113,13 +118,13 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (!PhotonNetwork.InRoom)
         {
-            Debug.LogWarning($"{LogPrefix} Photon ·ë¿¡ ÀÔÀåÇÏÁö ¾ÊÀº »óÅÂÀÔ´Ï´Ù.");
+            Debug.LogWarning($"{LogPrefix} Photon ï¿½ë¿¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ô´Ï´ï¿½.");
             return;
         }
 
-        Debug.Log("========== [AllTestScene] ¾À ÀüÈ¯ - Ä³¸¯ÅÍ ¼±ÅÃ Á¤º¸ È®ÀÎ ==========");
-        Debug.Log($"[AllTestScene] ÇöÀç ¾À: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
-        Debug.Log($"[AllTestScene] ÃÑ ÇÃ·¹ÀÌ¾î ¼ö: {PhotonNetwork.CurrentRoom.PlayerCount}");
+        Debug.Log("========== [AllTestScene] ï¿½ï¿½ ï¿½ï¿½È¯ - Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ È®ï¿½ï¿½ ==========");
+        Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+        Debug.Log($"[AllTestScene] ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½: {PhotonNetwork.CurrentRoom.PlayerCount}");
 
         foreach (var player in PhotonNetwork.CurrentRoom.Players.Values)
         {
@@ -132,28 +137,28 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
                 if (player.ActorNumber == PhotonNetwork.LocalPlayer.ActorNumber)
                 {
-                    Debug.Log($"[AllTestScene] ³» Ä³¸¯ÅÍ ¼±ÅÃ Á¤º¸ (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
+                    Debug.Log($"[AllTestScene] ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
                 }
                 else
                 {
-                    Debug.Log($"[AllTestScene] »ó´ë Ä³¸¯ÅÍ ¼±ÅÃ Á¤º¸ (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
+                    Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
                 }
             }
             else
             {
-                Debug.LogError($"[AllTestScene] Actor#{player.ActorNumber} ¼±ÅÃ Á¤º¸ ¾øÀ½!");
+                Debug.LogError($"[AllTestScene] Actor#{player.ActorNumber} ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!");
             }
         }
 
-        Debug.Log($"========== ÃÑ {playerSelections.Count}¸íÀÇ ÇÃ·¹ÀÌ¾î Á¤º¸ ·Îµå ¿Ï·á ==========");
+        Debug.Log($"========== ï¿½ï¿½ {playerSelections.Count}ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½ ï¿½Ï·ï¿½ ==========");
 
         if (playerSelections.TryGetValue(PhotonNetwork.LocalPlayer.ActorNumber, out var mySelection) && mySelection.Length > 0)
         {
-            Debug.Log($"[AllTestScene] ³ª´Â {mySelection.Length}°³ÀÇ Ä³¸¯ÅÍ¸¦ ¼±ÅÃÇß½À´Ï´Ù.");
+            Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ï¿½ {mySelection.Length}ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½.");
         }
         else
         {
-            Debug.LogWarning("[AllTestScene] ³» Ä³¸¯ÅÍ Á¤º¸°¡ ¾ø½À´Ï´Ù. Inspector¿¡¼­ ±âº» ÇÁ¸®ÆÕÀ» È®ÀÎÇÏ¼¼¿ä.");
+            Debug.LogWarning("[AllTestScene] ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½. Inspectorï¿½ï¿½ï¿½ï¿½ ï¿½âº» ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È®ï¿½ï¿½ï¿½Ï¼ï¿½ï¿½ï¿½.");
         }
     }
 
@@ -166,11 +171,11 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
     #endregion
 
-    #region ¸Ê/½ºÆù ÁØºñ
+    #region ï¿½ï¿½/ï¿½ï¿½ï¿½ï¿½ ï¿½Øºï¿½
 
     public IEnumerator WaitForMapReady()
     {
-        // ½Ãµå°¡ ·ë ÇÁ·ÎÆÛÆ¼¿¡ °øÀ¯µÉ ½Ã°£ ´ë±â
+        // ï¿½Ãµå°¡ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã°ï¿½ ï¿½ï¿½ï¿½
         float timer = 0f;
         while (timer < MapSeedWaitDuration && PhotonNetwork.InRoom && !PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(PropMapSeed))
         {
@@ -180,7 +185,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         ApplySeedToGenerator();
 
-        // Markers ¿ÀºêÁ§Æ®°¡ »ı¼ºµÉ ¶§±îÁö ´ë±â
+        // Markers ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
         float timeout = 8f;
         float elapsed = 0f;
         while (elapsed < timeout)
@@ -194,21 +199,61 @@ public class TeamManager : MonoBehaviourPunCallbacks
             yield return new WaitForSeconds(0.2f);
         }
     }
+	
+	// AllTestScene: ë¡œì»¬ ì¤€ë¹„ ìƒíƒœ ì„¤ì •
+	private void SetAllTestReady(bool ready)
+	{
+		if (!PhotonNetwork.InRoom) return;
+		Hashtable props = new Hashtable
+		{
+			{ PropAllTestReady, ready }
+		};
+		PhotonNetwork.LocalPlayer.SetCustomProperties(props);
+	}
+	
+	// AllTestScene: ëª¨ë“  í”Œë ˆì´ì–´ê°€ ì¤€ë¹„ë¥¼ ë§ˆì³¤ëŠ”ì§€ í™•ì¸
+	private bool AreAllPlayersAllTestReady()
+	{
+		if (!PhotonNetwork.InRoom) return false;
+		foreach (var p in PhotonNetwork.CurrentRoom.Players.Values)
+		{
+			if (!p.CustomProperties.ContainsKey(PropAllTestReady)) return false;
+			if (!(p.CustomProperties[PropAllTestReady] is bool b) || !b) return false;
+		}
+		return true;
+	}
+	
+	// AllTestScene: ìµœì†Œ ì—°ì¶œ ì‹œê°„(ì´ˆ) ë³´ì¥ + ì „ì› ì¤€ë¹„ ë°°ë¦¬ì–´
+	private IEnumerator WaitForMinPresentationAndAllReady(float minSeconds)
+	{
+		float start = Time.unscaledTime;
+		// ì¤€ë¹„ ë°°ë¦¬ì–´ëŠ” ë§ˆìŠ¤í„°/í´ë¼ì´ì–¸íŠ¸ ëª¨ë‘ ë™ì¼í•˜ê²Œ ê¸°ë‹¤ë¦°ë‹¤.
+		while (true)
+		{
+			bool minElapsed = (Time.unscaledTime - start) >= minSeconds;
+			bool everyoneReady = AreAllPlayersAllTestReady();
+			if (minElapsed && everyoneReady)
+			{
+				break;
+			}
+			yield return null;
+		}
+	}
 
     public void FindSpawnMarkers()
     {
-        Debug.Log("[AllTestScene] ========== ½ºÆù ¸¶Ä¿ Ã£±â ==========");
+        Debug.Log("[AllTestScene] ========== ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ Ã£ï¿½ï¿½ ==========");
 
         blueTeamSpawnMarkers.Clear();
         redTeamSpawnMarkers.Clear();
 
-        // ¹æ¹ı 1: Inspector¿¡¼­ ÁöÁ¤µÈ ·çÆ® »ç¿ë
+        // ï¿½ï¿½ï¿½ 1: Inspectorï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ® ï¿½ï¿½ï¿½
         if (leftSpawnMarkerRoot != null)
         {
             foreach (Transform child in leftSpawnMarkerRoot)
             {
                 blueTeamSpawnMarkers.Add(child);
-                Debug.Log($"[AllTestScene] ºí·çÆÀ(¿ŞÂÊ) ½ºÆù ¸¶Ä¿ ¹ß°ß: {child.name} À§Ä¡: {child.position}");
+                Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½ß°ï¿½: {child.name} ï¿½ï¿½Ä¡: {child.position}");
             }
         }
 
@@ -217,18 +262,18 @@ public class TeamManager : MonoBehaviourPunCallbacks
             foreach (Transform child in rightSpawnMarkerRoot)
             {
                 redTeamSpawnMarkers.Add(child);
-                Debug.Log($"[AllTestScene] ·¹µåÆÀ(¿À¸¥ÂÊ) ½ºÆù ¸¶Ä¿ ¹ß°ß: {child.name} À§Ä¡: {child.position}");
+                Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ ï¿½ß°ï¿½: {child.name} ï¿½ï¿½Ä¡: {child.position}");
             }
         }
 
-        // ¹æ¹ı 2: ÀÌ¸§ ±â¹İ ÀÚµ¿ °Ë»ö
+        // ï¿½ï¿½ï¿½ 2: ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ ï¿½Úµï¿½ ï¿½Ë»ï¿½
         if (blueTeamSpawnMarkers.Count == 0)
         {
             GameObject leftMarker = GameObject.Find(leftSpawnMarkerName);
             if (leftMarker != null)
             {
                 blueTeamSpawnMarkers.Add(leftMarker.transform);
-                Debug.Log($"[AllTestScene] ÀÚµ¿ ¹ß°ß: ºí·çÆÀ(¿ŞÂÊ) ½ºÆù ¸¶Ä¿ '{leftSpawnMarkerName}' À§Ä¡: {leftMarker.transform.position}");
+                Debug.Log($"[AllTestScene] ï¿½Úµï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{leftSpawnMarkerName}' ï¿½ï¿½Ä¡: {leftMarker.transform.position}");
             }
         }
 
@@ -238,53 +283,53 @@ public class TeamManager : MonoBehaviourPunCallbacks
             if (rightMarker != null)
             {
                 redTeamSpawnMarkers.Add(rightMarker.transform);
-                Debug.Log($"[AllTestScene] ÀÚµ¿ ¹ß°ß: ·¹µåÆÀ(¿À¸¥ÂÊ) ½ºÆù ¸¶Ä¿ '{rightSpawnMarkerName}' À§Ä¡: {rightMarker.transform.position}");
+                Debug.Log($"[AllTestScene] ï¿½Úµï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{rightSpawnMarkerName}' ï¿½ï¿½Ä¡: {rightMarker.transform.position}");
             }
         }
 
-        // ¹æ¹ı 3: Markers °´Ã¼ ÇÏÀ§ °Ë»ö
+        // ï¿½ï¿½ï¿½ 3: Markers ï¿½ï¿½Ã¼ ï¿½ï¿½ï¿½ï¿½ ï¿½Ë»ï¿½
         if (blueTeamSpawnMarkers.Count == 0 || redTeamSpawnMarkers.Count == 0)
         {
             GameObject markersRoot = GameObject.Find("Markers");
             if (markersRoot != null)
             {
-                Debug.Log("[AllTestScene] 'Markers' GameObject ¹ß°ß, ÀÚ½Ä °Ë»ö Áß...");
+                Debug.Log("[AllTestScene] 'Markers' GameObject ï¿½ß°ï¿½, ï¿½Ú½ï¿½ ï¿½Ë»ï¿½ ï¿½ï¿½...");
 
                 foreach (Transform child in markersRoot.transform)
                 {
                     if (child.name.Contains("Left") || child.name.Contains(leftSpawnMarkerName))
                     {
                         blueTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Markers¿¡¼­ ¹ß°ß: ºí·çÆÀ(¿ŞÂÊ) ½ºÆù ¸¶Ä¿ '{child.name}' À§Ä¡: {child.position}");
+                        Debug.Log($"[AllTestScene] Markersï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{child.name}' ï¿½ï¿½Ä¡: {child.position}");
                     }
                     else if (child.name.Contains("Right") || child.name.Contains(rightSpawnMarkerName))
                     {
                         redTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Markers¿¡¼­ ¹ß°ß: ·¹µåÆÀ(¿À¸¥ÂÊ) ½ºÆù ¸¶Ä¿ '{child.name}' À§Ä¡: {child.position}");
+                        Debug.Log($"[AllTestScene] Markersï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{child.name}' ï¿½ï¿½Ä¡: {child.position}");
                     }
                 }
             }
         }
 
-        // ¹æ¹ı 4: Tilemap »ı¼º±â¿¡¼­ °Ë»ö
+        // ï¿½ï¿½ï¿½ 4: Tilemap ï¿½ï¿½ï¿½ï¿½ï¿½â¿¡ï¿½ï¿½ ï¿½Ë»ï¿½
         if (blueTeamSpawnMarkers.Count == 0 || redTeamSpawnMarkers.Count == 0)
         {
             TilemapHillsGenerator generator = FindObjectOfType<TilemapHillsGenerator>();
             if (generator != null && generator.spawnMarkersRoot != null)
             {
-                Debug.Log("[AllTestScene] TilemapHillsGeneratorÀÇ spawnMarkersRoot¿¡¼­ °Ë»ö Áß...");
+                Debug.Log("[AllTestScene] TilemapHillsGeneratorï¿½ï¿½ spawnMarkersRootï¿½ï¿½ï¿½ï¿½ ï¿½Ë»ï¿½ ï¿½ï¿½...");
 
                 foreach (Transform child in generator.spawnMarkersRoot)
                 {
                     if (child.name.Contains("Left") || child.name.Contains(leftSpawnMarkerName))
                     {
                         blueTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Generator¿¡¼­ ¹ß°ß: ºí·çÆÀ(¿ŞÂÊ) ½ºÆù ¸¶Ä¿ '{child.name}' À§Ä¡: {child.position}");
+                        Debug.Log($"[AllTestScene] Generatorï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{child.name}' ï¿½ï¿½Ä¡: {child.position}");
                     }
                     else if (child.name.Contains("Right") || child.name.Contains(rightSpawnMarkerName))
                     {
                         redTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Generator¿¡¼­ ¹ß°ß: ·¹µåÆÀ(¿À¸¥ÂÊ) ½ºÆù ¸¶Ä¿ '{child.name}' À§Ä¡: {child.position}");
+                        Debug.Log($"[AllTestScene] Generatorï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½(ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ '{child.name}' ï¿½ï¿½Ä¡: {child.position}");
                     }
                 }
             }
@@ -292,11 +337,11 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (blueTeamSpawnMarkers.Count == 0 && redTeamSpawnMarkers.Count == 0)
         {
-            Debug.LogWarning("[AllTestScene] ½ºÆù ¸¶Ä¿¸¦ Ã£À» ¼ö ¾ø½À´Ï´Ù! ¸Ê »ı¼º ½Ã½ºÅÛÀ» È®ÀÎÇÏ¼¼¿ä.");
+            Debug.LogWarning("[AllTestScene] ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ï¿½ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½! ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ã½ï¿½ï¿½ï¿½ï¿½ï¿½ È®ï¿½ï¿½ï¿½Ï¼ï¿½ï¿½ï¿½.");
         }
         else
         {
-            Debug.Log($"[AllTestScene] ½ºÆù ¸¶Ä¿ Ã£±â ¿Ï·á - ºí·çÆÀ: {blueTeamSpawnMarkers.Count}°³, ·¹µåÆÀ: {redTeamSpawnMarkers.Count}°³");
+            Debug.Log($"[AllTestScene] ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¿ Ã£ï¿½ï¿½ ï¿½Ï·ï¿½ - ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½: {blueTeamSpawnMarkers.Count}ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½: {redTeamSpawnMarkers.Count}ï¿½ï¿½");
         }
 
         spawnIndices[TeamSide.Blue] = 0;
@@ -327,7 +372,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (!teamsInitialized)
         {
-            Debug.LogWarning($"{LogPrefix} ÆÀ ¹èÁ¤ÀÌ ½Ã°£ ³»¿¡ ¿Ï·áµÇÁö ¾Ê¾Æ ±âº» ·ÎÁ÷À¸·Î ÁøÇàÇÕ´Ï´Ù.");
+            Debug.LogWarning($"{LogPrefix} ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ï·ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¾ï¿½ ï¿½âº» ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Õ´Ï´ï¿½.");
             ForceAssignTeamsFallback();
         }
 
@@ -351,7 +396,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
         if (playerTeams.TryGetValue(PhotonNetwork.LocalPlayer.ActorNumber, out var team))
         {
             myTeamSide = team;
-            Debug.Log($"[AllTestScene] ³» ÆÀ È®Á¤: {myTeamSide}");
+            Debug.Log($"[AllTestScene] ï¿½ï¿½ ï¿½ï¿½ È®ï¿½ï¿½: {myTeamSide}");
         }
     }
 
@@ -380,7 +425,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
     {
         if (!PhotonNetwork.IsMasterClient)
         {
-            Debug.Log("[AllTestScene] Å¬¶óÀÌ¾ğÆ®: ¸¶½ºÅÍÀÇ ÆÀ ¹èÁ¤À» ´ë±â Áß...");
+            Debug.Log("[AllTestScene] Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½...");
             return;
         }
 
@@ -388,7 +433,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (players.Count < 2)
         {
-            Debug.LogWarning("[AllTestScene] ÇÃ·¹ÀÌ¾î°¡ 2¸í ¹Ì¸¸ÀÔ´Ï´Ù. ÆÀ ¹èÁ¤À» °Ç³Ê¶İ´Ï´Ù.");
+            Debug.LogWarning("[AllTestScene] ï¿½Ã·ï¿½ï¿½Ì¾î°¡ 2ï¿½ï¿½ ï¿½Ì¸ï¿½ï¿½Ô´Ï´ï¿½. ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ç³Ê¶İ´Ï´ï¿½.");
             return;
         }
 
@@ -407,16 +452,30 @@ public class TeamManager : MonoBehaviourPunCallbacks
             players[playerIndex].SetCustomProperties(props);
             playerTeams[players[playerIndex].ActorNumber] = team;
 
-            Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} ¡æ {team} ÆÀ ¹èÁ¤");
+            Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} ï¿½ï¿½ {team} ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
         }
     }
 
     #endregion
 
-    #region Ä³¸¯ÅÍ ½ºÆù
+    #region Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 
     public IEnumerator SpawnAllCharacters()
     {
+		// ë§ˆìŠ¤í„°ê°€ ì´ë¯¸ ìŠ¤í°ì„ ìˆ˜í–‰í–ˆëŠ”ì§€(ë£¸ í”„ë¡œí¼í‹°ë¡œ) í™•ì¸í•˜ì—¬ ì¤‘ë³µ ìŠ¤í°ì„ ë°©ì§€
+		if (PhotonNetwork.IsMasterClient)
+		{
+			if (PhotonNetwork.InRoom &&
+				PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropSpawnedCharacterViews, out var rawExisting) &&
+				rawExisting is int[] existing && existing.Length > 0)
+			{
+				Debug.Log($"{LogPrefix} ìŠ¤í°ì´ ì´ë¯¸ ì™„ë£Œëœ ê²ƒìœ¼ë¡œ ê°ì§€ë˜ì–´ ì¤‘ë³µ ìŠ¤í°ì„ ê±´ë„ˆëœë‹ˆë‹¤. ê¸°ì¡´ ë·° ìˆ˜: {existing.Length}");
+				// ë¡œì»¬ ëª©ë¡ ë™ê¸°í™”ë¥¼ ìœ„í•´ í•œ ë²ˆ ì±„ì›Œì¤Œ
+				TryPopulateFromRoomProperties();
+				yield break;
+			}
+		}
+		
         spawnedCharacters.Clear();
         spawnedCharacterViewIds.Clear();
 
@@ -432,14 +491,29 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         yield return WaitForSpawnCompletion();
 
-        Debug.Log($"{LogPrefix} ÃÑ {spawnedCharacters.Count}°³ÀÇ Ä³¸¯ÅÍ ½ºÆù È®ÀÎ ¿Ï·á");
+        Debug.Log($"{LogPrefix} ï¿½ï¿½ {spawnedCharacters.Count}ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ È®ï¿½ï¿½ ï¿½Ï·ï¿½");
+    }
+
+    private void ShuffleList<T>(List<T> list)
+    {
+        int n = list.Count;
+        while (n > 1)
+        {
+            n--;
+            int k = UnityEngine.Random.Range(0, n + 1); // 0ï¿½ï¿½ï¿½ï¿½ nï¿½ï¿½ï¿½ï¿½
+            // list[k]ï¿½ï¿½ list[n]ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½Ù²ï¿½
+            (list[k], list[n]) = (list[n], list[k]);
+        }
     }
 
     private void SpawnCharactersAsMaster()
     {
+        ShuffleList(blueTeamSpawnMarkers);
+        ShuffleList(redTeamSpawnMarkers);
+
         foreach (var pair in playerSelections)
         {
-            int actorNumber = pair.Key; // BlueÆÀ = 1, RedÆÀ = 2
+            int actorNumber = pair.Key; // Blueï¿½ï¿½ = 1, Redï¿½ï¿½ = 2
             int[] selections = pair.Value;
 
             TeamSide team = playerTeams.ContainsKey(actorNumber)
@@ -451,7 +525,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
                 string resourcePath = ResolveResourcePath(selections[i]);
                 if (string.IsNullOrWhiteSpace(resourcePath))
                 {
-                    Debug.LogWarning($"{LogPrefix} Actor#{actorNumber} Ä³¸¯ÅÍ {selections[i]}¿¡ ´ëÇÑ ÇÁ¸®ÆÕ °æ·Î¸¦ Ã£À» ¼ö ¾ø½À´Ï´Ù.");
+                    Debug.LogWarning($"{LogPrefix} Actor#{actorNumber} Ä³ï¿½ï¿½ï¿½ï¿½ {selections[i]}ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Î¸ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.");
                     continue;
                 }
 
@@ -460,7 +534,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
                 try
                 {
-                    // 1. ¸¶½ºÅÍ Å¬¶óÀÌ¾ğÆ®(Actor 1)ÀÇ ±ÇÇÑÀ¸·Î ¿ì¼± »ı¼º
+                    // 1. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®(Actor 1)ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ì¼± ï¿½ï¿½ï¿½ï¿½
                     GameObject obj = PhotonNetwork.Instantiate(resourcePath, spawnPosition, Quaternion.identity);
                     RegisterSpawnedCharacter(obj);
 
@@ -470,24 +544,24 @@ public class TeamManager : MonoBehaviourPunCallbacks
                         spawnedCharacterViewIds.Add(view.ViewID);
 
                         // 2. 
-                        // ¸¸¾à ÀÌ Ä³¸¯ÅÍÀÇ ¿ø·¡ ÁÖÀÎÀÌ ¸¶½ºÅÍ Å¬¶óÀÌ¾ğÆ®(ÀÚ½Å)°¡ ¾Æ´Ï¶ó¸é,
-                        // ÇØ´ç ÇÃ·¹ÀÌ¾î(actorNumber)¿¡°Ô ¼ÒÀ¯±ÇÀ» ÀÌÀü
+                        // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½Ì¾ï¿½Æ®(ï¿½Ú½ï¿½)ï¿½ï¿½ ï¿½Æ´Ï¶ï¿½ï¿½,
+                        // ï¿½Ø´ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½(actorNumber)ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
                         if (actorNumber != PhotonNetwork.LocalPlayer.ActorNumber)
                         {
-                            Debug.Log($"{LogPrefix} Actor#{PhotonNetwork.LocalPlayer.ActorNumber}°¡ Actor#{actorNumber}¿¡°Ô ¼ÒÀ¯±Ç ÀÌÀü ½Ãµµ...");
+                            Debug.Log($"{LogPrefix} Actor#{PhotonNetwork.LocalPlayer.ActorNumber}ï¿½ï¿½ Actor#{actorNumber}ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ãµï¿½...");
                             view.TransferOwnership(actorNumber);
                         }
                     }
                     else
                     {
-                        Debug.LogWarning($"{LogPrefix} ½ºÆùµÈ °´Ã¼¿¡ PhotonView°¡ ¾ø½À´Ï´Ù: {resourcePath}");
+                        Debug.LogWarning($"{LogPrefix} ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ PhotonViewï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½: {resourcePath}");
                     }
 
-                    Debug.Log($"{LogPrefix} Actor#{actorNumber} Ä³¸¯ÅÍ ID {selections[i]} ½ºÆù ¿Ï·á (À§Ä¡: {spawnPosition})");
+                    Debug.Log($"{LogPrefix} Actor#{actorNumber} Ä³ï¿½ï¿½ï¿½ï¿½ ID {selections[i]} ï¿½ï¿½ï¿½ï¿½ ï¿½Ï·ï¿½ (ï¿½ï¿½Ä¡: {spawnPosition})");
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"{LogPrefix} Ä³¸¯ÅÍ ½ºÆù Áß ¿¹¿Ü ¹ß»ı: {e.Message}");
+                    Debug.LogError($"{LogPrefix} Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ß»ï¿½: {e.Message}");
                 }
             }
         }
@@ -522,7 +596,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (spawnedCharacters.Count < expectedCharacterCount)
         {
-            Debug.LogWarning($"{LogPrefix} ¿¹»ó ½ºÆù ¼ö({expectedCharacterCount})¿Í ½ÇÁ¦ ½ºÆù ¼ö({spawnedCharacters.Count})°¡ ´Ù¸¨´Ï´Ù.");
+            Debug.LogWarning($"{LogPrefix} ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½({expectedCharacterCount})ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½({spawnedCharacters.Count})ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½Ï´ï¿½.");
         }
     }
 
@@ -605,6 +679,12 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
     public override void OnPlayerPropertiesUpdate(Player targetPlayer, Hashtable changedProps)
     {
+		// AllTestScene ì¤€ë¹„ ìƒíƒœ ê°±ì‹  ì¶”ì  (ë””ë²„ê·¸)
+		if (changedProps.ContainsKey(PropAllTestReady))
+		{
+			Debug.Log($"[AllTestScene] Actor#{targetPlayer.ActorNumber} ì¤€ë¹„ ìƒíƒœ ë³€ê²½: {changedProps[PropAllTestReady]}");
+		}
+		
         if (changedProps.ContainsKey(TeamPropKey))
         {
             TeamSide team = (TeamSide)(int)changedProps[TeamPropKey];
@@ -613,14 +693,14 @@ public class TeamManager : MonoBehaviourPunCallbacks
             if (targetPlayer.IsLocal)
             {
                 myTeamSide = team;
-                Debug.Log($"[AllTestScene] ³» ÆÀ È®Á¤: {myTeamSide}");
+                Debug.Log($"[AllTestScene] ï¿½ï¿½ ï¿½ï¿½ È®ï¿½ï¿½: {myTeamSide}");
             }
         }
     }
 
     #endregion
 
-    #region ¸Ê ½Ãµå Àû¿ë
+    #region ï¿½ï¿½ ï¿½Ãµï¿½ ï¿½ï¿½ï¿½ï¿½
 
     private void ApplySeedToGenerator()
     {
@@ -641,10 +721,57 @@ public class TeamManager : MonoBehaviourPunCallbacks
         {
             generator.randomizeSeed = false;
             generator.seed = seed;
-            Debug.Log($"{LogPrefix} TilemapHillsGenerator¿¡ ½Ãµå Àû¿ë: {seed}");
+            Debug.Log($"{LogPrefix} TilemapHillsGeneratorï¿½ï¿½ ï¿½Ãµï¿½ ï¿½ï¿½ï¿½ï¿½: {seed}");
         }
     }
 
     #endregion
+	
+	#region AllTestScene Orchestration
+	
+	// AllTestScene ì „ì²´ í”Œë¡œìš°:
+	// 1) ë§µ ì¤€ë¹„ ëŒ€ê¸° -> ë¡œì»¬ ì¤€ë¹„ í”Œë˜ê·¸ on
+	// 2) ìµœì†Œ 10ì´ˆ ì—°ì¶œ + ì „ì› ì¤€ë¹„ ë°°ë¦¬ì–´
+	// 3) íŒ€/ìŠ¤í°(ë§ˆìŠ¤í„°) -> ìŠ¤í° ì™„ë£Œ ëŒ€ê¸°
+	// 4) ì „íˆ¬ ì‹œì‘(ë§ˆìŠ¤í„°)
+	private IEnumerator RunAllTestSceneFlow()
+	{
+		// 1) ë§µ ì¤€ë¹„(ì‹œë“œ/ë§ˆì»¤) ëŒ€ê¸°
+		yield return WaitForMapReady();
+		
+		// ë¡œì»¬ ì¤€ë¹„ ì‹ í˜¸ (ë¡œë”© UI/ì—°ì¶œì€ ì™¸ë¶€ì—ì„œ ìˆ˜í–‰í•  ìˆ˜ ìˆìŒ)
+		SetAllTestReady(true);
+		
+		// 2) ìµœì†Œ ì—°ì¶œ 10ì´ˆ ë³´ì¥ + ì „ì› ì¤€ë¹„ ë°°ë¦¬ì–´
+		yield return WaitForMinPresentationAndAllReady(10f);
+		
+		// 3) íŒ€/ìŠ¤í°(ë§ˆìŠ¤í„°), ìŠ¤í° ê²°ê³¼ ë™ê¸°í™” ëŒ€ê¸°
+		yield return EnsureTeamsAssigned();
+		FindSpawnMarkers();
+		yield return SpawnAllCharacters();
+		
+		// 4) ì „íˆ¬ ì‹œì‘(ë§ˆìŠ¤í„°ë§Œ)
+		if (PhotonNetwork.IsMasterClient)
+		{
+			try
+			{
+				var tm = FindObjectOfType<TurnManager>();
+				if (tm != null)
+				{
+					tm.StartBattle(GetAllSpawnedCharacters());
+				}
+				else
+				{
+					Debug.LogWarning($"{LogPrefix} TurnManagerï¿½ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½. ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ä½ºï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.");
+				}
+			}
+			catch (Exception e)
+			{
+				Debug.LogError($"{LogPrefix} StartBattle ï¿½ß¿ï¿½ ï¿½ï¿½ï¿½ï¿½: {e.Message}");
+			}
+		}
+	}
+	
+	#endregion
 }
 

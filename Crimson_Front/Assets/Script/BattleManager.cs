@@ -41,6 +41,10 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
     public event Action<BattleState> OnBattleStateChanged;
 
+    [Header("Debug")]
+    [SerializeField] private bool enableVerboseLogging = true;
+
+
     protected virtual void Awake()
     {
         if (Instance != null && Instance != this)
@@ -80,6 +84,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         {
             turnManager.OnTurnStarted -= HandleTurnStarted;
             turnManager.OnTurnTimerChanged -= HandleTurnTimerChanged;
+            turnManager.OnTurnPreviewUpdated -= HandleTurnPreviewUpdated;
         }
     }
 
@@ -97,6 +102,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         {
             turnManager.OnTurnStarted += HandleTurnStarted;
             turnManager.OnTurnTimerChanged += HandleTurnTimerChanged;
+            turnManager.OnTurnPreviewUpdated += HandleTurnPreviewUpdated;
         }
 
         if (battleUIController == null)
@@ -207,6 +213,23 @@ public class BattleManager : MonoBehaviourPunCallbacks
         }
     }
 
+    /// <summary>
+    /// TurnManager로부터 턴 미리보기 순서(ViewID 리스트)를 받아 UI에 갱신을 요청합니다.
+    /// </summary>
+    private void HandleTurnPreviewUpdated(List<int> turnPreviewViewIDs)
+    {
+        if (battleUIController != null)
+        {
+            // TODO: CF_BattleUIController에 UpdateTurnPreview(List<int> viewIDs) 메서드를 구현해야 합니다.
+            // 이 메서드는 전달받은 ViewID 리스트를 기반으로 턴 순서 아이콘 등을 갱신합니다.
+
+            // battleUIController.UpdateTurnPreview(turnPreviewViewIDs);
+
+            LogVerbose($"턴 미리보기 UI 갱신 요청: {string.Join(", ", turnPreviewViewIDs)}");
+        }
+    }
+
+
     private void ResolveTeamInfo(int actorNumber, out string display, out Color color)
     {
         display = actorNumber > 0 ? $"actor #{actorNumber}" : "unknown team";
@@ -312,20 +335,36 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
     #region Photon Callbacks
 
-    public override void OnPlayerLeftRoom(Player otherPlayer)
-    {
-        Debug.Log($"{LogPrefix} 플레이어 퇴장: Actor#{otherPlayer.ActorNumber}");
-    }
-
     public override void OnMasterClientSwitched(Player newMasterClient)
     {
         Debug.Log($"{LogPrefix} 마스터 클라이언트 변경: Actor#{newMasterClient.ActorNumber}");
 
         if (PhotonNetwork.IsMasterClient && CurrentState == BattleState.BattleInProgress)
         {
-            Debug.Log($"{LogPrefix} 새로운 마스터 클라이언트가 턴 재계산을 시도합니다.");
-            turnManager.RecalculateTurnOrder();
+            Debug.Log($"{LogPrefix} 새로운 마스터 클라이언트가 턴 시스템을 재초기화합니다.");
+
+            // [수정] RecalculateTurnOrder()는 더 이상 존재하지 않습니다.
+            // StartBattle()을 다시 호출하면 새 마스터 클라이언트가 
+            // 자신의 TimelineCalculator를 생성하고 현재 캐릭터 목록으로 타임라인을 빌드한 뒤 턴을 시작합니다.
+            if (TeamManager != null && turnManager != null)
+            {
+                turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
+            }
         }
+    }
+
+    private void Log(string message)
+    {
+        Debug.Log($"{LogPrefix} {message}");
+    }
+
+    private void LogVerbose(string message)
+    {
+        if (!enableVerboseLogging)
+        {
+            return;
+        }
+        Log(message);
     }
 
     #endregion

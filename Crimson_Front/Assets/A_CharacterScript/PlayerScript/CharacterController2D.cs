@@ -49,7 +49,6 @@ public class CharacterController2D : MonoBehaviour
         combat = GetComponent<CharacterCombat>();
         characterAP = GetComponent<CharacterAP>();
         pv = GetComponent<PhotonView>();
-        characterAP = GetComponent<CharacterAP>();
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
 

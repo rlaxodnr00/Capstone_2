@@ -207,7 +207,8 @@ MonoBehaviour:
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_fontSharedMaterials: []
+  m_fontSharedMaterials:
+  - {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
@@ -732,7 +733,8 @@ MonoBehaviour:
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_fontSharedMaterials: []
+  m_fontSharedMaterials:
+  - {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
@@ -1050,15 +1052,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a8b9c10d11e22f45a1234567890abcd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  temporaryCharacterPrefab: {fileID: 8081752229367533596, guid: e8b0c7e72a80281479c9d7bd632de3f8, type: 3}
-  characterPrefabs: []
-  useTemporaryCharacter: 1
-  spawnPoints:
-  - {fileID: 250865598}
-  - {fileID: 1965821952}
-  playerCamera: {fileID: 0}
-  cameraOffset: {x: 0, y: 10, z: -10}
-  useTurnBasedCamera: 1
+  TeamManager: {fileID: 0}
+  turnManager: {fileID: 0}
+  battleCamera: {fileID: 0}
+  battleUIController: {fileID: 0}
+  initialState: 1
 --- !u!114 &1771159071
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1313,7 +1311,8 @@ MonoBehaviour:
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_fontSharedMaterials: []
+  m_fontSharedMaterials:
+  - {fileID: 2100000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
