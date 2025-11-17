@@ -71,6 +71,36 @@ public class CF_EventManager : MonoBehaviour {
         return false;
     }
 
+    public bool HasActiveEvents => _active.Count > 0;
+
+    public bool HasActiveOrPendingEventForTurn(int turnIndex) {
+        if (turnIndex <= 0) {
+            return HasActiveEvents || _scheduled.Count > 0;
+        }
+
+        foreach (var active in _active) {
+            var def = active.def;
+            if (def == null) continue;
+
+            int startTurn = def.startTurn;
+            int duration = Mathf.Max(1, def.durationTurns);
+            int endTurn = startTurn + duration;
+
+            if (turnIndex >= startTurn && turnIndex < endTurn) {
+                return true;
+            }
+        }
+
+        foreach (var def in _scheduled) {
+            if (def == null) continue;
+            if (def.startTurn <= turnIndex) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void OnTurnStart(int turnIndex) {
         if (_ctx == null) return;
         _ctx.CurrentTurn = turnIndex;

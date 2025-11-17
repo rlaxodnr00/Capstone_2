@@ -22,6 +22,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
     [SerializeField] private bool enableRandomTurnEvents = false;
     [SerializeField, Range(0f, 100f)] private float randomEventChancePercent = 20f;
     [SerializeField] private List<BattleEventDefinition> randomEventPool = new();
+    [SerializeField] private CF_EventManager hazardEventManager;
+    private bool hazardEventManagerMissingLogged;
 
     [Header("Debug")]
     [SerializeField] private bool enableVerboseLogging = true;
@@ -266,6 +268,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
+        if (!TryResolveHazardEventManager())
+        {
+            return;
+        }
+
+        if (hazardEventManager != null && hazardEventManager.HasActiveOrPendingEventForTurn(currentTurnNumber))
+        {
+            LogVerbose("CF_EventManager�?서 이미 활성화되거나 ?�행 ?�정인 ?�벤???�어 랜덤 스폰??건너?�??");
+            return;
+        }
+
         if (UnityEngine.Random.value * 100f > randomEventChancePercent)
         {
             return;
@@ -277,8 +290,85 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
+        if (!TryScheduleHazardEvent(pickedDefinition, out int scheduledDuration))
+        {
+            return;
+        }
+
         BattleEventState newState = BattleEventState.FromDefinition(pickedDefinition);
+        newState.RemainingTurns = scheduledDuration;
         BroadcastActiveBattleEvent(newState);
+    }
+
+    private bool TryResolveHazardEventManager()
+    {
+        if (hazardEventManager != null)
+        {
+            return true;
+        }
+
+        hazardEventManager = CF_EventManager.Instance;
+        if (hazardEventManager == null)
+        {
+            hazardEventManager = FindFirstObjectByType<CF_EventManager>(FindObjectsInactive.Include);
+        }
+
+        if (hazardEventManager == null)
+        {
+            if (!hazardEventManagerMissingLogged)
+            {
+                LogVerbose("CF_EventManager 참조�?찾을 ???�어 랜덤 ?�벤?��? 비활?�화?�니??");
+                hazardEventManagerMissingLogged = true;
+            }
+            return false;
+        }
+
+        hazardEventManagerMissingLogged = false;
+        return true;
+    }
+
+    private bool TryScheduleHazardEvent(BattleEventDefinition definition, out int scheduledDuration)
+    {
+        scheduledDuration = 0;
+
+        if (definition == null)
+        {
+            return false;
+        }
+
+        if (!TryResolveHazardEventManager())
+        {
+            return false;
+        }
+
+        if (hazardEventManager == null)
+        {
+            return false;
+        }
+
+        if (definition.HazardDefinition == null)
+        {
+            Log($"RandomEventPool??'{definition.DisplayName}'에 매핑된 HazardEventDef�?없어 스케??��하지 ???�습?�다.");
+            return false;
+        }
+
+        HazardEventDef runtimeDef = ScriptableObject.Instantiate(definition.HazardDefinition);
+        runtimeDef.startTurn = Mathf.Max(1, currentTurnNumber);
+
+        int configuredDuration = definition.DurationTurns > 0
+            ? definition.DurationTurns
+            : runtimeDef.durationTurns;
+        runtimeDef.durationTurns = Mathf.Max(1, configuredDuration);
+        scheduledDuration = runtimeDef.durationTurns;
+
+        if (!string.IsNullOrWhiteSpace(definition.EventId))
+        {
+            runtimeDef.eventId = definition.EventId;
+        }
+
+        hazardEventManager.Schedule(runtimeDef);
+        LogVerbose($"랜덤 Hazard ?�벤???�정: {runtimeDef.eventId} (StartTurn {runtimeDef.startTurn}, Duration {runtimeDef.durationTurns})");
+        return true;
     }
 
     private void BroadcastActiveBattleEvent(BattleEventState state)
@@ -328,7 +418,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         float totalWeight = 0f;
         foreach (BattleEventDefinition definition in randomEventPool)
         {
-            if (definition == null || definition.Weight <= 0f)
+            if (definition == null || definition.Weight <= 0f || definition.HazardDefinition == null)
             {
                 continue;
             }
@@ -346,7 +436,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         foreach (BattleEventDefinition definition in randomEventPool)
         {
-            if (definition == null || definition.Weight <= 0f)
+            if (definition == null || definition.Weight <= 0f || definition.HazardDefinition == null)
             {
                 continue;
             }
@@ -636,6 +726,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
         public string DisplayName = "Lightning";
         public int DurationTurns = 1;
         public float Weight = 1f;
+        [Tooltip("무작위 �?택 ???�벤?��?CF_EventManager�?등록?�기 ?�해 사�?HazardEventDef 템플릿을 지?�하?�세??")]
+        public HazardEventDef HazardDefinition;
     }
 
     [Serializable]
