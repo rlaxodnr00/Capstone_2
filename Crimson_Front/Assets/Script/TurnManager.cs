@@ -24,6 +24,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     [SerializeField] private List<BattleEventDefinition> randomEventPool = new();
     [SerializeField] private CF_EventManager hazardEventManager;
     private bool hazardEventManagerMissingLogged;
+    private string lastSyncedHazardEventId;
 
     [Header("Debug")]
     [SerializeField] private bool enableVerboseLogging = true;
@@ -112,6 +113,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
         {
             CalculateTurnOrder();
             StartNextTurn();
+
+            if (enableRandomTurnEvents)
+            {
+                ValidateRandomEventPool();
+            }
         }
     }
 
@@ -227,6 +233,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         currentTurnEndTime = endTime;
         nextTimerBroadcastTime = 0f;
         currentTurnNumber = Mathf.Max(0, currentTurnNumber) + 1;
+        OnTurnNumberChanged?.Invoke(currentTurnNumber);
 
         Hashtable props = new Hashtable
         {
@@ -260,43 +267,50 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 BroadcastActiveBattleEvent(activeBattleEvent);
             }
 
+            LogVerbose("기존 랜덤 이벤트가 아직 종료되지 않아 턴 카운트를 감소했습니다.");
             return;
         }
 
         if (randomEventPool == null || randomEventPool.Count == 0)
         {
+            LogVerbose("RandomEventPool이 비어 있거나 설정되지 않아 이벤트를 만들 수 없습니다.");
             return;
         }
 
         if (!TryResolveHazardEventManager())
         {
+            LogVerbose("CF_EventManager를 찾지 못해 Hazard 이벤트를 스케줄하지 못했습니다.");
             return;
         }
 
         if (hazardEventManager != null && hazardEventManager.HasActiveOrPendingEventForTurn(currentTurnNumber))
         {
-            LogVerbose("CF_EventManager�?서 이미 활성화되거나 ?�행 ?�정인 ?�벤???�어 랜덤 스폰??건너?�??");
+            LogVerbose("CF_EventManager에 이미 활성 또는 대기 중인 이벤트가 있어 랜덤 스폰을 건너뜁니다.");
             return;
         }
 
         if (UnityEngine.Random.value * 100f > randomEventChancePercent)
         {
+            LogVerbose($"무작위 굴림이 실패했습니다. (확률 {randomEventChancePercent}%, 현재 턴 {currentTurnNumber})");
             return;
         }
 
         BattleEventDefinition pickedDefinition = PickRandomEventDefinition();
         if (pickedDefinition == null)
         {
+            LogVerbose("가중치 추첨 결과 유효한 이벤트를 찾지 못했습니다. HazardDefinition 설정을 확인해주세요.");
             return;
         }
 
-        if (!TryScheduleHazardEvent(pickedDefinition, out int scheduledDuration))
+        if (!TryScheduleHazardEvent(pickedDefinition, out int scheduledDuration, out int scheduledStartTurn))
         {
+            LogVerbose("Hazard 이벤트 스케줄에 실패했습니다. 상세 로그를 참조하세요.");
             return;
         }
 
         BattleEventState newState = BattleEventState.FromDefinition(pickedDefinition);
         newState.RemainingTurns = scheduledDuration;
+        newState.StartTurn = scheduledStartTurn;
         BroadcastActiveBattleEvent(newState);
     }
 
@@ -317,9 +331,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
         {
             if (!hazardEventManagerMissingLogged)
             {
-                LogVerbose("CF_EventManager 참조�?찾을 ???�어 랜덤 ?�벤?��? 비활?�화?�니??");
+                LogVerbose("CF_EventManager 참조를 찾을 수 없어 랜덤 이벤트가 비활성화됩니다.");
                 hazardEventManagerMissingLogged = true;
             }
+
             return false;
         }
 
@@ -327,9 +342,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
         return true;
     }
 
-    private bool TryScheduleHazardEvent(BattleEventDefinition definition, out int scheduledDuration)
+    private bool TryScheduleHazardEvent(BattleEventDefinition definition, out int scheduledDuration, out int scheduledStartTurn)
     {
         scheduledDuration = 0;
+        scheduledStartTurn = 0;
 
         if (definition == null)
         {
@@ -348,16 +364,15 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (definition.HazardDefinition == null)
         {
-            Log($"RandomEventPool??'{definition.DisplayName}'에 매핑된 HazardEventDef�?없어 스케??��하지 ???�습?�다.");
+            Log($"RandomEventPool에서 '{definition.DisplayName}'에 매핑된 HazardEventDef를 찾지 못해 스케줄하지 못했습니다.");
             return false;
         }
 
         HazardEventDef runtimeDef = ScriptableObject.Instantiate(definition.HazardDefinition);
-        runtimeDef.startTurn = Mathf.Max(1, currentTurnNumber);
+        scheduledStartTurn = Mathf.Max(1, currentTurnNumber + 1);
+        runtimeDef.startTurn = scheduledStartTurn;
 
-        int configuredDuration = definition.DurationTurns > 0
-            ? definition.DurationTurns
-            : runtimeDef.durationTurns;
+        int configuredDuration = definition.DurationTurns > 0 ? definition.DurationTurns : runtimeDef.durationTurns;
         runtimeDef.durationTurns = Mathf.Max(1, configuredDuration);
         scheduledDuration = runtimeDef.durationTurns;
 
@@ -366,11 +381,116 @@ public class TurnManager : MonoBehaviourPunCallbacks
             runtimeDef.eventId = definition.EventId;
         }
 
+        LogVerbose($"Hazard 이벤트 스케줄 시도 - EventId:{runtimeDef.eventId}, 시작 턴:{runtimeDef.startTurn}, 지속:{runtimeDef.durationTurns}, SO:{definition.HazardDefinition.name}, 핸들러:{definition.HazardDefinition.eventHandlerPrefab?.name ?? "(없음)"}");
         hazardEventManager.Schedule(runtimeDef);
-        LogVerbose($"랜덤 Hazard ?�벤???�정: {runtimeDef.eventId} (StartTurn {runtimeDef.startTurn}, Duration {runtimeDef.durationTurns})");
+        LogVerbose($"랜덤 Hazard 이벤트 설정: {runtimeDef.eventId} (StartTurn {runtimeDef.startTurn}, Duration {runtimeDef.durationTurns})");
         return true;
     }
 
+
+    private void ValidateRandomEventPool()
+    {
+        if (randomEventPool == null || randomEventPool.Count == 0)
+        {
+            LogVerbose("RandomEventPool이 비어 있어 Hazard 이벤트를 만들 수 없습니다.");
+            return;
+        }
+
+        for (int i = 0; i < randomEventPool.Count; i++)
+        {
+            BattleEventDefinition definition = randomEventPool[i];
+            if (definition == null)
+            {
+                Log($"RandomEventPool[{i}] 항목이 비어 있습니다. Inspector 설정을 확인하세요.");
+                continue;
+            }
+
+            if (definition.HazardDefinition == null)
+            {
+                Log($"RandomEventPool[{i}] '{definition.DisplayName}'에 연결된 HazardEventDef가 없습니다. SO 참조를 지정하지 않으면 이벤트가 생성되지 않습니다.");
+                continue;
+            }
+
+            string handlerName = definition.HazardDefinition.eventHandlerPrefab != null
+                ? definition.HazardDefinition.eventHandlerPrefab.name
+                : "(eventHandlerPrefab 미지정)";
+            LogVerbose($"RandomEventPool[{i}] '{definition.DisplayName}' -> SO:{definition.HazardDefinition.name}, 핸들러:{handlerName}, 기본 지속:{definition.HazardDefinition.durationTurns}");
+        }
+    }
+
+    private void SyncHazardEventForState(BattleEventState state)
+    {
+        if (state == null || string.IsNullOrWhiteSpace(state.EventId))
+        {
+            CancelSyncedHazardEvent();
+            return;
+        }
+
+        if (!TryResolveHazardEventManager())
+        {
+            return;
+        }
+
+        if (hazardEventManager.IsActive(state.EventId) || hazardEventManager.IsScheduled(state.EventId))
+        {
+            lastSyncedHazardEventId = state.EventId;
+            return;
+        }
+
+        BattleEventDefinition definition = FindRandomEventDefinition(state.EventId);
+        if (definition == null || definition.HazardDefinition == null)
+        {
+            Log($"랜덤 이벤트 '{state.EventId}'와 매칭되는 HazardEventDef를 찾지 못했습니다.");
+            return;
+        }
+
+        HazardEventDef runtimeDef = ScriptableObject.Instantiate(definition.HazardDefinition);
+        int targetStartTurn = state.StartTurn > 0 ? state.StartTurn : Mathf.Max(1, currentTurnNumber + 1);
+        runtimeDef.startTurn = targetStartTurn;
+        runtimeDef.durationTurns = Mathf.Max(1, state.RemainingTurns);
+
+        hazardEventManager.Schedule(runtimeDef);
+        lastSyncedHazardEventId = state.EventId;
+        LogVerbose($"동기화된 Hazard 이벤트 스케줄: {runtimeDef.eventId} (StartTurn {runtimeDef.startTurn}, Duration {runtimeDef.durationTurns})");
+    }
+
+    private void CancelSyncedHazardEvent()
+    {
+        if (string.IsNullOrEmpty(lastSyncedHazardEventId))
+        {
+            return;
+        }
+
+        if (TryResolveHazardEventManager())
+        {
+            hazardEventManager.Cancel(lastSyncedHazardEventId);
+        }
+
+        lastSyncedHazardEventId = null;
+    }
+
+    private BattleEventDefinition FindRandomEventDefinition(string eventId)
+    {
+        if (string.IsNullOrWhiteSpace(eventId) || randomEventPool == null)
+        {
+            return null;
+        }
+
+        foreach (BattleEventDefinition definition in randomEventPool)
+        {
+            if (definition == null)
+            {
+                continue;
+            }
+
+            if (string.Equals(definition.EventId, eventId, StringComparison.OrdinalIgnoreCase))
+            {
+                return definition;
+            }
+        }
+
+        return null;
+    }
     private void BroadcastActiveBattleEvent(BattleEventState state)
     {
         if (!PhotonNetwork.IsMasterClient)
@@ -645,12 +765,14 @@ public class TurnManager : MonoBehaviourPunCallbacks
             activeBattleEvent = BattleEventState.FromHashtable(eventTable);
             LogVerbose($"랜덤 이벤트 동기화 - {activeBattleEvent.EventId}, 잔여 턴 {activeBattleEvent.RemainingTurns}");
             OnBattleEventChanged?.Invoke(activeBattleEvent);
+            SyncHazardEventForState(activeBattleEvent);
             return;
         }
 
         activeBattleEvent = null;
         LogVerbose("랜덤 이벤트 해제");
         OnBattleEventChanged?.Invoke(null);
+        CancelSyncedHazardEvent();
     }
 
     private void ResolveCurrentTurnEndTime(double endTime)
@@ -726,7 +848,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         public string DisplayName = "Lightning";
         public int DurationTurns = 1;
         public float Weight = 1f;
-        [Tooltip("무작위 �?택 ???�벤?��?CF_EventManager�?등록?�기 ?�해 사�?HazardEventDef 템플릿을 지?�하?�세??")]
+        [Tooltip("무작위로 선택된 이벤트를 CF_EventManager에 등록하기 위해 사용할 HazardEventDef 템플릿입니다.")]
         public HazardEventDef HazardDefinition;
     }
 
@@ -737,6 +859,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         public string DisplayName;
         public int RemainingTurns;
         public int Seed;
+        public int StartTurn;
 
         public Hashtable ToHashtable()
         {
@@ -745,7 +868,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 { "EventId", EventId },
                 { "DisplayName", DisplayName },
                 { "RemainingTurns", RemainingTurns },
-                { "Seed", Seed }
+                { "Seed", Seed },
+                { "StartTurn", StartTurn }
             };
         }
 
@@ -761,7 +885,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 EventId = definition.EventId,
                 DisplayName = string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.EventId : definition.DisplayName,
                 RemainingTurns = Mathf.Max(1, definition.DurationTurns),
-                Seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue)
+                Seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue),
+                StartTurn = 0
             };
         }
 
@@ -777,7 +902,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 EventId = table.ContainsKey("EventId") ? table["EventId"] as string : null,
                 DisplayName = table.ContainsKey("DisplayName") ? table["DisplayName"] as string : null,
                 RemainingTurns = table.ContainsKey("RemainingTurns") ? Convert.ToInt32(table["RemainingTurns"]) : 0,
-                Seed = table.ContainsKey("Seed") ? Convert.ToInt32(table["Seed"]) : 0
+                Seed = table.ContainsKey("Seed") ? Convert.ToInt32(table["Seed"]) : 0,
+                StartTurn = table.ContainsKey("StartTurn") ? Convert.ToInt32(table["StartTurn"]) : 0
             };
 
             return state;

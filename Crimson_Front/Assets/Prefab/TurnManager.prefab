@@ -48,7 +48,7 @@ MonoBehaviour:
   turnDurationSeconds: 30
   timerUpdateInterval: 0.25
   enableRandomTurnEvents: 1
-  randomEventChancePercent: 20
+  randomEventChancePercent: 100
   randomEventPool:
   - EventId: arrow
     DisplayName: ArrowRain

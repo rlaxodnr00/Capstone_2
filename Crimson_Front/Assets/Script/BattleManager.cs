@@ -186,14 +186,6 @@ public class BattleManager : MonoBehaviourPunCallbacks
             CF_EnvUI.BindUI(battleUIController);
         }
 
-        if (!PhotonNetwork.IsMasterClient)
-        {
-            Debug.Log($"{LogPrefix} Hazard 시스템은 마스터 전용으로 동작하므로 클라이언트에서는 초기화를 건너뜁니다.");
-            hazardContextReady = false;
-            hazardPlanInitialized = false;
-            return;
-        }
-
         hazardContext = new BattleContext
         {
             EnumerateActors = EnumerateBattleActors,
@@ -206,8 +198,11 @@ public class BattleManager : MonoBehaviourPunCallbacks
         hazardEventManager.OnEventTelegraph += HandleHazardTelegraph;
         hazardContextReady = true;
 
-        EnsureHazardSeed();
-        TryBuildHazardPlan();
+        if (PhotonNetwork.IsMasterClient)
+        {
+            EnsureHazardSeed();
+            TryBuildHazardPlan();
+        }
     }
 
     private void EnsureHazardSeed()

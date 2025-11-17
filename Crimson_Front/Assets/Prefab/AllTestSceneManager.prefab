@@ -71,4 +71,8 @@ MonoBehaviour:
   turnManager: {fileID: 0}
   battleCamera: {fileID: 0}
   battleUIController: {fileID: 0}
+  hazardEventManager: {fileID: 0}
+  hazardProfile: {fileID: 0}
+  autoScheduleHazards: 0
+  hazardSeedOverride: 0
   initialState: 1

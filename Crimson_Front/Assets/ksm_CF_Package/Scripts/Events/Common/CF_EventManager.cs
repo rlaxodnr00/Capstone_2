@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class CF_EventManager : MonoBehaviour {
     public static CF_EventManager Instance { get; private set; }
+    private const string LogPrefix = "[CF_EventManager]";
 
     [Header("Debug")]
     public bool autoWireUI = true;
@@ -44,6 +45,7 @@ public class CF_EventManager : MonoBehaviour {
     public void Schedule(HazardEventDef def) {
         if (def == null) return;
         _scheduled.Add(def);
+        Debug.Log($"{LogPrefix} 이벤트 예약 - ID:{def.eventId}, 시작 턴:{def.startTurn}, 지속:{def.durationTurns}, 핸들러:{def.eventHandlerPrefab?.name ?? "(없음)"}");
     }
 
     public void Cancel(string eventId) {
@@ -74,28 +76,12 @@ public class CF_EventManager : MonoBehaviour {
     public bool HasActiveEvents => _active.Count > 0;
 
     public bool HasActiveOrPendingEventForTurn(int turnIndex) {
-        if (turnIndex <= 0) {
-            return HasActiveEvents || _scheduled.Count > 0;
-        }
+        if (_active.Count > 0) return true;
 
-        foreach (var active in _active) {
-            var def = active.def;
-            if (def == null) continue;
-
-            int startTurn = def.startTurn;
-            int duration = Mathf.Max(1, def.durationTurns);
-            int endTurn = startTurn + duration;
-
-            if (turnIndex >= startTurn && turnIndex < endTurn) {
-                return true;
-            }
-        }
-
+        int horizon = Mathf.Max(0, turnIndex) + 1;
         foreach (var def in _scheduled) {
             if (def == null) continue;
-            if (def.startTurn <= turnIndex) {
-                return true;
-            }
+            if (def.startTurn <= horizon) return true;
         }
 
         return false;
@@ -104,10 +90,12 @@ public class CF_EventManager : MonoBehaviour {
     public void OnTurnStart(int turnIndex) {
         if (_ctx == null) return;
         _ctx.CurrentTurn = turnIndex;
+        Debug.Log($"{LogPrefix} 턴 시작 처리 - 현재 턴:{turnIndex}, 대기:{_scheduled.Count}, 활성:{_active.Count}");
 
         for (int i = _scheduled.Count - 1; i >= 0; --i) {
             var def = _scheduled[i];
             if (def.startTurn == turnIndex) {
+                Debug.Log($"{LogPrefix} 이벤트 발동 - ID:{def.eventId}, 핸들러:{def.eventHandlerPrefab?.name ?? "(없음)"}");
                 var go = def.eventHandlerPrefab != null
                     ? Instantiate(def.eventHandlerPrefab, def.worldPos, Quaternion.identity)
                     : new GameObject($"EventHandler_{def.eventId}");
@@ -129,6 +117,7 @@ public class CF_EventManager : MonoBehaviour {
             if (turnIndex >= def.startTurn + def.durationTurns) {
                 _active[i].handler.Disarm();
                 _active.RemoveAt(i);
+                Debug.Log($"{LogPrefix} 이벤트 종료 - ID:{def.eventId}");
             }
         }
     }
