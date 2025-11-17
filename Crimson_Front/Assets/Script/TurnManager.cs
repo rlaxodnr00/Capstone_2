@@ -18,12 +18,18 @@ public class TurnManager : MonoBehaviourPunCallbacks
     [SerializeField] private float turnDurationSeconds = 30f;
     [SerializeField] private float timerUpdateInterval = 0.25f;
 
+    [Header("Random Event Settings")]
+    [SerializeField] private bool enableRandomTurnEvents = false;
+    [SerializeField, Range(0f, 100f)] private float randomEventChancePercent = 20f;
+    [SerializeField] private List<BattleEventDefinition> randomEventPool = new();
+
     [Header("Debug")]
     [SerializeField] private bool enableVerboseLogging = true;
 
     private const string LogPrefix = "[TurnManager]";
     private const string PropCurrentTurnView = "CurrentTurnView";
     private const string PropCurrentTurnEndTime = "CurrentTurnEnds";
+    private const string PropActiveBattleEvent = "ActiveBattleEvent";
 
     private readonly Queue<TurnEntry> turnQueue = new();
     private readonly List<GameObject> battleCharacters = new();
@@ -34,8 +40,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     public event Action<GameObject> OnTurnStarted;
     public event Action<float, float> OnTurnTimerChanged;
+    public event Action<BattleEventState> OnBattleEventChanged;
 
     private bool turnOrderInitialized;
+    private BattleEventState activeBattleEvent;
     private double currentTurnEndTime = -1;
     private float nextTimerBroadcastTime;
     
@@ -191,6 +199,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
         turnQueue.Enqueue(entry);
 
         BroadcastCurrentTurn(entry);
+
+        if (enableRandomTurnEvents)
+        {
+            HandleRandomEventAtTurnStart();
+        }
     }
 
     private void BroadcastCurrentTurn(TurnEntry entry)
@@ -212,6 +225,129 @@ public class TurnManager : MonoBehaviourPunCallbacks
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
         Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각(Photon 시간): {endTime:F3}, 남은 시간(초): {turnDurationSeconds:F1}");
         NotifyTimerChanged();
+    }
+
+    private void HandleRandomEventAtTurnStart()
+    {
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            return;
+        }
+
+        if (activeBattleEvent != null)
+        {
+            activeBattleEvent.RemainingTurns = Mathf.Max(0, activeBattleEvent.RemainingTurns - 1);
+
+            if (activeBattleEvent.RemainingTurns <= 0)
+            {
+                ClearActiveBattleEvent();
+            }
+            else
+            {
+                BroadcastActiveBattleEvent(activeBattleEvent);
+            }
+
+            return;
+        }
+
+        if (randomEventPool == null || randomEventPool.Count == 0)
+        {
+            return;
+        }
+
+        if (UnityEngine.Random.value * 100f > randomEventChancePercent)
+        {
+            return;
+        }
+
+        BattleEventDefinition pickedDefinition = PickRandomEventDefinition();
+        if (pickedDefinition == null)
+        {
+            return;
+        }
+
+        BattleEventState newState = BattleEventState.FromDefinition(pickedDefinition);
+        BroadcastActiveBattleEvent(newState);
+    }
+
+    private void BroadcastActiveBattleEvent(BattleEventState state)
+    {
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            return;
+        }
+
+        if (state == null)
+        {
+            ClearActiveBattleEvent();
+            return;
+        }
+
+        activeBattleEvent = state;
+        Hashtable props = new Hashtable
+        {
+            { PropActiveBattleEvent, state.ToHashtable() }
+        };
+
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+        LogVerbose($"랜덤 이벤트 브로드캐스트 - {state.EventId}, 잔여 턴 {state.RemainingTurns}");
+        OnBattleEventChanged?.Invoke(activeBattleEvent);
+    }
+
+    private void ClearActiveBattleEvent()
+    {
+        activeBattleEvent = null;
+        Hashtable props = new Hashtable
+        {
+            { PropActiveBattleEvent, null }
+        };
+
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+        LogVerbose("랜덤 이벤트 종료");
+        OnBattleEventChanged?.Invoke(null);
+    }
+
+    private BattleEventDefinition PickRandomEventDefinition()
+    {
+        if (randomEventPool == null || randomEventPool.Count == 0)
+        {
+            return null;
+        }
+
+        float totalWeight = 0f;
+        foreach (BattleEventDefinition definition in randomEventPool)
+        {
+            if (definition == null || definition.Weight <= 0f)
+            {
+                continue;
+            }
+
+            totalWeight += definition.Weight;
+        }
+
+        if (totalWeight <= 0f)
+        {
+            return null;
+        }
+
+        float roll = UnityEngine.Random.value * totalWeight;
+        float accumulator = 0f;
+
+        foreach (BattleEventDefinition definition in randomEventPool)
+        {
+            if (definition == null || definition.Weight <= 0f)
+            {
+                continue;
+            }
+
+            accumulator += definition.Weight;
+            if (roll <= accumulator)
+            {
+                return definition;
+            }
+        }
+
+        return randomEventPool[randomEventPool.Count - 1];
     }
 
     public void EndTurn()
@@ -296,8 +432,9 @@ public class TurnManager : MonoBehaviourPunCallbacks
     {
         bool turnViewChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnView);
         bool endTimeChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnEndTime);
+        bool eventChanged = propertiesThatChanged.ContainsKey(PropActiveBattleEvent);
 
-        if (!turnViewChanged && !endTimeChanged)
+        if (!turnViewChanged && !endTimeChanged && !eventChanged)
         {
             return;
         }
@@ -314,6 +451,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
             double endTime = Convert.ToDouble(propertiesThatChanged[PropCurrentTurnEndTime]);
             LogVerbose($"룸 프로퍼티 업데이트 - CurrentTurnEnds: {endTime:F3}");
             ResolveCurrentTurnEndTime(endTime);
+        }
+
+        if (eventChanged)
+        {
+            object rawEvent = propertiesThatChanged[PropActiveBattleEvent];
+            ResolveActiveBattleEvent(rawEvent);
         }
     }
 
@@ -368,6 +511,21 @@ public class TurnManager : MonoBehaviourPunCallbacks
         Log($"턴 시작: ViewID {view.ViewID}, 소유자 Actor#{view.OwnerActorNr}");
         OnTurnStarted?.Invoke(currentTurnCharacter);
         NotifyTimerChanged();
+    }
+
+    private void ResolveActiveBattleEvent(object rawValue)
+    {
+        if (rawValue is Hashtable eventTable)
+        {
+            activeBattleEvent = BattleEventState.FromHashtable(eventTable);
+            LogVerbose($"랜덤 이벤트 동기화 - {activeBattleEvent.EventId}, 잔여 턴 {activeBattleEvent.RemainingTurns}");
+            OnBattleEventChanged?.Invoke(activeBattleEvent);
+            return;
+        }
+
+        activeBattleEvent = null;
+        LogVerbose("랜덤 이벤트 해제");
+        OnBattleEventChanged?.Invoke(null);
     }
 
     private void ResolveCurrentTurnEndTime(double endTime)
@@ -434,6 +592,69 @@ public class TurnManager : MonoBehaviourPunCallbacks
         public GameObject Character;
         public PhotonView View;
         public float Speed;
+    }
+
+    [Serializable]
+    public class BattleEventDefinition
+    {
+        public string EventId = "lightning";
+        public string DisplayName = "Lightning";
+        public int DurationTurns = 1;
+        public float Weight = 1f;
+    }
+
+    [Serializable]
+    public class BattleEventState
+    {
+        public string EventId;
+        public string DisplayName;
+        public int RemainingTurns;
+        public int Seed;
+
+        public Hashtable ToHashtable()
+        {
+            return new Hashtable
+            {
+                { "EventId", EventId },
+                { "DisplayName", DisplayName },
+                { "RemainingTurns", RemainingTurns },
+                { "Seed", Seed }
+            };
+        }
+
+        public static BattleEventState FromDefinition(BattleEventDefinition definition)
+        {
+            if (definition == null)
+            {
+                return null;
+            }
+
+            return new BattleEventState
+            {
+                EventId = definition.EventId,
+                DisplayName = string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.EventId : definition.DisplayName,
+                RemainingTurns = Mathf.Max(1, definition.DurationTurns),
+                Seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue)
+            };
+        }
+
+        public static BattleEventState FromHashtable(Hashtable table)
+        {
+            if (table == null)
+            {
+                return null;
+            }
+
+            BattleEventState state = new BattleEventState
+            {
+                EventId = table.ContainsKey("EventId") ? table["EventId"] as string : null,
+                DisplayName = table.ContainsKey("DisplayName") ? table["DisplayName"] as string : null,
+                RemainingTurns = table.ContainsKey("RemainingTurns") ? Convert.ToInt32(table["RemainingTurns"]) : 0,
+                Seed = table.ContainsKey("Seed") ? Convert.ToInt32(table["Seed"]) : 0
+            };
+
+            return state;
+        }
     }
 }
 
