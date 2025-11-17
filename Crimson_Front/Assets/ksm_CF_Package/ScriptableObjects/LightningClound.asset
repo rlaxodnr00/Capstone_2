@@ -15,7 +15,7 @@ MonoBehaviour:
   eventId: LightningCloud
   icon: {fileID: 0}
   startTurn: 1
-  durationTurns: 2
+  durationTurns: 4
   trigger: 0
   worldPos: {x: 0, y: 10}
   areaRadius: 2
