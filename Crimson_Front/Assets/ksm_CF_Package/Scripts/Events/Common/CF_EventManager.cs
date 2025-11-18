@@ -13,6 +13,7 @@ public class CF_EventManager : MonoBehaviour {
     private readonly List<HazardEventDef> _scheduled = new();
 
     private BattleContext _ctx;
+    private readonly List<string> _removedBuffer = new();
 
     public event Action<HazardEventRuntimeInfo> OnEventTelegraph;
 
@@ -87,8 +88,13 @@ public class CF_EventManager : MonoBehaviour {
         return false;
     }
 
-    public void OnTurnStart(int turnIndex) {
-        if (_ctx == null) return;
+    public IReadOnlyList<string> OnTurnStart(int turnIndex) {
+        _removedBuffer.Clear();
+        if (_ctx == null)
+        {
+            Debug.LogWarning($"{LogPrefix} BattleContext가 준비되지 않아 턴 {turnIndex} 업데이트를 건너뜁니다.");
+            return Array.Empty<string>();
+        }
         _ctx.CurrentTurn = turnIndex;
         Debug.Log($"{LogPrefix} 턴 시작 처리 - 현재 턴:{turnIndex}, 대기:{_scheduled.Count}, 활성:{_active.Count}");
 
@@ -116,8 +122,25 @@ public class CF_EventManager : MonoBehaviour {
             var def = _active[i].def;
             if (turnIndex >= def.startTurn + def.durationTurns) {
                 _active[i].handler.Disarm();
+                _removedBuffer.Add(def.eventId);  // ← 이 줄을 추가
                 _active.RemoveAt(i);
                 Debug.Log($"{LogPrefix} 이벤트 종료 - ID:{def.eventId}");
+            }
+        }
+        return _removedBuffer;
+    }
+
+    public void ForceDisarmEvents(IEnumerable<string> eventIds) {
+        if (eventIds == null) return;
+        foreach (var eventId in eventIds) {
+            for (int i = _active.Count - 1; i >= 0; --i) {
+                if (_active[i].def.eventId != eventId)
+                    continue;
+
+                _active[i].handler.Disarm();
+                _active.RemoveAt(i);
+                Debug.Log($"{LogPrefix} 강제 종료 - ID:{eventId}");
+                break;
             }
         }
     }

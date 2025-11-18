@@ -49,6 +49,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
     private bool hazardSeedResolved;
     private int hazardSeed;
     private const string PropHazardSeed = "HazardSeed";
+    private readonly List<string> _removedEventsBuffer = new();
 
     public BattleState CurrentState { get; private set; } = BattleState.None;
 
@@ -190,7 +191,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         {
             EnumerateActors = EnumerateBattleActors,
             OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain),
-            rng = new System.Random(UnityEngine.Random.Range(1, int.MaxValue)),
+            rng = ResolveSharedSeed(),
             CurrentTurn = turnManager != null ? turnManager.GetCurrentTurnNumber() : 0,
             IsAuthoritative = PhotonNetwork.IsMasterClient
         };
@@ -203,6 +204,26 @@ public class BattleManager : MonoBehaviourPunCallbacks
             EnsureHazardSeed();
             TryBuildHazardPlan();
         }
+    }
+
+    private System.Random ResolveSharedSeed()
+    {
+        const string PropMapSeed = "MapSeed";
+        if (PhotonNetwork.CurrentRoom != null &&
+            PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropMapSeed, out var value) &&
+            value is int mapSeed)
+        {
+            return new System.Random(mapSeed);
+        }
+
+        if (PhotonNetwork.IsMasterClient)
+        {
+            int newSeed = UnityEngine.Random.Range(1, int.MaxValue);
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PropMapSeed, newSeed } });
+            return new System.Random(newSeed);
+        }
+
+        return new System.Random(); // fallback (시드가 들어올 때까지 동일 상태 보장 어려움)
     }
 
     private void EnsureHazardSeed()
@@ -315,12 +336,37 @@ public class BattleManager : MonoBehaviourPunCallbacks
     private void HandleTurnNumberAdvanced(int turnNumber)
     {
         if (!hazardContextReady || hazardEventManager == null)
-        {
             return;
-        }
 
+        if (PhotonNetwork.IsMasterClient)
+        {
+            hazardContext.CurrentTurn = turnNumber;
+            _removedEventsBuffer.Clear();
+
+            var removed = hazardEventManager.OnTurnStart(turnNumber);
+            _removedEventsBuffer.AddRange(removed);
+
+            photonView.RPC(nameof(RPC_SyncHazardTurn),
+                RpcTarget.Others,
+                turnNumber,
+                _removedEventsBuffer.ToArray());
+        }
+    }
+
+    [PunRPC]
+    private void RPC_SyncHazardTurn(int turnNumber, string[] removedEventIds)
+    {
+        if (!hazardContextReady || hazardEventManager == null)
+            return;
+
+        // 비마스터도 같은 턴 수치를 기록(스폰/틱은 기존대로)
         hazardContext.CurrentTurn = turnNumber;
         hazardEventManager.OnTurnStart(turnNumber);
+
+        if (removedEventIds != null && removedEventIds.Length > 0)
+        {
+            hazardEventManager.ForceDisarmEvents(removedEventIds);
+        }
     }
 
     private void HandleHazardTelegraph(HazardEventRuntimeInfo info)
