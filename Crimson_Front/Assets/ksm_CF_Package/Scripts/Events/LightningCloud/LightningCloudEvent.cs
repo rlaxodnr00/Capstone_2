@@ -34,6 +34,15 @@ public class LightningCloudEvent : HazardEventBase
     public float shakeIntensity = 0.4f;
     public float shakeDuration = 0.18f;
 
+    [Header("Random Placement")]
+    public bool sampleGroundBoundsAtRuntime = true;
+    public LayerMask groundLayer;
+    public Vector2 fallbackMin = new Vector2(-30f, -2f);
+    public Vector2 fallbackMax = new Vector2( 30f,  5f);
+
+    private Vector2 _groundMin, _groundMax;
+    private bool _boundsReady;
+
     private GameObject _cloudGO;
     private GameObject _telegraphGO;
     private GameObject _strikeGO;
@@ -43,10 +52,26 @@ public class LightningCloudEvent : HazardEventBase
     private bool _didStrike;
     private Vector2 _strikeGroundPos;
 
+    private void Awake()
+    {
+        if (sampleGroundBoundsAtRuntime)
+        (_groundMin, _groundMax, _boundsReady) = TryDetectGroundBounds();
+    else
+    {
+        _groundMin = fallbackMin;
+        _groundMax = fallbackMax;
+        _boundsReady = true;
+    }
+    }
+
     public override void Arm(HazardEventDef def, BattleContext ctx)
     {
         base.Arm(def, ctx);
-        _strikeGroundPos = ResolveGroundStrikePosition(_def.worldPos);
+        var basePos = _boundsReady
+            ? SampleRandomStrikePoint(_def.worldPos)
+            : _def.worldPos;
+
+        _strikeGroundPos = ResolveGroundStrikePosition(basePos);
 
         // strikeTurn = startTurn + duration - 1 (다음 턴에 Disarm되도록)
         _strikeTurn = def.startTurn + Mathf.Max(1, def.durationTurns) - 1;
@@ -66,6 +91,38 @@ public class LightningCloudEvent : HazardEventBase
             _telegraphGO = Instantiate(telegraphPrefab, telegraphPos, Quaternion.identity);
             TryPlayOneShot(sfxWarn);
         }
+    }
+
+    private Vector2 SampleRandomStrikePoint(Vector2 defaultPos)
+    {
+        if (_ctx?.rng == null)
+            return defaultPos;
+
+        float rx = (float)_ctx.rng.NextDouble();
+        float ry = (float)_ctx.rng.NextDouble();
+        float x = Mathf.Lerp(_groundMin.x, _groundMax.x, rx);
+        float y = Mathf.Lerp(_groundMin.y, _groundMax.y, ry);
+        return new Vector2(x, y + groundRayStartHeight);
+    }
+
+    private (Vector2 min, Vector2 max, bool ok) TryDetectGroundBounds()
+    {
+        var colliders = FindObjectsByType<Collider2D>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        bool found = false;
+        Bounds agg = default;
+
+        foreach (var col in colliders)
+        {
+            if (((1 << col.gameObject.layer) & groundLayer.value) == 0)
+                continue;
+
+            if (!found) { agg = col.bounds; found = true; }
+            else { agg.Encapsulate(col.bounds); }
+        }
+
+        return found
+            ? (new Vector2(agg.min.x, agg.min.y), new Vector2(agg.max.x, agg.max.y), true)
+            : (fallbackMin, fallbackMax, false);
     }
 
     public override void Tick(int currentTurn)

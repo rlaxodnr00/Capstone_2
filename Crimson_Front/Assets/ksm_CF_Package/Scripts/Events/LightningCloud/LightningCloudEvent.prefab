@@ -60,3 +60,9 @@ MonoBehaviour:
   groundRaycastDistance: 25
   shakeIntensity: 0.4
   shakeDuration: 0.18
+  sampleGroundBoundsAtRuntime: 1
+  groundLayer:
+    serializedVersion: 2
+    m_Bits: 64
+  fallbackMin: {x: -30, y: -2}
+  fallbackMax: {x: 30, y: 5}
