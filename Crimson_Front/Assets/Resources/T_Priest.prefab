@@ -1218,6 +1218,9 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 0
   damageReductionFactor: 0
+  audioSource: {fileID: 0}
+  hitSound: {fileID: 0}
+  deathSound: {fileID: 0}
 --- !u!114 &3229332615047458152
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1255,7 +1258,10 @@ MonoBehaviour:
   jumpBufferTime: 0.15
   jumpAPCost: 10
   moveAPCostPerSecond: 5
+  footstepSounds: []
+  footstepInterval: 0.5
   debugLogs: 1
+  enableKeyboardInput: 1
   ignoreCastingForJumpTest: 0
 --- !u!114 &-1673745481139666671
 MonoBehaviour:
@@ -1352,6 +1358,11 @@ MonoBehaviour:
   shootForce: 12
   upwardBias: 0
   projectileLife: 5
+  basicAttackIcon: {fileID: 0}
+  skillIcons: []
+  audioSource: {fileID: 0}
+  basicAttackSound: {fileID: 0}
+  skillSounds: []
   currentSkill: 0
   skillActive: 0
 --- !u!114 &7783047394024710926

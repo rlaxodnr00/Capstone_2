@@ -8,7 +8,7 @@ using UnityEngine;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 /// <summary>
- /// ĳ���� ���� ���� �ε�, �� ����, �������� ����ϴ� �Ŵ����Դϴ�.
+/// 캐릭터 선택 정보 로딩, 팀 배정, 스폰을 담당하는 매니저입니다.
 /// </summary>
 public class TeamManager : MonoBehaviourPunCallbacks
 {
@@ -18,16 +18,16 @@ public class TeamManager : MonoBehaviourPunCallbacks
     private const string TeamPropKey = "TeamSide";
     private const float MapSeedWaitDuration = 1.0f;
     private const string PropSpawnedCharacterViews = "SpawnedCharacterViews";
-	// AllTestScene 전용: 플레이어별 준비 배리어
-	private const string PropAllTestReady = "RdyAllTest";
+    // AllTestScene 전용: 플레이어별 준비 상태 플래그
+    private const string PropAllTestReady = "RdyAllTest";
 
     [Serializable]
     public class CharacterPrefabEntry
     {
-        [Tooltip("ĳ���� ���� ������ ���޵Ǵ� ID ��")]
+        [Tooltip("캐릭터 선택 시 매핑되는 ID 값")]
         public int characterId;
 
-        [Tooltip("Resources ���� ��� (��: Characters/Warrior)")]
+        [Tooltip("Resources 폴더 내 경로 (예: Characters/Warrior)")]
         public string resourcePath;
     }
 
@@ -37,24 +37,24 @@ public class TeamManager : MonoBehaviourPunCallbacks
         Red = 1
     }
 
-    [Header("ĳ���� ������ ����")]
-    [Tooltip("ĳ���� ���� ID�� Resources ��� ����")]
+    [Header("캐릭터 프리팹 매핑")]
+    [Tooltip("캐릭터 ID와 Resources 경로 매핑 리스트")]
     [SerializeField] private List<CharacterPrefabEntry> characterPrefabs = new();
 
-    [Header("���� ��Ŀ ����")]
-    [Tooltip("������(����) ���� ��Ŀ �θ�")]
+    [Header("스폰 마커 설정")]
+    [Tooltip("블루팀(왼쪽) 스폰 마커 부모")]
     public Transform leftSpawnMarkerRoot;
 
-    [Tooltip("������(������) ���� ��Ŀ �θ�")]
+    [Tooltip("레드팀(오른쪽) 스폰 마커 부모")]
     public Transform rightSpawnMarkerRoot;
 
-    [Tooltip("�ڵ� Ž�� �� ����� ���� ��Ŀ �̸�")]
+    [Tooltip("자동 탐색 시 왼쪽 스폰 마커 이름")]
     public string leftSpawnMarkerName = "LeftSpawn";
 
-    [Tooltip("�ڵ� Ž�� �� ����� ������ ��Ŀ �̸�")]
+    [Tooltip("자동 탐색 시 오른쪽 스폰 마커 이름")]
     public string rightSpawnMarkerName = "RightSpawn";
 
-    [Header("���� ��� ����")]
+    [Header("팀/스폰 타임아웃")]
     [SerializeField] private float teamAssignTimeout = 5f;
     [SerializeField] private float spawnTimeout = 10f;
 
@@ -75,9 +75,8 @@ public class TeamManager : MonoBehaviourPunCallbacks
     public IReadOnlyDictionary<int, int[]> PlayerSelections => playerSelections;
     public IReadOnlyDictionary<int, TeamSide> PlayerTeams => playerTeams;
 
-	// 자동 오케스트레이션은 BattleManager가 수행합니다.
-	// TeamManager는 더블 스폰을 방지하기 위해 Start에서 아무 것도 하지 않습니다.
-	
+    // 자동 오케스트레이션은 BattleManager가 수행합니다.
+    // TeamManager는 더블 스폰을 방지하기 위해 Start에서 아무 것도 하지 않습니다.
     private void Awake()
     {
         BuildPrefabLookup();
@@ -95,13 +94,13 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
             if (characterPrefabLookup.ContainsKey(entry.characterId))
             {
-                Debug.LogWarning($"{LogPrefix} �ߺ��� ĳ���� ID�� �����Ǿ����ϴ�: {entry.characterId}");
+                Debug.LogWarning($"{LogPrefix} 중복된 캐릭터 ID가 감지되었습니다: {entry.characterId}");
                 continue;
             }
 
             if (string.IsNullOrWhiteSpace(entry.resourcePath))
             {
-                Debug.LogWarning($"{LogPrefix} ĳ���� ID {entry.characterId}�� ���� Resources ��ΰ� ��� �ֽ��ϴ�.");
+                Debug.LogWarning($"{LogPrefix} 캐릭터 ID {entry.characterId}의 Resources 경로가 비어 있습니다.");
                 continue;
             }
 
@@ -109,7 +108,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
         }
     }
 
-    #region ���� ���� �ε�
+    #region 캐릭터 선택 정보 로딩
 
     public void LoadAndDisplayPlayerSelections()
     {
@@ -118,13 +117,13 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (!PhotonNetwork.InRoom)
         {
-            Debug.LogWarning($"{LogPrefix} Photon �뿡 �������� ���� �����Դϴ�.");
+            Debug.LogWarning($"{LogPrefix} Photon 룸에 접속되어 있지 않습니다.");
             return;
         }
 
-        Debug.Log("========== [AllTestScene] �� ��ȯ - ĳ���� ���� ���� Ȯ�� ==========");
-        Debug.Log($"[AllTestScene] ���� ��: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
-        Debug.Log($"[AllTestScene] �� �÷��̾� ��: {PhotonNetwork.CurrentRoom.PlayerCount}");
+        Debug.Log("========== [AllTestScene] 씬 전환 - 캐릭터 선택 정보 확인 ==========");
+        Debug.Log($"[AllTestScene] 현재 씬: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
+        Debug.Log($"[AllTestScene] 룸 플레이어 수: {PhotonNetwork.CurrentRoom.PlayerCount}");
 
         foreach (var player in PhotonNetwork.CurrentRoom.Players.Values)
         {
@@ -137,28 +136,28 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
                 if (player.ActorNumber == PhotonNetwork.LocalPlayer.ActorNumber)
                 {
-                    Debug.Log($"[AllTestScene] �� ĳ���� ���� ���� (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
+                    Debug.Log($"[AllTestScene] 내 캐릭터 선택 정보 (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
                 }
                 else
                 {
-                    Debug.Log($"[AllTestScene] ��� ĳ���� ���� ���� (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
+                    Debug.Log($"[AllTestScene] 상대 캐릭터 선택 정보 (Actor#{player.ActorNumber}): [{string.Join(", ", selection)}]");
                 }
             }
             else
             {
-                Debug.LogError($"[AllTestScene] Actor#{player.ActorNumber} ���� ���� ����!");
+                Debug.LogError($"[AllTestScene] Actor#{player.ActorNumber} 캐릭터 선택 정보 없음!");
             }
         }
 
-        Debug.Log($"========== �� {playerSelections.Count}���� �÷��̾� ���� �ε� �Ϸ� ==========");
+        Debug.Log($"========== 총 {playerSelections.Count}명의 플레이어 선택 로드 완료 ==========");
 
         if (playerSelections.TryGetValue(PhotonNetwork.LocalPlayer.ActorNumber, out var mySelection) && mySelection.Length > 0)
         {
-            Debug.Log($"[AllTestScene] ���� {mySelection.Length}���� ĳ���͸� �����߽��ϴ�.");
+            Debug.Log($"[AllTestScene] 총 {mySelection.Length}개의 캐릭터를 선택했습니다.");
         }
         else
         {
-            Debug.LogWarning("[AllTestScene] �� ĳ���� ������ �����ϴ�. Inspector���� �⺻ �������� Ȯ���ϼ���.");
+            Debug.LogWarning("[AllTestScene] 내 캐릭터 선택값이 없습니다. Inspector에서 기본 설정을 확인해주세요.");
         }
     }
 
@@ -171,11 +170,11 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
     #endregion
 
-    #region ��/���� �غ�
+    #region 맵/팀 준비
 
     public IEnumerator WaitForMapReady()
     {
-        // �õ尡 �� ������Ƽ�� ������ �ð� ���
+        // 맵 시드가 룸 커스텀 프로퍼티에 설정될 때까지 대기
         float timer = 0f;
         while (timer < MapSeedWaitDuration && PhotonNetwork.InRoom && !PhotonNetwork.CurrentRoom.CustomProperties.ContainsKey(PropMapSeed))
         {
@@ -185,7 +184,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         ApplySeedToGenerator();
 
-        // Markers ������Ʈ�� ������ ������ ���
+        // Markers 오브젝트가 생성될 때까지 대기
         float timeout = 8f;
         float elapsed = 0f;
         while (elapsed < timeout)
@@ -199,61 +198,61 @@ public class TeamManager : MonoBehaviourPunCallbacks
             yield return new WaitForSeconds(0.2f);
         }
     }
-	
-	// AllTestScene: 로컬 준비 상태 설정
-	private void SetAllTestReady(bool ready)
-	{
-		if (!PhotonNetwork.InRoom) return;
-		Hashtable props = new Hashtable
-		{
-			{ PropAllTestReady, ready }
-		};
-		PhotonNetwork.LocalPlayer.SetCustomProperties(props);
-	}
-	
-	// AllTestScene: 모든 플레이어가 준비를 마쳤는지 확인
-	private bool AreAllPlayersAllTestReady()
-	{
-		if (!PhotonNetwork.InRoom) return false;
-		foreach (var p in PhotonNetwork.CurrentRoom.Players.Values)
-		{
-			if (!p.CustomProperties.ContainsKey(PropAllTestReady)) return false;
-			if (!(p.CustomProperties[PropAllTestReady] is bool b) || !b) return false;
-		}
-		return true;
-	}
-	
-	// AllTestScene: 최소 연출 시간(초) 보장 + 전원 준비 배리어
-	private IEnumerator WaitForMinPresentationAndAllReady(float minSeconds)
-	{
-		float start = Time.unscaledTime;
-		// 준비 배리어는 마스터/클라이언트 모두 동일하게 기다린다.
-		while (true)
-		{
-			bool minElapsed = (Time.unscaledTime - start) >= minSeconds;
-			bool everyoneReady = AreAllPlayersAllTestReady();
-			if (minElapsed && everyoneReady)
-			{
-				break;
-			}
-			yield return null;
-		}
-	}
+
+    // AllTestScene: 로컬 준비 상태 설정
+    private void SetAllTestReady(bool ready)
+    {
+        if (!PhotonNetwork.InRoom) return;
+        Hashtable props = new Hashtable
+        {
+            { PropAllTestReady, ready }
+        };
+        PhotonNetwork.LocalPlayer.SetCustomProperties(props);
+    }
+
+    // AllTestScene: 모든 플레이어가 준비를 마쳤는지 확인
+    private bool AreAllPlayersAllTestReady()
+    {
+        if (!PhotonNetwork.InRoom) return false;
+        foreach (var p in PhotonNetwork.CurrentRoom.Players.Values)
+        {
+            if (!p.CustomProperties.ContainsKey(PropAllTestReady)) return false;
+            if (!(p.CustomProperties[PropAllTestReady] is bool b) || !b) return false;
+        }
+        return true;
+    }
+
+    // AllTestScene: 최소 연출 시간(초) 보장 + 전원 준비 배리어
+    private IEnumerator WaitForMinPresentationAndAllReady(float minSeconds)
+    {
+        float start = Time.unscaledTime;
+        // 준비 배리어는 마스터/클라이언트 모두 동일하게 기다린다.
+        while (true)
+        {
+            bool minElapsed = (Time.unscaledTime - start) >= minSeconds;
+            bool everyoneReady = AreAllPlayersAllTestReady();
+            if (minElapsed && everyoneReady)
+            {
+                break;
+            }
+            yield return null;
+        }
+    }
 
     public void FindSpawnMarkers()
     {
-        Debug.Log("[AllTestScene] ========== ���� ��Ŀ ã�� ==========");
+        Debug.Log("[AllTestScene] ========== 스폰 마커 찾기 ==========");
 
         blueTeamSpawnMarkers.Clear();
         redTeamSpawnMarkers.Clear();
 
-        // ��� 1: Inspector���� ������ ��Ʈ ���
+        // 우선순위 1: Inspector에서 지정한 루트 사용
         if (leftSpawnMarkerRoot != null)
         {
             foreach (Transform child in leftSpawnMarkerRoot)
             {
                 blueTeamSpawnMarkers.Add(child);
-                Debug.Log($"[AllTestScene] ������(����) ���� ��Ŀ �߰�: {child.name} ��ġ: {child.position}");
+                Debug.Log($"[AllTestScene] 블루팀(왼쪽) 스폰 마커 추가: {child.name} 위치: {child.position}");
             }
         }
 
@@ -262,18 +261,18 @@ public class TeamManager : MonoBehaviourPunCallbacks
             foreach (Transform child in rightSpawnMarkerRoot)
             {
                 redTeamSpawnMarkers.Add(child);
-                Debug.Log($"[AllTestScene] ������(������) ���� ��Ŀ �߰�: {child.name} ��ġ: {child.position}");
+                Debug.Log($"[AllTestScene] 레드팀(오른쪽) 스폰 마커 추가: {child.name} 위치: {child.position}");
             }
         }
 
-        // ��� 2: �̸� ��� �ڵ� �˻�
+        // 우선순위 2: 이름 기반 자동 검색
         if (blueTeamSpawnMarkers.Count == 0)
         {
             GameObject leftMarker = GameObject.Find(leftSpawnMarkerName);
             if (leftMarker != null)
             {
                 blueTeamSpawnMarkers.Add(leftMarker.transform);
-                Debug.Log($"[AllTestScene] �ڵ� �߰�: ������(����) ���� ��Ŀ '{leftSpawnMarkerName}' ��ġ: {leftMarker.transform.position}");
+                Debug.Log($"[AllTestScene] 자동 추가: 블루팀(왼쪽) 스폰 마커 '{leftSpawnMarkerName}' 위치: {leftMarker.transform.position}");
             }
         }
 
@@ -283,53 +282,53 @@ public class TeamManager : MonoBehaviourPunCallbacks
             if (rightMarker != null)
             {
                 redTeamSpawnMarkers.Add(rightMarker.transform);
-                Debug.Log($"[AllTestScene] �ڵ� �߰�: ������(������) ���� ��Ŀ '{rightSpawnMarkerName}' ��ġ: {rightMarker.transform.position}");
+                Debug.Log($"[AllTestScene] 자동 추가: 레드팀(오른쪽) 스폰 마커 '{rightSpawnMarkerName}' 위치: {rightMarker.transform.position}");
             }
         }
 
-        // ��� 3: Markers ��ü ���� �˻�
+        // 우선순위 3: Markers 오브젝트 하위에서 검색
         if (blueTeamSpawnMarkers.Count == 0 || redTeamSpawnMarkers.Count == 0)
         {
             GameObject markersRoot = GameObject.Find("Markers");
             if (markersRoot != null)
             {
-                Debug.Log("[AllTestScene] 'Markers' GameObject �߰�, �ڽ� �˻� ��...");
+                Debug.Log("[AllTestScene] 'Markers' GameObject 발견, 자식 탐색 중...");
 
                 foreach (Transform child in markersRoot.transform)
                 {
                     if (child.name.Contains("Left") || child.name.Contains(leftSpawnMarkerName))
                     {
                         blueTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Markers���� �߰�: ������(����) ���� ��Ŀ '{child.name}' ��ġ: {child.position}");
+                        Debug.Log($"[AllTestScene] Markers에서 추가: 블루팀(왼쪽) 스폰 마커 '{child.name}' 위치: {child.position}");
                     }
                     else if (child.name.Contains("Right") || child.name.Contains(rightSpawnMarkerName))
                     {
                         redTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Markers���� �߰�: ������(������) ���� ��Ŀ '{child.name}' ��ġ: {child.position}");
+                        Debug.Log($"[AllTestScene] Markers에서 추가: 레드팀(오른쪽) 스폰 마커 '{child.name}' 위치: {child.position}");
                     }
                 }
             }
         }
 
-        // ��� 4: Tilemap �����⿡�� �˻�
+        // 우선순위 4: TilemapHillsGenerator의 spawnMarkersRoot에서 검색
         if (blueTeamSpawnMarkers.Count == 0 || redTeamSpawnMarkers.Count == 0)
         {
             TilemapHillsGenerator generator = FindObjectOfType<TilemapHillsGenerator>();
             if (generator != null && generator.spawnMarkersRoot != null)
             {
-                Debug.Log("[AllTestScene] TilemapHillsGenerator�� spawnMarkersRoot���� �˻� ��...");
+                Debug.Log("[AllTestScene] TilemapHillsGenerator.spawnMarkersRoot에서 검색 중...");
 
                 foreach (Transform child in generator.spawnMarkersRoot)
                 {
                     if (child.name.Contains("Left") || child.name.Contains(leftSpawnMarkerName))
                     {
                         blueTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Generator���� �߰�: ������(����) ���� ��Ŀ '{child.name}' ��ġ: {child.position}");
+                        Debug.Log($"[AllTestScene] Generator에서 추가: 블루팀(왼쪽) 스폰 마커 '{child.name}' 위치: {child.position}");
                     }
                     else if (child.name.Contains("Right") || child.name.Contains(rightSpawnMarkerName))
                     {
                         redTeamSpawnMarkers.Add(child);
-                        Debug.Log($"[AllTestScene] Generator���� �߰�: ������(������) ���� ��Ŀ '{child.name}' ��ġ: {child.position}");
+                        Debug.Log($"[AllTestScene] Generator에서 추가: 레드팀(오른쪽) 스폰 마커 '{child.name}' 위치: {child.position}");
                     }
                 }
             }
@@ -337,11 +336,11 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (blueTeamSpawnMarkers.Count == 0 && redTeamSpawnMarkers.Count == 0)
         {
-            Debug.LogWarning("[AllTestScene] ���� ��Ŀ�� ã�� �� �����ϴ�! �� ���� �ý����� Ȯ���ϼ���.");
+            Debug.LogWarning("[AllTestScene] 스폰 마커를 하나도 찾을 수 없습니다! 씬 구성을 확인해주세요.");
         }
         else
         {
-            Debug.Log($"[AllTestScene] ���� ��Ŀ ã�� �Ϸ� - ������: {blueTeamSpawnMarkers.Count}��, ������: {redTeamSpawnMarkers.Count}��");
+            Debug.Log($"[AllTestScene] 스폰 마커 탐색 완료 - 블루: {blueTeamSpawnMarkers.Count}개, 레드: {redTeamSpawnMarkers.Count}개");
         }
 
         spawnIndices[TeamSide.Blue] = 0;
@@ -372,7 +371,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (!teamsInitialized)
         {
-            Debug.LogWarning($"{LogPrefix} �� ������ �ð� ���� �Ϸ���� �ʾ� �⺻ �������� �����մϴ�.");
+            Debug.LogWarning($"{LogPrefix} 팀 배정이 시간 내에 완료되지 않아 기본 로직으로 강제 배정합니다.");
             ForceAssignTeamsFallback();
         }
 
@@ -396,7 +395,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
         if (playerTeams.TryGetValue(PhotonNetwork.LocalPlayer.ActorNumber, out var team))
         {
             myTeamSide = team;
-            Debug.Log($"[AllTestScene] �� �� Ȯ��: {myTeamSide}");
+            Debug.Log($"[AllTestScene] 내 팀 확인: {myTeamSide}");
         }
     }
 
@@ -425,7 +424,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
     {
         if (!PhotonNetwork.IsMasterClient)
         {
-            Debug.Log("[AllTestScene] Ŭ���̾�Ʈ: �������� �� ������ ��� ��...");
+            Debug.Log("[AllTestScene] 클라이언트: 마스터가 아니므로 팀을 배정할 수 없습니다...");
             return;
         }
 
@@ -433,10 +432,11 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (players.Count < 2)
         {
-            Debug.LogWarning("[AllTestScene] �÷��̾ 2�� �̸��Դϴ�. �� ������ �ǳʶݴϴ�.");
+            Debug.LogWarning("[AllTestScene] 플레이어가 2명 미만입니다. 팀 배정을 건너뜁니다.");
             return;
         }
 
+        // 플레이어 인덱스를 셔플해서 랜덤 팀 배정
         List<int> shuffledIndices = Enumerable.Range(0, players.Count).OrderBy(_ => UnityEngine.Random.value).ToList();
 
         for (int i = 0; i < players.Count; i++)
@@ -452,30 +452,30 @@ public class TeamManager : MonoBehaviourPunCallbacks
             players[playerIndex].SetCustomProperties(props);
             playerTeams[players[playerIndex].ActorNumber] = team;
 
-            Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} �� {team} �� ����");
+            Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} 에게 {team} 팀 배정");
         }
     }
 
     #endregion
 
-    #region ĳ���� ����
+    #region 캐릭터 스폰
 
     public IEnumerator SpawnAllCharacters()
     {
-		// 마스터가 이미 스폰을 수행했는지(룸 프로퍼티로) 확인하여 중복 스폰을 방지
-		if (PhotonNetwork.IsMasterClient)
-		{
-			if (PhotonNetwork.InRoom &&
-				PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropSpawnedCharacterViews, out var rawExisting) &&
-				rawExisting is int[] existing && existing.Length > 0)
-			{
-				Debug.Log($"{LogPrefix} 스폰이 이미 완료된 것으로 감지되어 중복 스폰을 건너뜁니다. 기존 뷰 수: {existing.Length}");
-				// 로컬 목록 동기화를 위해 한 번 채워줌
-				TryPopulateFromRoomProperties();
-				yield break;
-			}
-		}
-		
+        // 마스터가 이미 스폰을 수행했는지(룸 프로퍼티로) 확인하여 중복 스폰을 방지
+        if (PhotonNetwork.IsMasterClient)
+        {
+            if (PhotonNetwork.InRoom &&
+                PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropSpawnedCharacterViews, out var rawExisting) &&
+                rawExisting is int[] existing && existing.Length > 0)
+            {
+                Debug.Log($"{LogPrefix} 스폰이 이미 완료된 것으로 감지되어 중복 스폰을 건너뜁니다. 기존 뷰 수: {existing.Length}");
+                // 로컬 목록 동기화를 위해 한 번 채워줌
+                TryPopulateFromRoomProperties();
+                yield break;
+            }
+        }
+
         spawnedCharacters.Clear();
         spawnedCharacterViewIds.Clear();
 
@@ -491,7 +491,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         yield return WaitForSpawnCompletion();
 
-        Debug.Log($"{LogPrefix} �� {spawnedCharacters.Count}���� ĳ���� ���� Ȯ�� �Ϸ�");
+        Debug.Log($"{LogPrefix} 총 {spawnedCharacters.Count}개의 캐릭터 스폰 확인 완료");
     }
 
     private void ShuffleList<T>(List<T> list)
@@ -500,8 +500,8 @@ public class TeamManager : MonoBehaviourPunCallbacks
         while (n > 1)
         {
             n--;
-            int k = UnityEngine.Random.Range(0, n + 1); // 0���� n����
-            // list[k]�� list[n]�� ��ġ�� �ٲ�
+            int k = UnityEngine.Random.Range(0, n + 1); // 0에서 n 사이
+            // list[k]와 list[n]의 위치를 서로 교환
             (list[k], list[n]) = (list[n], list[k]);
         }
     }
@@ -513,7 +513,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         foreach (var pair in playerSelections)
         {
-            int actorNumber = pair.Key; // Blue�� = 1, Red�� = 2
+            int actorNumber = pair.Key;
             int[] selections = pair.Value;
 
             TeamSide team = playerTeams.ContainsKey(actorNumber)
@@ -525,7 +525,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
                 string resourcePath = ResolveResourcePath(selections[i]);
                 if (string.IsNullOrWhiteSpace(resourcePath))
                 {
-                    Debug.LogWarning($"{LogPrefix} Actor#{actorNumber} ĳ���� {selections[i]}�� ���� ������ ��θ� ã�� �� �����ϴ�.");
+                    Debug.LogWarning($"{LogPrefix} Actor#{actorNumber} 캐릭터 {selections[i]}의 프리팹 경로를 찾을 수 없습니다.");
                     continue;
                 }
 
@@ -534,7 +534,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
                 try
                 {
-                    // 1. ������ Ŭ���̾�Ʈ(Actor 1)�� �������� �켱 ����
+                    // 1. 우선 로컬 클라이언트(마스터)가 임시로 소유권을 가진 상태로 생성
                     GameObject obj = PhotonNetwork.Instantiate(resourcePath, spawnPosition, Quaternion.identity);
                     RegisterSpawnedCharacter(obj);
 
@@ -542,26 +542,26 @@ public class TeamManager : MonoBehaviourPunCallbacks
                     if (view != null)
                     {
                         spawnedCharacterViewIds.Add(view.ViewID);
-
-                        // 2. 
-                        // ���� �� ĳ������ ���� ������ ������ Ŭ���̾�Ʈ(�ڽ�)�� �ƴ϶��,
-                        // �ش� �÷��̾�(actorNumber)���� �������� ����
+ 
+                        // 2. 해당 캐릭터의 실제 소유자가 로컬 클라이언트(마스터)가 아니라면,
+                        //    해당 플레이어(actorNumber)에게 소유권을 넘겨줍니다.
                         if (actorNumber != PhotonNetwork.LocalPlayer.ActorNumber)
                         {
-                            Debug.Log($"{LogPrefix} Actor#{PhotonNetwork.LocalPlayer.ActorNumber}�� Actor#{actorNumber}���� ������ ���� �õ�...");
+                            // 마스터 클라이언트가 생성한 캐릭터의 소유권을 원래 선택한 플레이어에게 이전합니다.
+                            Debug.Log($"{LogPrefix} Actor#{PhotonNetwork.LocalPlayer.ActorNumber}가 Actor#{actorNumber}에게 소유권 이전 시도...");
                             view.TransferOwnership(actorNumber);
                         }
                     }
                     else
                     {
-                        Debug.LogWarning($"{LogPrefix} ������ ��ü�� PhotonView�� �����ϴ�: {resourcePath}");
+                        Debug.LogWarning($"{LogPrefix} 생성된 오브젝트에 PhotonView가 없습니다: {resourcePath}");
                     }
 
-                    Debug.Log($"{LogPrefix} Actor#{actorNumber} ĳ���� ID {selections[i]} ���� �Ϸ� (��ġ: {spawnPosition})");
+                    Debug.Log($"{LogPrefix} Actor#{actorNumber} 캐릭터 ID {selections[i]} 스폰 완료 (위치: {spawnPosition})");
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"{LogPrefix} ĳ���� ���� �� ���� �߻�: {e.Message}");
+                    Debug.LogError($"{LogPrefix} 캐릭터 스폰 중 예외 발생: {e.Message}");
                 }
             }
         }
@@ -569,9 +569,9 @@ public class TeamManager : MonoBehaviourPunCallbacks
         if (spawnedCharacterViewIds.Count > 0)
         {
             Hashtable props = new Hashtable
-     {
-       { PropSpawnedCharacterViews, spawnedCharacterViewIds.ToArray() }
-     };
+            {
+                { PropSpawnedCharacterViews, spawnedCharacterViewIds.ToArray() }
+            };
 
             PhotonNetwork.CurrentRoom.SetCustomProperties(props);
         }
@@ -596,7 +596,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         if (spawnedCharacters.Count < expectedCharacterCount)
         {
-            Debug.LogWarning($"{LogPrefix} ���� ���� ��({expectedCharacterCount})�� ���� ���� ��({spawnedCharacters.Count})�� �ٸ��ϴ�.");
+            Debug.LogWarning($"{LogPrefix} 예상 스폰 수({expectedCharacterCount})와 실제 스폰 수({spawnedCharacters.Count})가 다릅니다.");
         }
     }
 
@@ -673,18 +673,37 @@ public class TeamManager : MonoBehaviourPunCallbacks
         return new List<GameObject>(spawnedCharacters.Where(obj => obj != null));
     }
 
+    /// <summary>
+    /// 로컬 플레이어가 소유한 스폰된 캐릭터 GameObject 리스트를 반환합니다.
+    /// </summary>
+    public List<GameObject> GetLocalPlayerSpawnedCharacters()
+    {
+        TryPopulateFromRoomProperties(); // 최신 상태를 반영하기 위해 호출
+        List<GameObject> localChars = new List<GameObject>();
+        foreach (GameObject character in spawnedCharacters)
+        {
+            PhotonView pv = character != null ? character.GetComponent<PhotonView>() : null;
+            if (pv != null && pv.IsMine)
+            {
+                localChars.Add(character);
+            }
+        }
+        Debug.Log($"[TeamManager] 로컬 플레이어(Actor#{PhotonNetwork.LocalPlayer.ActorNumber})의 캐릭터 {localChars.Count}개를 찾았습니다.");
+        return localChars;
+    }
+
     #endregion
 
-    #region Photon Callbacks
+    #region Photon 콜백
 
     public override void OnPlayerPropertiesUpdate(Player targetPlayer, Hashtable changedProps)
     {
-		// AllTestScene 준비 상태 갱신 추적 (디버그)
-		if (changedProps.ContainsKey(PropAllTestReady))
-		{
-			Debug.Log($"[AllTestScene] Actor#{targetPlayer.ActorNumber} 준비 상태 변경: {changedProps[PropAllTestReady]}");
-		}
-		
+        // AllTestScene 준비 상태 갱신 추적 (디버그)
+        if (changedProps.ContainsKey(PropAllTestReady))
+        {
+            Debug.Log($"[AllTestScene] Actor#{targetPlayer.ActorNumber} 준비 상태 변경: {changedProps[PropAllTestReady]}");
+        }
+
         if (changedProps.ContainsKey(TeamPropKey))
         {
             TeamSide team = (TeamSide)(int)changedProps[TeamPropKey];
@@ -693,14 +712,14 @@ public class TeamManager : MonoBehaviourPunCallbacks
             if (targetPlayer.IsLocal)
             {
                 myTeamSide = team;
-                Debug.Log($"[AllTestScene] �� �� Ȯ��: {myTeamSide}");
+                Debug.Log($"[AllTestScene] 내 팀 확인: {myTeamSide}");
             }
         }
     }
 
     #endregion
 
-    #region �� �õ� ����
+    #region 맵 시드 적용
 
     private void ApplySeedToGenerator()
     {
@@ -721,57 +740,56 @@ public class TeamManager : MonoBehaviourPunCallbacks
         {
             generator.randomizeSeed = false;
             generator.seed = seed;
-            Debug.Log($"{LogPrefix} TilemapHillsGenerator�� �õ� ����: {seed}");
+            Debug.Log($"{LogPrefix} TilemapHillsGenerator에 맵 시드 적용: {seed}");
         }
     }
 
     #endregion
-	
-	#region AllTestScene Orchestration
-	
-	// AllTestScene 전체 플로우:
-	// 1) 맵 준비 대기 -> 로컬 준비 플래그 on
-	// 2) 최소 10초 연출 + 전원 준비 배리어
-	// 3) 팀/스폰(마스터) -> 스폰 완료 대기
-	// 4) 전투 시작(마스터)
-	private IEnumerator RunAllTestSceneFlow()
-	{
-		// 1) 맵 준비(시드/마커) 대기
-		yield return WaitForMapReady();
-		
-		// 로컬 준비 신호 (로딩 UI/연출은 외부에서 수행할 수 있음)
-		SetAllTestReady(true);
-		
-		// 2) 최소 연출 10초 보장 + 전원 준비 배리어
-		yield return WaitForMinPresentationAndAllReady(10f);
-		
-		// 3) 팀/스폰(마스터), 스폰 결과 동기화 대기
-		yield return EnsureTeamsAssigned();
-		FindSpawnMarkers();
-		yield return SpawnAllCharacters();
-		
-		// 4) 전투 시작(마스터만)
-		if (PhotonNetwork.IsMasterClient)
-		{
-			try
-			{
-				var tm = FindObjectOfType<TurnManager>();
-				if (tm != null)
-				{
-					tm.StartBattle(GetAllSpawnedCharacters());
-				}
-				else
-				{
-					Debug.LogWarning($"{LogPrefix} TurnManager�� ã�� �� �����ϴ�. ���� ���佺�� ���� ����.");
-				}
-			}
-			catch (Exception e)
-			{
-				Debug.LogError($"{LogPrefix} StartBattle �߿� ����: {e.Message}");
-			}
-		}
-	}
-	
-	#endregion
-}
 
+    #region AllTestScene Orchestration
+
+    // AllTestScene 전체 플로우:
+    // 1) 맵 준비 대기 -> 로컬 준비 플래그 on
+    // 2) 최소 10초 연출 + 전원 준비 배리어
+    // 3) 팀/스폰(마스터) -> 스폰 완료 대기
+    // 4) 전투 시작(마스터)
+    private IEnumerator RunAllTestSceneFlow()
+    {
+        // 1) 맵 준비(시드/마커) 대기
+        yield return WaitForMapReady();
+
+        // 로컬 준비 신호 (로딩 UI/연출은 외부에서 수행할 수 있음)
+        SetAllTestReady(true);
+
+        // 2) 최소 연출 10초 보장 + 전원 준비 배리어
+        yield return WaitForMinPresentationAndAllReady(10f);
+
+        // 3) 팀/스폰(마스터), 스폰 결과 동기화 대기
+        yield return EnsureTeamsAssigned();
+        FindSpawnMarkers();
+        yield return SpawnAllCharacters();
+
+        // 4) 전투 시작(마스터만)
+        if (PhotonNetwork.IsMasterClient)
+        {
+            try
+            {
+                var tm = FindObjectOfType<TurnManager>();
+                if (tm != null)
+                {
+                    tm.StartBattle(GetAllSpawnedCharacters());
+                }
+                else
+                {
+                    Debug.LogWarning($"{LogPrefix} TurnManager를 찾을 수 없습니다. 전투 시작을 진행할 수 없습니다.");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"{LogPrefix} StartBattle 중 예외: {e.Message}");
+            }
+        }
+    }
+
+    #endregion
+}

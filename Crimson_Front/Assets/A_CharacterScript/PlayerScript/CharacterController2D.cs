@@ -67,9 +67,19 @@ public class CharacterController2D : MonoBehaviour
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
     }
 
+    private void Start()
+    {
+        // [수정] 조이스틱 자동 바인딩을 Start로 이동하여 다른 오브젝트가 초기화될 시간을 줍니다.
+        if (joystick == null)
+        {
+            joystick = FindFirstObjectByType<CF_Joystick>();
+        }
+    }
+
     void Update()
     {
-
+        // [추가] 조이스틱이 아직 연결되지 않았다면 매 프레임 찾아봅니다.
+        if (joystick == null) joystick = FindFirstObjectByType<CF_Joystick>();
         // 자신의 캐릭터가 아니면 무시
         if (pv != null && !pv.IsMine) return;
 

@@ -84,6 +84,15 @@ public class BattleCamera : MonoBehaviour
         currentTarget = character != null ? character.transform : null;
     }
 
+    /// <summary>
+    /// 카메라가 추적할 대상을 직접 설정합니다.
+    /// </summary>
+    /// <param name="newTarget">새로운 추적 대상 Transform</param>
+    public void SetTarget(Transform newTarget)
+    {
+        currentTarget = newTarget;
+    }
+
     private void LateUpdate()
     {
         if (targetCamera == null || currentTarget == null)
@@ -99,4 +108,3 @@ public class BattleCamera : MonoBehaviour
         );
     }
 }
-
