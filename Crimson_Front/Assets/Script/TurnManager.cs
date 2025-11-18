@@ -263,11 +263,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 return;
             }
 
-            int eventEndTurn = activeBattleEvent.StartTurn + Mathf.Max(1, activeBattleEvent.RemainingTurns);
+            int eventEndTurn = Mathf.Max(activeBattleEvent.EndTurn, activeBattleEvent.StartTurn + 1);
             if (currentTurnNumber < eventEndTurn)
             {
                 // UI만 새 잔여 턴을 보여주고 오브젝트는 유지한다.
-                activeBattleEvent.RemainingTurns = eventEndTurn - currentTurnNumber;
+                activeBattleEvent.RemainingTurns = Mathf.Max(0, eventEndTurn - currentTurnNumber);
                 BroadcastActiveBattleEvent(activeBattleEvent);
                 return;
             }
@@ -317,6 +317,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         BattleEventState newState = BattleEventState.FromDefinition(pickedDefinition);
         newState.RemainingTurns = scheduledDuration;
         newState.StartTurn = scheduledStartTurn;
+        newState.EndTurn = scheduledStartTurn + scheduledDuration;
         BroadcastActiveBattleEvent(newState);
     }
 
@@ -873,6 +874,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         public int RemainingTurns;
         public int Seed;
         public int StartTurn;
+        public int EndTurn;
 
         public Hashtable ToHashtable()
         {
@@ -882,26 +884,28 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 { "DisplayName", DisplayName },
                 { "RemainingTurns", RemainingTurns },
                 { "Seed", Seed },
-                { "StartTurn", StartTurn }
+                { "StartTurn", StartTurn },
+                {"EndTurn", EndTurn }
             };
         }
 
         public static BattleEventState FromDefinition(BattleEventDefinition definition)
         {
-            if (definition == null)
-            {
-                return null;
-            }
+            if (definition == null) return null;
 
+            int duration = Mathf.Max(1, definition.DurationTurns);
+            int startTurn = 0;
             return new BattleEventState
             {
                 EventId = definition.EventId,
                 DisplayName = string.IsNullOrWhiteSpace(definition.DisplayName) ? definition.EventId : definition.DisplayName,
-                RemainingTurns = Mathf.Max(1, definition.DurationTurns),
+                RemainingTurns = duration,
                 Seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue),
-                StartTurn = 0
+                StartTurn = startTurn,
+                EndTurn = startTurn + duration
             };
         }
+
 
         public static BattleEventState FromHashtable(Hashtable table)
         {
@@ -916,7 +920,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
                 DisplayName = table.ContainsKey("DisplayName") ? table["DisplayName"] as string : null,
                 RemainingTurns = table.ContainsKey("RemainingTurns") ? Convert.ToInt32(table["RemainingTurns"]) : 0,
                 Seed = table.ContainsKey("Seed") ? Convert.ToInt32(table["Seed"]) : 0,
-                StartTurn = table.ContainsKey("StartTurn") ? Convert.ToInt32(table["StartTurn"]) : 0
+                StartTurn = table.ContainsKey("StartTurn") ? Convert.ToInt32(table["StartTurn"]) : 0,
+                EndTurn = table.ContainsKey("EndTurn") ? Convert.ToInt32(table["EndTurn"]) : 0
             };
 
             return state;
