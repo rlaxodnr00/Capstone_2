@@ -256,18 +256,24 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (activeBattleEvent != null)
         {
-            activeBattleEvent.RemainingTurns = Mathf.Max(0, activeBattleEvent.RemainingTurns - 1);
-
-            if (activeBattleEvent.RemainingTurns <= 0)
+            // 아직 시작 턴이 안 되었다면 카운트다운을 멈춘다.
+            if (currentTurnNumber < activeBattleEvent.StartTurn)
             {
-                ClearActiveBattleEvent();
+                LogVerbose("랜덤 이벤트가 시작 턴을 기다리는 중이라 RemainingTurns를 유지합니다.");
+                return;
             }
-            else
+
+            int eventEndTurn = activeBattleEvent.StartTurn + Mathf.Max(1, activeBattleEvent.RemainingTurns);
+            if (currentTurnNumber < eventEndTurn)
             {
+                // UI만 새 잔여 턴을 보여주고 오브젝트는 유지한다.
+                activeBattleEvent.RemainingTurns = eventEndTurn - currentTurnNumber;
                 BroadcastActiveBattleEvent(activeBattleEvent);
+                return;
             }
 
-            LogVerbose("기존 랜덤 이벤트가 아직 종료되지 않아 턴 카운트를 감소했습니다.");
+            // 이벤트가 실제 종료 턴에 도달했을 때만 정리한다.
+            ClearActiveBattleEvent();
             return;
         }
 
@@ -444,10 +450,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
+        int targetStartTurn = state.StartTurn > 0
+            ? state.StartTurn
+            : Mathf.Max(1, currentTurnNumber + 1);
+
         HazardEventDef runtimeDef = ScriptableObject.Instantiate(definition.HazardDefinition);
-        int targetStartTurn = state.StartTurn > 0 ? state.StartTurn : Mathf.Max(1, currentTurnNumber + 1);
         runtimeDef.startTurn = targetStartTurn;
         runtimeDef.durationTurns = Mathf.Max(1, state.RemainingTurns);
+        if (!string.IsNullOrWhiteSpace(state.EventId))
+        {
+            runtimeDef.eventId = state.EventId;
+        }
 
         hazardEventManager.Schedule(runtimeDef);
         lastSyncedHazardEventId = state.EventId;

@@ -338,19 +338,21 @@ public class BattleManager : MonoBehaviourPunCallbacks
         if (!hazardContextReady || hazardEventManager == null)
             return;
 
-        if (PhotonNetwork.IsMasterClient)
-        {
-            hazardContext.CurrentTurn = turnNumber;
-            _removedEventsBuffer.Clear();
+        hazardContext.CurrentTurn = turnNumber;
 
-            var removed = hazardEventManager.OnTurnStart(turnNumber);
-            _removedEventsBuffer.AddRange(removed);
+        // 모든 클라이언트가 같은 턴 처리
+        IReadOnlyList<string> removed = hazardEventManager.OnTurnStart(turnNumber);
 
-            photonView.RPC(nameof(RPC_SyncHazardTurn),
-                RpcTarget.Others,
-                turnNumber,
-                _removedEventsBuffer.ToArray());
-        }
+        if (!PhotonNetwork.IsMasterClient)
+            return;
+
+        _removedEventsBuffer.Clear();
+        _removedEventsBuffer.AddRange(removed);
+
+        photonView.RPC(nameof(RPC_SyncHazardTurn),
+            RpcTarget.Others,
+            turnNumber,
+            _removedEventsBuffer.ToArray());
     }
 
     [PunRPC]
