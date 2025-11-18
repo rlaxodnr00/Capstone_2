@@ -28,6 +28,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
     [Header("매니저 참조")]
     [SerializeField] private TeamManager TeamManager;
     [SerializeField] private TurnManager turnManager;
+    [SerializeField] private CharacterManager characterManager;
     [SerializeField] private BattleCamera battleCamera;
     [SerializeField] private CF_BattleUIController battleUIController;
 
@@ -59,6 +60,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
         EnsureManagerReference(ref TeamManager);
         EnsureManagerReference(ref turnManager);
+        EnsureManagerReference(ref characterManager);
         EnsureManagerReference(ref battleCamera);
         EnsureManagerReference(ref battleUIController);
 
@@ -142,6 +144,12 @@ public class BattleManager : MonoBehaviourPunCallbacks
         // 5. 턴 시스템 시작
         TransitionState(BattleState.BattleInProgress);
         turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
+
+        // CharacterManager 초기화
+        if (characterManager != null)
+        {
+            characterManager.Initialize(TeamManager.GetLocalPlayerSpawnedCharacters());
+        }
     }
 
     private void TransitionState(BattleState nextState)
@@ -369,4 +377,3 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
     #endregion
 }
-
