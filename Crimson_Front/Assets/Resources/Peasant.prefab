@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: -1325121457379281553}
   - component: {fileID: 8539271501394776093}
   - component: {fileID: -8783082917010410966}
+  - component: {fileID: 9133140504472744981}
   m_Layer: 0
   m_Name: Peasant
   m_TagString: Untagged
@@ -460,6 +461,22 @@ MonoBehaviour:
   attack: 10
   defense: 0
   speed: 10
+--- !u!114 &9133140504472744981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881674017507767383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b8c4a61274f60b4ea5fb4299cfdbf14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowLayerWeightsInspector: 1
+  ShowParameterInspector: 1
+  m_SynchronizeParameters: []
+  m_SynchronizeLayers: []
 --- !u!1 &1245625249611040537
 GameObject:
   m_ObjectHideFlags: 0

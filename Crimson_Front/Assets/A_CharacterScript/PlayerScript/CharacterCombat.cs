@@ -1,11 +1,14 @@
 using UnityEngine;
+using Photon.Pun;
 
 [RequireComponent(typeof(CharacterAnimation))]
 [RequireComponent(typeof(CharacterHealth))]
+[RequireComponent(typeof(PhotonView))]
 public class CharacterCombat : MonoBehaviour
 {
     private CharacterAnimation anim;
     private CharacterHealth health;
+    private PhotonView pv;
 
     // 이동/입력 차단용 캐스팅 상태 (외부에서 on/off)
     private bool isCasting = false;
@@ -15,6 +18,7 @@ public class CharacterCombat : MonoBehaviour
     {
         anim = GetComponent<CharacterAnimation>();
         health = GetComponent<CharacterHealth>();
+        pv = GetComponent<PhotonView>();
     }
 
     // ==== 외부(애니/SMB)에서 호출 ====
@@ -25,11 +29,24 @@ public class CharacterCombat : MonoBehaviour
         anim.SetCastingFlag(value);
     }
 
-    // 피격 처리 (그대로 유지)
-    public void TakeDamage(int damage)
+    /// <summary>
+    /// 이 캐릭터에게 데미지를 입히도록 네트워크에 요청합니다.
+    /// </summary>
+    public void RequestTakeDamage(int damage)
+    {
+        // 자신의 PhotonView를 통해 모든 클라이언트에게 TakeDamageRPC를 실행하도록 요청합니다.
+        pv.RPC(nameof(TakeDamageRPC), RpcTarget.All, damage);
+    }
+
+    /// <summary>
+    /// [RPC] 모든 클라이언트에서 실행되는 실제 피격 처리 함수입니다.
+    /// </summary>
+    [PunRPC]
+    private void TakeDamageRPC(int damage)
     {
         health.ApplyDamage(damage);
 
+        // 사망 처리는 로컬에서 각자 수행합니다.
         if (health.IsDead())
         {
             anim.SetDie();
@@ -37,6 +54,7 @@ public class CharacterCombat : MonoBehaviour
         }
         else
         {
+            // 피격 애니메이션은 각 클라이언트에서 개별적으로 처리합니다.
             StartCoroutine(HurtThenIdle());
         }
     }

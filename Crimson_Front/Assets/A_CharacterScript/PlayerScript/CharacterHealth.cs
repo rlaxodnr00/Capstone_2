@@ -1,12 +1,14 @@
 using UnityEngine;
 using System;
 using System.Collections;
+using Photon.Pun;
 
 /// <summary>
 /// 캐릭터의 체력(HP)을 관리하는 컴포넌트입니다.
 /// 데미지 적용, 회복, 사망 처리 및 관련 이벤트를 담당합니다.
 /// </summary>
-public class CharacterHealth : MonoBehaviour
+[RequireComponent(typeof(PhotonView))]
+public class CharacterHealth : MonoBehaviour, IPunObservable
 {
     [Header("체력 설정")]
     public int maxHP = 100;
@@ -16,6 +18,7 @@ public class CharacterHealth : MonoBehaviour
     [Tooltip("현재 적용 중인 피해 감소율 (0.0 = 0%, 1.0 = 100%)")]
     [SerializeField] private float damageReductionFactor = 0f;
     private Coroutine damageReductionCoroutine;
+    private PhotonView pv;
 
     [Header("사운드")]
     public AudioSource audioSource;
@@ -48,6 +51,7 @@ public class CharacterHealth : MonoBehaviour
     private void Awake()
     {
         // 시작 시 체력을 최대로 설정합니다.
+        pv = GetComponent<PhotonView>();
         currentHP = maxHP;
 
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
@@ -79,8 +83,12 @@ public class CharacterHealth : MonoBehaviour
             audioSource.PlayOneShot(hitSound);
         }
 
-        currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
-        OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
+        // 체력 변경은 마스터 클라이언트가 계산하고 RPC로 동기화하는 것이 안전합니다.
+        // 하지만 이 프로젝트에서는 CharacterCombat의 RPC를 통해 이미 모든 클라이언트에서 호출되므로,
+        // 각 클라이언트가 로컬에서 체력을 변경해도 동일한 결과가 나옵니다.
+        int newHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
+        // RPC를 통해 모든 클라이언트의 체력을 동기화합니다.
+        pv.RPC(nameof(SyncHealthRPC), RpcTarget.All, newHP, finalDamage);
 
         if (currentHP <= 0)
         {
@@ -93,26 +101,52 @@ public class CharacterHealth : MonoBehaviour
     }
 
     /// <summary>
-    /// 캐릭터의 체력을 회복시킵니다.
+    /// 캐릭터의 체력 회복을 네트워크에 요청합니다.
     /// </summary>
     /// <param name="amount">회복할 체력 양</param>
-    public void Heal(int amount)
+    public void RequestHeal(int amount)
     {
         if (IsDead()) return;
-
-        currentHP = Mathf.Clamp(currentHP + Mathf.Abs(amount), 0, maxHP);
-        OnHealthChanged?.Invoke(0, currentHP, maxHP);
+        // 회복은 내 캐릭터 또는 마스터 클라이언트만 요청할 수 있도록 제한하는 것이 좋습니다.
+        if (pv.IsMine || PhotonNetwork.IsMasterClient)
+        {
+            int newHP = Mathf.Clamp(currentHP + Mathf.Abs(amount), 0, maxHP);
+            pv.RPC(nameof(SyncHealthRPC), RpcTarget.All, newHP, 0); // 회복 시에는 damageTaken을 0으로 보냅니다.
+        }
     }
     
     /// <summary>
-    /// 지정된 시간 동안 피해 감소 효과를 적용합니다. (예: 방어 스킬)
+    /// 지정된 시간 동안 피해 감소 효과 적용을 네트워크에 요청합니다.
     /// </summary>
     /// <param name="reductionFactor">피해 감소율 (0.5 = 50% 감소)</param>
     /// <param name="duration">지속 시간 (초)</param>
-    public void ApplyDamageReduction(float reductionFactor, float duration)
+    public void RequestDamageReduction(float reductionFactor, float duration)
+    {
+        if (pv.IsMine || PhotonNetwork.IsMasterClient)
+        {
+            pv.RPC(nameof(ApplyDamageReductionRPC), RpcTarget.All, reductionFactor, duration);
+        }
+    }
+
+    [PunRPC]
+    private void SyncHealthRPC(int newHP, int damageTaken)
+    {
+        currentHP = newHP;
+        OnHealthChanged?.Invoke(damageTaken, currentHP, maxHP);
+    }
+
+    [PunRPC]
+    private void ApplyDamageReductionRPC(float reductionFactor, float duration)
     {
         if (damageReductionCoroutine != null) StopCoroutine(damageReductionCoroutine);
         damageReductionCoroutine = StartCoroutine(DamageReductionRoutine(reductionFactor, duration));
+    }
+
+    public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
+    {
+        // IPunObservable 인터페이스를 위해 필요하지만, RPC를 사용하므로 내용은 비워둡니다.
+        // 만약 실시간으로 계속 동기화해야 하는 값이 있다면 여기에 작성합니다.
+        // 예: stream.SendNext(currentHP); / currentHP = (int)stream.ReceiveNext();
     }
 
     private IEnumerator DamageReductionRoutine(float factor, float duration)

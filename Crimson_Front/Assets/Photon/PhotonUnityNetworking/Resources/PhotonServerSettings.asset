@@ -60,6 +60,11 @@ MonoBehaviour:
   - RPC_TakeDamage
   - RPC_RequestEndTurn
   - RPC_NotifySpeedChange
+  - ApplyDamageReductionRPC
+  - PlayCastingAnimationRPC
+  - SyncAP
+  - SyncHealthRPC
+  - TakeDamageRPC
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1

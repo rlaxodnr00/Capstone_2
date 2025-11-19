@@ -240,7 +240,8 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         {
             float duration = Mathf.Lerp(3f, 8f, power); // 파워에 따라 3~8초 지속
             float reduction = Mathf.Lerp(0.3f, 0.7f, power); // 파워에 따라 30%~70% 피해 감소
-            health.ApplyDamageReduction(reduction, duration);
+            // 임시로 주석처리
+            //health.ApplyDamageReduction(reduction, duration);
         }
     }
 

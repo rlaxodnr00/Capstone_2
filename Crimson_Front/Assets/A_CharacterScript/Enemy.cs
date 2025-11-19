@@ -137,7 +137,8 @@ public class Enemy : MonoBehaviour
         while (characterHealth.CurrentHP < characterHealth.maxHP)
         {
             // 체력을 회복시킵니다. ApplyDamage에 음수 값을 주어 회복을 구현합니다.
-            characterHealth.Heal(regenerationAmount);
+            // 임시로 주석처리
+            //characterHealth.Heal(regenerationAmount);
 
             // 다음 회복까지 지정된 시간만큼 기다립니다.
             yield return new WaitForSeconds(regenerationInterval);
