@@ -74,7 +74,7 @@ public class PriestBasicAttack : MonoBehaviour
             var enemyCombat = c.GetComponent<CharacterCombat>();
             if (enemyCombat != null)
             {
-                enemyCombat.TakeDamage(damage);
+                //enemyCombat.TakeDamage(damage);
                 continue;
             }
 
