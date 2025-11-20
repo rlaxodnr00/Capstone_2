@@ -4916,5 +4916,5 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   killParticleOnImpact: 1
-  impactClip: {fileID: 0}
+  impactClip: {fileID: 8300000, guid: a5ec47602dc16644ba8a044fdb98922a, type: 3}
   impactVolume: 0.8

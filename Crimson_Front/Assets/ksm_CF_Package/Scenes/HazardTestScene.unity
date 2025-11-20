@@ -547,6 +547,34 @@ PrefabInstance:
       propertyPath: m_Name
       value: EventTest(Test)
       objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].template
+      value: 
+      objectReference: {fileID: 11400000, guid: 70daa33f9815334459fc5184e0e5f1bf, type: 2}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].maxDuration
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].minDuration
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].maxStartTurn
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].minStartTurn
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7704453447192296520, guid: 4ca773524b8a76f47b89a488586a9a5b, type: 3}
+      propertyPath: eventPool.Array.data[2].overrideDurationRange
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

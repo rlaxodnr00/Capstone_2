@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 3937478740689099181}
   - component: {fileID: 4851100678270894274}
   - component: {fileID: 5344043381380092861}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Tilemap_Top
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -252,7 +252,7 @@ GameObject:
   - component: {fileID: 8345136579708511325}
   - component: {fileID: 6430021377889604905}
   - component: {fileID: 1371412785490207897}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Tilemap_Side
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -490,7 +490,7 @@ GameObject:
   - component: {fileID: 6100323452903940990}
   - component: {fileID: 5358331198343172125}
   - component: {fileID: 4829037298191658459}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Tilemap_Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -725,7 +725,7 @@ GameObject:
   - component: {fileID: 2720533098779438435}
   - component: {fileID: 8599597921712219421}
   - component: {fileID: 7567482720224410310}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Terrain
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -792,6 +792,7 @@ MonoBehaviour:
   deferOneFrame: 1
   randomizeSeed: 1
   seed: 12345
+  useSeedRelay: 1
   targetWavelength: 14
   octaves: 3
   baseFrequency: 0.05

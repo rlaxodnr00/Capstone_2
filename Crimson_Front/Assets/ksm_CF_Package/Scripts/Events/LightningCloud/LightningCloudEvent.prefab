@@ -48,7 +48,7 @@ MonoBehaviour:
   telegraphPrefab: {fileID: 2810650871462899319, guid: 3e83d963db104f24ba20e314bb7e40b5, type: 3}
   strikePrefab: {fileID: 3219300663531787979, guid: 8e710faa4965e0a4186e8c94a9b435d0, type: 3}
   sfxWarn: {fileID: 0}
-  sfxStrike: {fileID: 0}
+  sfxStrike: {fileID: 8300000, guid: 30a20444370b2cb438230004a9327f99, type: 3}
   sfxVolume: 0.9
   warnTurns: 1
   cloudOffset: {x: 0, y: 6}
