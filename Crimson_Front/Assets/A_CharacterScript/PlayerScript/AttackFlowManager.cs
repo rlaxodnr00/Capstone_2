@@ -62,8 +62,8 @@ public class AttackFlowManager : MonoBehaviour
                 // [수정] 공격 확정 시점에 RPC를 통해 모든 클라이언트에서 Casting 애니메이션을 실행합니다.
                 if (currentTargetPhotonView != null)
                 {
-                    // CommonAttackInput.cs에 있는 RPC 함수를 호출합니다.
-                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All);
+                    // CharacterController2D에 추가될 RPC 함수를 호출합니다.
+                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All); 
                 }
 
                 onFlowComplete?.Invoke(finalAngle, lockedPower);

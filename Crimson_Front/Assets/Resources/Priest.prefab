@@ -306,6 +306,8 @@ GameObject:
   - component: {fileID: -3600413437536466256}
   - component: {fileID: 7372694831222175156}
   - component: {fileID: 4812135627931028116}
+  - component: {fileID: -6216441779921457869}
+  - component: {fileID: -7663960636953844161}
   m_Layer: 0
   m_Name: Priest
   m_TagString: Untagged
@@ -432,6 +434,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4d8d3fc3ba5b4a4e8c1a17847cb593c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animator: {fileID: 0}
 --- !u!114 &3768101463619611930
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -516,9 +519,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 4024988805776114679}
   characterAP: {fileID: 0}
-  holyBoltPrefab: {fileID: 9038845849036429781, guid: fc1bff4464666154aa88cd6f71362fd7, type: 3}
-  fireballPrefab: {fileID: 1529076956387993169, guid: b3fd6efaefe307b478db13e19d79916f, type: 3}
-  chainPrefab: {fileID: 3969876556259400369, guid: 9fbe7af10eabc694cbbcb647893be25d, type: 3}
+  holyBoltPrefabName: priestBasicAttack
+  fireballPrefabName: fireball
+  chainPrefabName: chain
   basicAttackAPCost: 30
   skillAPCosts: c80000005e010000
   skillDamages: 3200000028000000
@@ -585,7 +588,10 @@ MonoBehaviour:
   OwnershipTransfer: 1
   observableSearch: 2
   ObservedComponents:
+  - {fileID: 3768101463619611930}
+  - {fileID: 3996181638328727856}
   - {fileID: -3600413437536466256}
+  - {fileID: 4812135627931028116}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -637,6 +643,32 @@ MonoBehaviour:
   ShowParameterInspector: 1
   m_SynchronizeParameters: []
   m_SynchronizeLayers: []
+--- !u!114 &-6216441779921457869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &-7663960636953844161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23fb423756265d409eccd797ef0114b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rangedThreshold: 3
+  firePoint: {fileID: 0}
 --- !u!1 &4078573875698142351
 GameObject:
   m_ObjectHideFlags: 0

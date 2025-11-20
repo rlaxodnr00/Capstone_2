@@ -2,6 +2,8 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 
+//현재 미사용 수정 안함
+
 /// <summary>
 /// "AP 부족"과 같은 피드백 메시지를 화면에 잠시 띄워주는 UI 컨트롤러입니다.
 /// </summary>

@@ -2,6 +2,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+// 현재 미사용 수정안함
+
 public class SegmentedBar : MonoBehaviour
 {
     [Header("세그먼트 생성(선택)")]

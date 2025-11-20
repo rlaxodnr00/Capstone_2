@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections;
+using Photon.Pun;
 
+[RequireComponent(typeof(PhotonView))]
 public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 {
     public enum PriestSkillType { Fireball = 0, ChainLightning = 1 }
@@ -11,9 +13,9 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public CharacterAP characterAP; // AP 관리 컴포넌트
 
     [Header("프로젝트/프리팹")]
-    public GameObject holyBoltPrefab; // 스킬 미선택시 기본탄(옵션)
-    public GameObject fireballPrefab; // 파이어볼(폭발은 프리팹에서 처리)
-    public GameObject chainPrefab;    // 체인 라이트닝(체인은 프리팹에서 처리)
+    public string holyBoltPrefabName; // 스킬 미선택시 기본탄(옵션)
+    public string fireballPrefabName; // 파이어볼(폭발은 프리팹에서 처리)
+    public string chainPrefabName;    // 체인 라이트닝(체인은 프리팹에서 처리)
 
     [Header("발사 수치")]
     public int basicAttackAPCost = 30; // 기본 공격 AP 소모량
@@ -48,6 +50,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
+    private PhotonView pv;
 
     // 중복 발사 안전장치 (PeasantSkillAttack 패턴 호환)
     private float lastFireTime = -999f;
@@ -68,6 +71,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
+        pv = GetComponent<PhotonView>();
     }
 
     public void ExecuteBasicAttack()
@@ -104,6 +108,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     public void FireProjectileNow()
     {
+        pv.RPC(nameof(FireProjectileNowRPC), RpcTarget.All);
         if (!isAttackPending) return;
 
         float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
@@ -147,6 +152,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (isWaitingForFlow) return;
 
         float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
+
 
         // AP 확인
         int requiredAP = isSkill ? GetSkillAPCost(skillIndex) : basicAttackAPCost;
@@ -205,23 +211,25 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
-        if (!holyBoltPrefab) return;
+        if (string.IsNullOrEmpty(holyBoltPrefabName)) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
-        SpawnProjectile(holyBoltPrefab, firePoint.position, v, 15); // 기본 공격 데미지 15
+        SpawnProjectile(holyBoltPrefabName, firePoint.position, v, 15); // 기본 공격 데미지 15
     }
 
     private void ApplyManualAimFireball(float angleDeg, float power, float dirSign)
     {
-        if (!fireballPrefab) return;
+        if (string.IsNullOrEmpty(fireballPrefabName)) return;
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.0f * Mathf.Clamp01(power));
-        SpawnProjectile(fireballPrefab, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
+        SpawnProjectile(fireballPrefabName, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
     }
 
     private void ApplyManualAimChain(float angleDeg, float power, float dirSign)
     {
-        if (!chainPrefab) return;
+
+        if (string.IsNullOrEmpty(chainPrefabName)) return;
+
         Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
-        SpawnProjectile(chainPrefab, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
+        SpawnProjectile(chainPrefabName, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
     }
     private void PlaySound(AudioClip clip)
     {
@@ -236,18 +244,18 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     // ===== 공통 스폰 유틸 =====
 
-    private void SpawnProjectile(GameObject prefab, Vector3 position, Vector2 velocity, int damage)
+    private void SpawnProjectile(string prefabName, Vector3 position, Vector2 velocity, int damage)
     {
-        var go = Instantiate(prefab, position, Quaternion.identity);
+        if (!pv.IsMine) return;
+        var go = PhotonNetwork.Instantiate(prefabName, position, Quaternion.identity);
         go.transform.SetParent(null, true);
 
         // HolyProjectile 컴포넌트를 찾아 Launch 함수 호출
         var holyProjectile = go.GetComponent<HolyProjectile>();
         if (holyProjectile != null)
         {
-            holyProjectile.lifeTime = this.projectileLife; // 발사체의 수명 설정
             holyProjectile.damage = damage; // 데미지 설정
-            holyProjectile.Launch(velocity, this.gameObject); // 발사! (owner 정보 추가)
+            holyProjectile.Launch(velocity, this.projectileLife, this.gameObject); // 발사! (lifeTime과 owner 정보 추가)
         }
         else
         {
@@ -256,6 +264,12 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (rb) rb.linearVelocity = velocity;
             if (projectileLife > 0f) Destroy(go, projectileLife);
         }
+    }
+
+    [PunRPC]
+    private void FireProjectileNowRPC()
+    {
+
     }
 
     private IEnumerator WaitForAttackAnimationAndFire()
@@ -268,16 +282,11 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         }
 
         // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
-        if (isPendingAttackSkill)
-        {
-            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
-            {
-                PlaySound(skillSounds[pendingSkillIndex]);
+        if (isPendingAttackSkill) {
+            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length) {
+                pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
             }
-        }
-        else
-        {
-            PlaySound(basicAttackSound);
+        } else {
         }
 
         // 'Attack' 상태로 전환될 때까지 기다립니다.
@@ -296,5 +305,11 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
         if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
+    }
+    [PunRPC]
+    private void PlaySkillSoundRPC(int skillIndex) {
+        if (skillIndex >= 0 && skillIndex < skillSounds.Length) {
+            PlaySound(skillSounds[skillIndex]);
+        }
     }
 }

@@ -84,11 +84,4 @@ public class CommonAttackInput : MonoBehaviour
         }
     }
 
-    // [추가] 모든 클라이언트에서 캐스팅 애니메이션을 재생하는 RPC 함수
-    [PunRPC]
-    public void PlayCastingAnimationRPC()
-    {
-        anim.ResetTrigger("Attack");
-        anim.SetTrigger("Casting");
-    }
 }

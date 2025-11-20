@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// 미사용 수정 안함
+
 /// <summary>
 /// 2D 해머 투사체: 이동 후 충돌/타이머에 따라 폭발.
 /// - Rigidbody2D로 이동 (velocity)

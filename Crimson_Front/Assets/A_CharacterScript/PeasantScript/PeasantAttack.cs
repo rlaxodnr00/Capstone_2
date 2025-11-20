@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// 미사용 수정 안함
+
 public class PeasantAttack : MonoBehaviour
 {
     public GameObject arrowPrefab;

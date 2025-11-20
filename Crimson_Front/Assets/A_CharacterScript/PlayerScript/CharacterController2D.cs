@@ -124,7 +124,7 @@ public class CharacterController2D : MonoBehaviour
         if (combat.IsCasting() && !ignoreCastingForJumpTest)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-            anim.SetWalk(false);
+            pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, false); // [수정] RPC로 애니메이션 동기화
             if (debugLogs && jumpButtonQueued) Debug.Log("[Controller] Casting중: 점프 입력 큐만 기록됨");
             return;
         }
@@ -152,8 +152,14 @@ public class CharacterController2D : MonoBehaviour
         }
 
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
-        anim.SetWalk(moveInput != 0);
-        if (moveInput != 0) transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
+        pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, moveInput != 0); // [수정] RPC로 애니메이션 동기화
+        
+        // [수정] 캐릭터 방향 전환 로직을 RPC로 동기화합니다.
+        if (moveInput != 0)
+        {
+            float newScaleX = Mathf.Sign(moveInput) * -1f;
+            pv.RPC(nameof(FlipCharacterRPC), RpcTarget.All, newScaleX);
+        }
 
         // [수정] 발소리 재생 로직
         if (moveInput != 0 && grounded)
@@ -267,6 +273,29 @@ public class CharacterController2D : MonoBehaviour
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
+    }
+
+    [PunRPC]
+    private void SetWalkAnimationRPC(bool isWalking)
+    {
+        anim.SetWalk(isWalking);
+    }
+
+    [PunRPC]
+    private void FlipCharacterRPC(float newScaleX)
+    {
+        transform.localScale = new Vector3(newScaleX, transform.localScale.y, transform.localScale.z);
+    }
+
+    // [추가] 모든 클라이언트에서 캐스팅 애니메이션을 재생하는 RPC 함수
+    [PunRPC]
+    public void PlayCastingAnimationRPC()
+    {
+        // [수정] CharacterAnimation 클래스에 ResetTrigger가 없으므로,
+        // 내부의 Animator 컴포넌트에 직접 접근하여 호출합니다.
+        // CharacterAnimation 클래스에 public Animator animator; 필드가 있다고 가정합니다.
+        anim.animator.ResetTrigger("Attack");
+        anim.animator.SetTrigger("Casting");
     }
 
     /// <summary>

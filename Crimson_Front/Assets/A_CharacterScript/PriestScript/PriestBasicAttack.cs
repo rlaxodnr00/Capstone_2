@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections;
 
+// 미사용 수정 안함
+
 [RequireComponent(typeof(CharacterCombat))]
 [RequireComponent(typeof(CharacterAnimation))]
 public class PriestBasicAttack : MonoBehaviour

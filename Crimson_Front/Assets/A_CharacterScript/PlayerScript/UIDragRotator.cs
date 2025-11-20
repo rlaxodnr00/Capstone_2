@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
+// 미사용 수정 안함
+
 /// <summary>
 /// UI 요소를 마우스로 드래그하여 Z축을 기준으로 회전시키는 스크립트.
 /// RectTransform이 있는 UI GameObject에 추가하여 사용합니다.
