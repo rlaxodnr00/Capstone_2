@@ -141,7 +141,15 @@ public class ArrowRain : HazardEventBase
                     continue;
                 }
 
-                actor.ApplyDamage(profile);
+                var health = TryGetHealth(actor);
+                if (health != null)
+                {
+                    health.ApplyDamageNetworked(profile);
+                }
+                else
+                {
+                    actor.ApplyDamage(profile);
+                }
             }
 
             appliedToActors = true;
@@ -162,7 +170,7 @@ public class ArrowRain : HazardEventBase
 
             if (Vector2.Distance(health.transform.position, _def.worldPos) <= radius)
             {
-                health.ApplyDamage(profile.amount);
+                health.ApplyDamageNetworked(profile);
             }
         }
     }

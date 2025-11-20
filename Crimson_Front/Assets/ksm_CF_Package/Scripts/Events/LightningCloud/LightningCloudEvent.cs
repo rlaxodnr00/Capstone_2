@@ -201,7 +201,15 @@ public class LightningCloudEvent : HazardEventBase
                 var dist = Vector2.Distance(a.Position, center);
                 if (dist <= r)
                 {
-                    a.ApplyDamage(dmg);
+                    var health = TryGetHealth(a);
+                    if (health != null)
+                    {
+                        health.ApplyDamageNetworked(dmg);
+                    }
+                    else
+                    {
+                        a.ApplyDamage(dmg);
+                    }
                 }
             }
 
@@ -216,7 +224,7 @@ public class LightningCloudEvent : HazardEventBase
         foreach (var health in FindAllHealthTargets())
         {
             if (health != null && Vector2.Distance(health.transform.position, center) <= r)
-                health.ApplyDamage(dmg.amount);
+                health.ApplyDamageNetworked(dmg);
         }
     }
 

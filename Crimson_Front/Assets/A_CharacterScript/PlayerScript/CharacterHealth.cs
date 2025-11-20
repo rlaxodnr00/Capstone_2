@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections;
+using Photon.Pun;
 
 /// <summary>
 /// 캐릭터의 체력(HP)을 관리하는 컴포넌트입니다.
@@ -16,6 +17,7 @@ public class CharacterHealth : MonoBehaviour, IBattleActor
     [Tooltip("현재 적용 중인 피해 감소율 (0.0 = 0%, 1.0 = 100%)")]
     [SerializeField] private float damageReductionFactor = 0f;
     private Coroutine damageReductionCoroutine;
+    private PhotonView photonView;
 
     // --- 이벤트 ---
     /// <summary>
@@ -45,6 +47,7 @@ public class CharacterHealth : MonoBehaviour, IBattleActor
     private void Awake()
     {
         // 시작 시 체력을 최대로 설정합니다.
+        photonView = GetComponent<PhotonView>() ?? GetComponentInParent<PhotonView>();
         currentHP = maxHP;
     }
 
@@ -60,21 +63,29 @@ public class CharacterHealth : MonoBehaviour, IBattleActor
     /// <param name="damage">적용할 기본 데미지 양</param>
     public void ApplyDamage(int damage)
     {
-        if (IsDead()) return;
-
-        // 최종 데미지 = 기본 데미지 * (1 - 피해 감소율)
-        int finalDamage = Mathf.RoundToInt(Mathf.Abs(damage) * (1 - damageReductionFactor));
-
-        currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
-        OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
-
-        if (currentHP <= 0) OnDied?.Invoke();
+        ApplyDamageInternal(damage, true);
     }
 
     public void ApplyDamage(DamageProfile damageProfile)
     {
-        ApplyDamage(damageProfile.amount);
+        ApplyDamageInternal(damageProfile.amount, true);
     }
+
+    public void ApplyDamageNetworked(int damage)
+    {
+        ApplyDamageInternal(damage, true);
+    }
+
+    public void ApplyDamageNetworked(DamageProfile damageProfile)
+    {
+        ApplyDamageInternal(damageProfile.amount, true);
+    }
+
+    public void ApplyDamageLocalOnly(int damage)
+    {
+        ApplyDamageInternal(damage, false);
+    }
+
 
     /// <summary>
     /// 캐릭터의 체력을 회복시킵니다.
@@ -107,4 +118,40 @@ public class CharacterHealth : MonoBehaviour, IBattleActor
         damageReductionFactor = 0f;
         Debug.Log("피해 감소 효과가 종료되었습니다.");
     }
+    private void ApplyDamageInternal(int damage, bool tryNetworkSync)
+    {
+        if (IsDead())
+            return;
+
+        if (tryNetworkSync && TryBroadcastDamage(damage))
+            return;
+
+        ApplyDamageLocal(damage);
+    }
+
+    private bool TryBroadcastDamage(int damage)
+    {
+        if (photonView == null || !PhotonNetwork.InRoom)
+            return false;
+
+        photonView.RPC(nameof(RPC_CF_ApplyDamage), RpcTarget.All, damage);
+        return true;
+    }
+
+    [PunRPC]
+    private void RPC_CF_ApplyDamage(int damage)
+    {
+        ApplyDamageLocal(damage);
+    }
+
+    private void ApplyDamageLocal(int damage)
+    {
+        int finalDamage = Mathf.RoundToInt(Mathf.Abs(damage) * (1 - damageReductionFactor));
+        currentHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
+        OnHealthChanged?.Invoke(finalDamage, currentHP, maxHP);
+
+        if (currentHP <= 0)
+            OnDied?.Invoke();
+    }
+
 }

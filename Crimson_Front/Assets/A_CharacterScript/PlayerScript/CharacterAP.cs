@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using Photon.Pun;
 
 /// <summary>
 /// 캐릭터의 행동력(AP)을 관리합니다.
@@ -12,6 +13,8 @@ public class CharacterAP : MonoBehaviour
     [Tooltip("턴마다 회복되는 AP 양")]
     public int basicAttackAPCost = 10; // [추가] 기본 공격 AP 소모량
     public int apRegenPerTurn = 100;
+
+    private PhotonView photonView;
 
     /// <summary>
     /// AP가 변경될 때 호출됩니다. (현재 AP, 최대 AP)
@@ -34,6 +37,7 @@ public class CharacterAP : MonoBehaviour
     public int MaxAP => maxAP;
     private void Awake()
     {
+        photonView = GetComponent<PhotonView>() ?? GetComponentInParent<PhotonView>();
         currentAP = maxAP;
     }
 
@@ -51,13 +55,12 @@ public class CharacterAP : MonoBehaviour
     {
         if (currentAP < amount)
         {
-            Debug.LogWarning($"AP 부족! 현재: {currentAP}, 필요: {amount}");
+            Debug.LogWarning($"[CharacterAP] Not enough AP (current: {currentAP}, required: {amount})");
             OnInsufficientAP?.Invoke();
             return false;
         }
 
-        currentAP -= amount;
-        OnAPChanged?.Invoke(currentAP, maxAP);
+        UpdateAP(currentAP - amount, true);
         return true;
     }
 
@@ -66,9 +69,8 @@ public class CharacterAP : MonoBehaviour
     /// </summary>
     public void RegenerateAPPerTurn()
     {
-        currentAP = Mathf.Min(currentAP + apRegenPerTurn, maxAP);
-        OnAPChanged?.Invoke(currentAP, maxAP);
-        Debug.Log($"AP 회복! 현재 AP: {currentAP}");
+        UpdateAP(currentAP + apRegenPerTurn, true);
+        Debug.Log($"[CharacterAP] Regenerated. Current AP: {currentAP}");
     }
 
     /// <summary>
@@ -84,7 +86,35 @@ public class CharacterAP : MonoBehaviour
     /// </summary>
     public void SetAP(int value)
     {
-        currentAP = Mathf.Clamp(value, 0, maxAP);
+        UpdateAP(value, true);
+    }
+
+    private void UpdateAP(int desiredValue, bool notifyListeners)
+    {
+        currentAP = Mathf.Clamp(desiredValue, 0, maxAP);
+        if (notifyListeners)
+        {
+            OnAPChanged?.Invoke(currentAP, maxAP);
+        }
+
+        BroadcastAPSync();
+    }
+
+    private void BroadcastAPSync()
+    {
+        if (photonView == null || !PhotonNetwork.InRoom)
+            return;
+
+        if (!(photonView.IsMine || PhotonNetwork.IsMasterClient))
+            return;
+
+        photonView.RPC(nameof(RPC_CF_SyncAP), RpcTarget.Others, currentAP);
+    }
+
+    [PunRPC]
+    private void RPC_CF_SyncAP(int syncedValue)
+    {
+        currentAP = Mathf.Clamp(syncedValue, 0, maxAP);
         OnAPChanged?.Invoke(currentAP, maxAP);
     }
 }
