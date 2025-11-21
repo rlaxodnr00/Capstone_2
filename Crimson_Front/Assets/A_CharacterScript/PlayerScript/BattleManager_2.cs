@@ -168,7 +168,7 @@ public class BattleManager_Old : MonoBehaviourPunCallbacks
         manager = GetComponentInChildren<T>();
         if (manager == null)
         {
-            manager = FindObjectOfType<T>();
+            manager = FindFirstObjectByType<T>();
         }
     }
 

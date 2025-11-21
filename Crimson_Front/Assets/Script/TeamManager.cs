@@ -313,7 +313,9 @@ public class TeamManager : MonoBehaviourPunCallbacks
         // 우선순위 4: TilemapHillsGenerator의 spawnMarkersRoot에서 검색
         if (blueTeamSpawnMarkers.Count == 0 || redTeamSpawnMarkers.Count == 0)
         {
-            TilemapHillsGenerator generator = FindObjectOfType<TilemapHillsGenerator>();
+            //TilemapHillsGenerator generator = FindObjectOfType<TilemapHillsGenerator>();
+            TilemapHillsGenerator generator = FindFirstObjectByType<TilemapHillsGenerator>();
+            
             if (generator != null && generator.spawnMarkersRoot != null)
             {
                 Debug.Log("[AllTestScene] TilemapHillsGenerator.spawnMarkersRoot에서 검색 중...");
@@ -674,6 +676,28 @@ public class TeamManager : MonoBehaviourPunCallbacks
     }
 
     /// <summary>
+    /// 현재 로컬 플레이어가 소유한(IsMine == true) 스폰된 캐릭터들의 GameObject 리스트를 반환합니다.
+    /// </summary>
+    /// <returns>로컬 플레이어의 캐릭터 리스트</returns>
+    public List<GameObject> GetMySpawnedCharacters()
+    {
+        TryPopulateFromRoomProperties(); // 최신 상태를 반영하기 위해 호출
+
+        List<GameObject> myChars = new List<GameObject>();
+        foreach (GameObject character in spawnedCharacters)
+        {
+            if (character == null) continue;
+
+            PhotonView pv = character.GetComponent<PhotonView>();
+            if (pv != null && pv.IsMine)
+            {
+                myChars.Add(character);
+            }
+        }
+        Debug.Log($"[TeamManager] 로컬 플레이어(Actor#{PhotonNetwork.LocalPlayer.ActorNumber})의 캐릭터 {myChars.Count}개를 찾았습니다. (GetMySpawnedCharacters)");
+        return myChars;
+    }
+    /// <summary>
     /// 로컬 플레이어가 소유한 스폰된 캐릭터 GameObject 리스트를 반환합니다.
     /// </summary>
     public List<GameObject> GetLocalPlayerSpawnedCharacters()
@@ -735,7 +759,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
         int seed = (int)PhotonNetwork.CurrentRoom.CustomProperties[PropMapSeed];
 
-        var generator = FindObjectOfType<TilemapHillsGenerator>();
+        var generator = FindFirstObjectByType<TilemapHillsGenerator>();
         if (generator != null)
         {
             generator.randomizeSeed = false;
@@ -774,7 +798,7 @@ public class TeamManager : MonoBehaviourPunCallbacks
         {
             try
             {
-                var tm = FindObjectOfType<TurnManager>();
+                var tm = FindFirstObjectByType<TurnManager>();
                 if (tm != null)
                 {
                     tm.StartBattle(GetAllSpawnedCharacters());

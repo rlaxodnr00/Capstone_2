@@ -1,0 +1,5 @@
+Layer에서 BlueTeam, RedTeam추가 (대소문자 구분 필수)
+
+Edit > Project Settings > Physics2D에서
+RedTeam, RedTeam 체크박스 해제
+BlueTeam, BlueTeam 체크박스 해제

@@ -156,8 +156,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
         PhotonView view = PhotonView.Find(nextTurnViewID);
         if (view == null)
         {
-            Log($"ViewID {nextTurnViewID}를 찾을 수 없어 턴을 스킵합니다. (캐릭터 사망 또는 퇴장)");
-            StartNextTurn(); // 즉시 다음 턴 재시도
+            // [사망 처리] 캐릭터가 파괴되어 PhotonView를 찾을 수 없는 경우,
+            // 타임라인에서 해당 캐릭터를 제거하고 즉시 다음 턴을 다시 시도합니다.
+            // [수정] RemoveCharacter 호출을 제거하고, 단순히 다음 턴을 시작하도록 되돌립니다.
+            Log($"ViewID {nextTurnViewID}를 찾을 수 없어 턴을 스킵합니다. (캐릭터 사망 또는 퇴장 가능성)");
+            // timelineCalculator.RemoveCharacter(nextTurnViewID);
+            StartNextTurn(); 
             return;
         }
 
@@ -217,12 +221,6 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
-        if (PhotonNetwork.IsMasterClient)
-        {
-            EndTurn();
-            return;
-        }
-
         if (photonView == null)
         {
             Log("PhotonView를 찾을 수 없어 턴 종료 요청을 전송할 수 없습니다.");
@@ -230,11 +228,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         LogVerbose($"턴 종료 요청을 마스터 클라이언트에게 전송합니다. 요청자 Actor#{PhotonNetwork.LocalPlayer?.ActorNumber ?? -1}");
-        photonView.RPC(nameof(RPC_RequestEndTurn), RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber);
+        // 마스터/클라이언트 구분 없이 모든 턴 종료 요청은 RPC를 통해 마스터가 처리하도록 통일합니다.
+        // 이렇게 하면 모든 요청이 동일한 검증 로직을 거치게 됩니다.
+        photonView.RPC(nameof(RPC_RequestEndTurn), RpcTarget.MasterClient);
     }
 
     [PunRPC]
-    private void RPC_RequestEndTurn(int requestingActorNumber, PhotonMessageInfo messageInfo)
+    private void RPC_RequestEndTurn(PhotonMessageInfo messageInfo)
     {
         if (!PhotonNetwork.IsMasterClient)
         {
@@ -243,17 +243,19 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (currentTurnView == null)
         {
-            Log($"턴 종료 요청을 수신했지만 currentTurnView가 null입니다. 요청자 Actor#{requestingActorNumber}");
+            Log($"턴 종료 요청을 수신했지만 currentTurnView가 null입니다. 요청자 Actor#{messageInfo.Sender.ActorNumber}");
             return;
         }
 
-        if (currentTurnView.OwnerActorNr != requestingActorNumber)
+        // RPC를 보낸 플레이어(messageInfo.Sender)가 현재 턴의 캐릭터 소유자인지 확인합니다.
+        // 이렇게 하면 다른 플레이어가 임의로 턴을 종료시키는 것을 방지할 수 있습니다.
+        if (currentTurnView.OwnerActorNr != messageInfo.Sender.ActorNumber)
         {
-            Log($"턴 종료 요청을 무시합니다. 요청자 Actor#{requestingActorNumber}, 현재 턴 소유자 Actor#{currentTurnView.OwnerActorNr}, 송신자 Actor#{messageInfo.Sender?.ActorNumber ?? -1}");
+            Log($"[보안] 턴 종료 요청을 무시합니다. 요청자(송신자): Actor#{messageInfo.Sender.ActorNumber}, 현재 턴 소유자: Actor#{currentTurnView.OwnerActorNr}");
             return;
         }
 
-        LogVerbose($"턴 종료 요청 수락 - 요청자 Actor#{requestingActorNumber}, 송신자 Actor#{messageInfo.Sender?.ActorNumber ?? -1}");
+        LogVerbose($"턴 종료 요청 수락 - 요청자 Actor#{messageInfo.Sender.ActorNumber}");
         EndTurn();
     }
 
@@ -481,4 +483,3 @@ public class TurnManager : MonoBehaviourPunCallbacks
         photonView.RPC(nameof(RPC_NotifySpeedChange), RpcTarget.MasterClient, viewID, newSpeed);
     }
 }
-

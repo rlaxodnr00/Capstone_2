@@ -103,6 +103,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         if (turnManager != null)
         {
             turnManager.OnTurnStarted += HandleTurnStarted;
+            // BattleManager가 CharacterManager에게 현재 턴 캐릭터를 알리도록 수정
             turnManager.OnTurnTimerChanged += HandleTurnTimerChanged;
             turnManager.OnTurnPreviewUpdated += HandleTurnPreviewUpdated;
         }
@@ -141,14 +142,21 @@ public class BattleManager : MonoBehaviourPunCallbacks
         TransitionState(BattleState.SpawningCharacters);
         yield return TeamManager.SpawnAllCharacters();
 
-        // 5. 턴 시스템 시작
-        TransitionState(BattleState.BattleInProgress);
-        turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
-
-        // CharacterManager 초기화
+        // 5. CharacterManager 초기화 (모든 클라이언트에서 각자 실행)
+        // 턴 시스템보다 먼저 초기화하여 UI나 카메라가 잘못된 대상을 참조하는 것을 방지합니다.
         if (characterManager != null)
         {
-            characterManager.Initialize(TeamManager.GetLocalPlayerSpawnedCharacters());
+            // 이 메서드는 현재 로컬 플레이어가 소유한(IsMine) 캐릭터 GameObject 리스트를 반환합니다.
+            List<GameObject> myCharacters = TeamManager.GetMySpawnedCharacters();
+            characterManager.Initialize(myCharacters);
+        }
+
+        // 6. 턴 시스템 시작 (마스터 클라이언트만 실행)
+        TransitionState(BattleState.BattleInProgress);
+        // 마스터 클라이언트만 전투 시작을 명령하여 모든 클라이언트의 턴 순서가 동일하도록 보장합니다.
+        if (PhotonNetwork.IsMasterClient) 
+        {
+            turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
         }
     }
 
@@ -174,7 +182,8 @@ public class BattleManager : MonoBehaviourPunCallbacks
         manager = GetComponentInChildren<T>();
         if (manager == null)
         {
-            manager = FindObjectOfType<T>();
+            manager = FindFirstObjectByType<T>();
+            //manager = FindObjectOfType<T>();
         }
     }
 
@@ -187,6 +196,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         if (character == null)
         {
             Debug.LogWarning($"{LogPrefix} TurnManager에서 null 캐릭터로 턴 시작 알림이 도착했습니다.");
+            // 캐릭터가 null이더라도 CharacterManager와 UIController를 호출하여 상태를 초기화/갱신합니다.
         }
         else
         {
@@ -200,6 +210,15 @@ public class BattleManager : MonoBehaviourPunCallbacks
             }
         }
 
+        // [수정] CharacterManager 활성화 로직을 if-else 블록 밖으로 이동
+        // character가 null이더라도 호출하여 모든 캐릭터를 비활성화하도록 합니다.
+        if (characterManager != null)
+        {
+            characterManager.SetActiveTurnCharacter(character);
+        }
+
+        // [수정] UI 업데이트 로직을 if-else 블록 밖으로 이동
+        // character가 null일 때도 UI가 "unknown team"으로 갱신되도록 합니다.
         if (battleUIController != null)
         {
             if (string.IsNullOrWhiteSpace(className))
