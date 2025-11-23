@@ -45,18 +45,30 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     //룸 프로퍼티 동기화용 상수
     private const string PropTurnPreview = "TurnPreview";
+    private const string PropGameEnded = "GameEnded";
+
+    //게임 종료 및 승패 판별 관련
+    public enum GameResult
+    {
+        Win,
+        Lose,
+        Draw
+    }
+
+    public event Action<GameResult> OnGameEnded;
+
+    private bool isGameEnded = false;
 
     private void Awake()
     {
+        // 씬이 새로 로드될 때마다 새로운 매니저가 권력을 잡도록 변경합니다.
         if (Instance != null && Instance != this)
         {
-            Debug.LogWarning($"{LogPrefix} 중복 인스턴스가 감지되어 새로운 오브젝트를 제거합니다.");
-            Destroy(gameObject);
-            return;
+            // 혹시라도 이전 씬에서 살아남은 인스턴스가 있다면, 그 녀석을 죽입니다.
+            Destroy(Instance.gameObject);
         }
-
         Instance = this;
-        DontDestroyOnLoad(gameObject);
+        // DontDestroyOnLoad(gameObject);
     }
 
     private void OnDestroy()
@@ -126,6 +138,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
+        // 게임 종료 상태 확인
+        if (isGameEnded)
+        {
+            LogVerbose("게임이 이미 종료되어 턴을 시작하지 않습니다.");
+            return;
+        }
+
         // timelineCalculator null 체크
         if (timelineCalculator == null)
         {
@@ -135,10 +154,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         // 게임 종료 조건 확인
-        if (timelineCalculator.IsGameEndConditionMet())
+        if (CheckGameEndConditions())
         {
-            Log($"게임 종료 조건 도달 (라운드: {timelineCalculator.GetCurrentRound()}). 턴을 시작하지 않습니다.");
-            // TODO: 여기서 게임 종료 로직 (예: RPC)을 호출합니다.
+            Log($"게임 종료 조건 도달 (라운드: {timelineCalculator.GetCurrentRound()}). 게임 종료 처리합니다.");
+            HandleGameEnd();
             return;
         }
 
@@ -211,6 +230,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     public void RequestEndTurn()
     {
+        if (isGameEnded)
+        {
+            LogVerbose("게임이 종료되어 턴 종료를 요청할 수 없습니다.");
+            return;
+        }
+
         if (!IsLocalPlayersTurn())
         {
             LogVerbose("RequestEndTurn 호출 - 현재 로컬 플레이어의 턴이 아닙니다.");
@@ -303,8 +328,9 @@ public class TurnManager : MonoBehaviourPunCallbacks
         bool turnViewChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnView);
         bool endTimeChanged = propertiesThatChanged.ContainsKey(PropCurrentTurnEndTime);
         bool previewChanged = propertiesThatChanged.ContainsKey(PropTurnPreview);
+        bool gameEndedChanged = propertiesThatChanged.ContainsKey(PropGameEnded);
 
-        if (!turnViewChanged && !endTimeChanged && !previewChanged)
+        if (!turnViewChanged && !endTimeChanged && !previewChanged && !gameEndedChanged)
         {
             return;
         }
@@ -332,6 +358,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
             // UI가 구독할 이벤트를 호출합니다.
             OnTurnPreviewUpdated?.Invoke(previewList);
+        }
+
+        // 게임 종료 프로퍼티가 변경되면 게임 종료 처리
+        if (gameEndedChanged)
+        {
+            bool gameEnded = (bool)propertiesThatChanged[PropGameEnded];
+            if (gameEnded && !isGameEnded)
+            {
+                Log("룸 프로퍼티 업데이트 - GameEnded: true");
+                ProcessGameEnd();
+            }
         }
     }
 
@@ -398,6 +435,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     private void Update()
     {
+        // 게임 종료 시 업데이트 중단
+        if (isGameEnded)
+        {
+            return;
+        }
+
         if (currentTurnEndTime <= 0 || currentTurnView == null)
         {
             return;
@@ -480,5 +523,224 @@ public class TurnManager : MonoBehaviourPunCallbacks
         // RPC를 마스터 클라이언트에게 전송
         photonView.RPC(nameof(RPC_NotifySpeedChange), RpcTarget.MasterClient, viewID, newSpeed);
     }
+
+    #region 게임 종료 및 승패 판별
+
+    /// <summary>
+    /// 게임 종료 조건을 확인합니다.
+    /// 1. 제한 턴까지 도달
+    /// 2. 한 쪽 팀 캐릭터 전원이 체력 0
+    /// </summary>
+    private bool CheckGameEndConditions()
+    {
+        if (isGameEnded) return true;
+
+        // 조건 1: 제한 턴까지 도달
+        if (timelineCalculator != null && timelineCalculator.IsGameEndConditionMet())
+        {
+            Log("게임 종료 조건: 제한 턴 도달");
+            return true;
+        }
+
+        // 조건 2: 한 쪽 팀 캐릭터 전원이 체력 0
+        if (CheckTeamAllDead())
+        {
+            Log("게임 종료 조건: 한 쪽 팀 전원 사망");
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 한 쪽 팀의 모든 캐릭터가 사망했는지 확인합니다.
+    /// </summary>
+    private bool CheckTeamAllDead()
+    {
+        if (battleCharacters == null || battleCharacters.Count == 0)
+        {
+            return false;
+        }
+
+        // TeamManager를 통해 팀 정보 가져오기
+        TeamManager teamManager = FindObjectOfType<TeamManager>();
+        if (teamManager == null)
+        {
+            LogVerbose("TeamManager를 찾을 수 없어 팀별 사망 확인을 건너뜁니다.");
+            return false;
+        }
+
+        // 팀별로 살아있는 캐릭터 수 확인
+        Dictionary<TeamManager.TeamSide, int> aliveCountByTeam = new Dictionary<TeamManager.TeamSide, int>();
+        Dictionary<TeamManager.TeamSide, int> totalCountByTeam = new Dictionary<TeamManager.TeamSide, int>();
+
+        foreach (GameObject character in battleCharacters)
+        {
+            if (character == null) continue;
+
+            PhotonView view = character.GetComponent<PhotonView>();
+            if (view == null) continue;
+
+            // 플레이어의 팀 정보 가져오기
+            int ownerActorNr = view.OwnerActorNr;
+            if (!teamManager.PlayerTeams.TryGetValue(ownerActorNr, out TeamManager.TeamSide team))
+            {
+                continue;
+            }
+
+            // 팀별 총 캐릭터 수 증가
+            if (!totalCountByTeam.ContainsKey(team))
+            {
+                totalCountByTeam[team] = 0;
+                aliveCountByTeam[team] = 0;
+            }
+            totalCountByTeam[team]++;
+
+            // 살아있는 캐릭터 수 확인
+            CharacterHealth health = character.GetComponent<CharacterHealth>();
+            if (health != null && !health.IsDead())
+            {
+                aliveCountByTeam[team]++;
+            }
+        }
+
+        // 한 팀이라도 모든 캐릭터가 사망했는지 확인
+        foreach (var team in totalCountByTeam.Keys)
+        {
+            int total = totalCountByTeam[team];
+            int alive = aliveCountByTeam.ContainsKey(team) ? aliveCountByTeam[team] : 0;
+
+            if (total > 0 && alive == 0)
+            {
+                Log($"팀 {team}의 모든 캐릭터({total}명)가 사망했습니다.");
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// 게임 종료를 처리하고 승패를 판별합니다.
+    /// </summary>
+    private void HandleGameEnd()
+    {
+        if (isGameEnded) return;
+
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            Log("게임 종료 처리는 마스터 클라이언트만 수행합니다.");
+            return;
+        }
+
+        Log("게임 종료 처리 시작 - 방을 닫습니다.");
+
+        // 방 닫기
+        PhotonNetwork.CurrentRoom.IsOpen = false;
+        PhotonNetwork.CurrentRoom.IsVisible = false;
+
+        // 룸 프로퍼티 설정 -> 이게 마스터 자신의 OnRoomPropertiesUpdate도 호출합니다
+        Hashtable props = new Hashtable
+        {
+            { "GameEnded", true }
+        };
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+    }
+
+    /// <summary>
+    /// 양측 팀의 체력을 합산하여 승패를 판별합니다.
+    /// 각 클라이언트에서 자신의 팀 기준으로 결과를 계산합니다.
+    /// </summary>
+    private GameResult DetermineGameResult()
+    {
+        TeamManager teamManager = FindObjectOfType<TeamManager>();
+        if (teamManager == null)
+        {
+            Log("TeamManager를 찾을 수 없어 무승부로 처리합니다.");
+            return GameResult.Draw;
+        }
+
+        // 팀별 체력 합산
+        Dictionary<TeamManager.TeamSide, int> totalHealthByTeam = new Dictionary<TeamManager.TeamSide, int>();
+
+        foreach (GameObject character in battleCharacters)
+        {
+            if (character == null) continue;
+
+            PhotonView view = character.GetComponent<PhotonView>();
+            if (view == null) continue;
+
+            int ownerActorNr = view.OwnerActorNr;
+            if (!teamManager.PlayerTeams.TryGetValue(ownerActorNr, out TeamManager.TeamSide team))
+            {
+                continue;
+            }
+
+            CharacterHealth health = character.GetComponent<CharacterHealth>();
+            if (health == null) continue;
+
+            if (!totalHealthByTeam.ContainsKey(team))
+            {
+                totalHealthByTeam[team] = 0;
+            }
+
+            totalHealthByTeam[team] += health.CurrentHP;
+        }
+
+        // 로컬 플레이어의 팀 확인
+        int localActorNr = PhotonNetwork.LocalPlayer?.ActorNumber ?? -1;
+        if (!teamManager.PlayerTeams.TryGetValue(localActorNr, out TeamManager.TeamSide myTeam))
+        {
+            Log("로컬 플레이어의 팀 정보를 찾을 수 없어 무승부로 처리합니다.");
+            return GameResult.Draw;
+        }
+
+        // 팀별 체력 비교
+        int blueHealth = totalHealthByTeam.ContainsKey(TeamManager.TeamSide.Blue) ? totalHealthByTeam[TeamManager.TeamSide.Blue] : 0;
+        int redHealth = totalHealthByTeam.ContainsKey(TeamManager.TeamSide.Red) ? totalHealthByTeam[TeamManager.TeamSide.Red] : 0;
+
+        Log($"팀별 체력 합산 - Blue: {blueHealth}, Red: {redHealth}, 내 팀: {myTeam}");
+
+        if (blueHealth > redHealth)
+        {
+            return myTeam == TeamManager.TeamSide.Blue ? GameResult.Win : GameResult.Lose;
+        }
+        else if (redHealth > blueHealth)
+        {
+            return myTeam == TeamManager.TeamSide.Red ? GameResult.Win : GameResult.Lose;
+        }
+        else
+        {
+            return GameResult.Draw;
+        }
+    }
+
+    /// <summary>
+    /// 게임 종료를 처리합니다. (모든 클라이언트에서 호출)
+    /// 각 클라이언트가 자신의 팀 기준으로 결과를 계산합니다.
+    /// </summary>
+    private void ProcessGameEnd()
+    {
+        if (isGameEnded) return;
+        isGameEnded = true;
+
+        // 각 클라이언트에서 자신의 결과 계산
+        GameResult result = DetermineGameResult();
+        Log($"게임 종료 처리 - 결과: {result} (Actor#{PhotonNetwork.LocalPlayer?.ActorNumber ?? -1})");
+        Log($"[Check] 이벤트를 발생시킵니다. 구독자 수 확인 필요. 결과: {result}");
+
+        // 이벤트 발생 (CF_BattleUIController에서 구독)
+        OnGameEnded?.Invoke(result);
+    }
+
+    /// <summary>
+    /// 게임이 종료되었는지 확인합니다.
+    /// </summary>
+    public bool IsGameEnded()
+    {
+        return isGameEnded;
+    }
+
+    #endregion
 }
 

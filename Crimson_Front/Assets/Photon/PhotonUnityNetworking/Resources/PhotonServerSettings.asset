@@ -60,6 +60,7 @@ MonoBehaviour:
   - RPC_TakeDamage
   - RPC_RequestEndTurn
   - RPC_NotifySpeedChange
+  - RPC_OnGameEnded
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1

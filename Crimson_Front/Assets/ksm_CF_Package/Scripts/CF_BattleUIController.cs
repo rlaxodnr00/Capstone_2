@@ -1,10 +1,13 @@
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
+using System.Collections;
+using Photon.Pun;
+using Photon.Realtime;
 
 public enum BattleUIState { Main, Angle, Power, Move }
 
-public class CF_BattleUIController : MonoBehaviour
+public class CF_BattleUIController : MonoBehaviourPunCallbacks
 {
     [Header("Main Panels")]
     public GameObject panelMain;
@@ -28,10 +31,18 @@ public class CF_BattleUIController : MonoBehaviour
     [Header("Controls")]
     [SerializeField] private Button turnEndButton;
 
+    [Header("Game End UI")]
+    [SerializeField] private GameObject gameEndPanel;
+    [SerializeField] private TextMeshProUGUI resultText;
+    [SerializeField] private TextMeshProUGUI countdownText;
+    [SerializeField] private GameObject inputBlocker;
+
     private float lastTimerValue = -1f;
     private float lastTimerTotal = -1f;
     private string lastTurnOwnerText = null;
     private float targetFillAmount = 1f;
+    private bool isGameEnded = false;
+    private bool shouldLoadMainMenu = false;
 
     private void Awake()
     {
@@ -91,7 +102,24 @@ public class CF_BattleUIController : MonoBehaviour
         panelMove.SetActive(s==BattleUIState.Move);
     }
 
-    void Start() { SetState(BattleUIState.Main); }
+    void Start()
+    {
+        SetState(BattleUIState.Main);
+
+        // 게임 종료 UI 초기화
+        if (gameEndPanel != null)
+        {
+            gameEndPanel.SetActive(false);
+        }
+        if (countdownText != null)
+        {
+            countdownText.text = "";
+        }
+        if (resultText != null)
+        {
+            resultText.text = "";
+        }
+    }
     
     public void OnClickToMain()  => SetState(BattleUIState.Main);
     public void OnClickToAngle() => SetState(BattleUIState.Angle);
@@ -100,18 +128,53 @@ public class CF_BattleUIController : MonoBehaviour
 
     private void OnEnable()
     {
-        if (turnEndButton != null)
+        // TurnManager 이벤트 구독
+        if (TurnManager.Instance != null)
         {
-            turnEndButton.onClick.AddListener(HandleTurnEndButtonClicked);
+            TurnManager.Instance.OnGameEnded += HandleGameEnd;
         }
+        else
+        {
+            Debug.LogWarning("[CF_BattleUIController] TurnManager 인스턴스를 찾을 수 없습니다. 게임 종료 이벤트를 구독할 수 없습니다.");
+        }
+
+        if (turnEndButton != null) turnEndButton.onClick.AddListener(HandleTurnEndButtonClicked);
+
     }
 
     private void OnDisable()
     {
-        if (turnEndButton != null)
+        // TurnManager 이벤트 구독 해제
+        if (TurnManager.Instance != null)
         {
-            turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
+            TurnManager.Instance.OnGameEnded -= HandleGameEnd;
         }
+
+        if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
+    }
+
+    private void OnDestroy()
+    {
+        // TurnManager 이벤트 구독 해제
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnGameEnded -= HandleGameEnd;
+        }
+    }
+
+    private IEnumerator Co_SubscribeToTurnManager()
+    {
+    // TurnManager.Instance가 생성될 때까지 대기
+    while (TurnManager.Instance == null)
+    {
+        yield return null; 
+    }
+
+    // 중복 구독 방지를 위해 뺐다가 다시 연결
+    TurnManager.Instance.OnGameEnded -= HandleGameEnd;
+    TurnManager.Instance.OnGameEnded += HandleGameEnd;
+
+    Debug.Log("[CF_BattleUIController] TurnManager 이벤트 구독 완료!");
     }
 
     public void UpdateTurnTimer(float secondsRemaining, float totalSeconds)
@@ -169,6 +232,12 @@ public class CF_BattleUIController : MonoBehaviour
 
     private void Update()
     {
+        // 게임 종료 시 UI 업데이트 중단
+        if (isGameEnded)
+        {
+            return;
+        }
+
         // timerFillImage가 할당되었는지 확인
         if (timerFillImage == null)
         {
@@ -190,11 +259,22 @@ public class CF_BattleUIController : MonoBehaviour
 
     private void HandleTurnEndButtonClicked()
     {
+        // 게임 종료 시 턴 종료 버튼 비활성화
+        if (isGameEnded)
+        {
+            return;
+        }
+
         TurnManager turnManager = TurnManager.Instance;
 
         if (turnManager == null)
         {
             Debug.LogWarning("[CF_BattleUIController] TurnManager 인스턴스를 찾을 수 없어 턴 종료 요청을 수행할 수 없습니다.");
+            return;
+        }
+
+        if (turnManager.IsGameEnded())
+        {
             return;
         }
 
@@ -206,4 +286,167 @@ public class CF_BattleUIController : MonoBehaviour
 
         turnManager.RequestEndTurn();
     }
+
+    #region 게임 종료 처리
+
+    /// <summary>
+    /// 게임 종료 이벤트를 처리하고 연출을 시작합니다.
+    /// </summary>
+    private void HandleGameEnd(TurnManager.GameResult result)
+    {
+        if (isGameEnded) return;
+        isGameEnded = true;
+
+        Debug.Log($"[CF_BattleUIController] 게임 종료 - 결과: {result}");
+
+        // 플레이어 입력 막기
+        if (inputBlocker != null)
+        {
+            inputBlocker.SetActive(true);
+        }
+
+        // 결과 텍스트 설정
+        string resultString = result switch
+        {
+            TurnManager.GameResult.Win => "Win",
+            TurnManager.GameResult.Lose => "Lose",
+            TurnManager.GameResult.Draw => "Draw",
+            _ => "Unknown"
+        };
+
+        if (resultText != null)
+        {
+            resultText.text = resultString;
+        }
+
+        // 게임 종료 패널 표시
+        if (gameEndPanel != null)
+        {
+            gameEndPanel.SetActive(true);
+        }
+
+        // 카운트다운 시작
+        StartCoroutine(CountdownCoroutine());
+    }
+
+    /// <summary>
+    /// 10초 카운트다운을 진행하고 0초가 되면 메인 화면으로 이동합니다.
+    /// </summary>
+    private IEnumerator CountdownCoroutine()
+    {
+        int countdown = 10;
+
+        while (countdown > 0)
+        {
+            if (countdownText != null)
+            {
+                countdownText.text = countdown.ToString();
+            }
+
+            yield return new WaitForSecondsRealtime(1f);
+            countdown--;
+        }
+
+        // 0초 표시
+        if (countdownText != null)
+        {
+            countdownText.text = "0";
+        }
+
+        yield return new WaitForSeconds(0.5f);
+
+        // 메인 화면으로 이동
+        LoadMainMenu();
+    }
+
+    /// <summary>
+    /// 메인 화면으로 이동합니다.
+    /// </summary>
+    private void LoadMainMenu()
+    {
+        Debug.Log("[CF_BattleUIController] 메인 화면으로 이동합니다.");
+
+        // Photon 룸에서 나가기
+        if (PhotonNetwork.InRoom)
+        {
+            shouldLoadMainMenu = true;
+            PhotonNetwork.LeaveRoom();
+            
+            // OnLeftRoom이 호출되지 않을 경우를 대비해 타임아웃 설정
+            StartCoroutine(LoadMainMenuTimeout());
+        }
+        else
+        {
+            // 이미 룸에 없으면 바로 씬 전환
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+    }
+
+    /// <summary>
+    /// OnLeftRoom이 호출되지 않을 경우를 대비한 타임아웃 코루틴
+    /// </summary>
+    private IEnumerator LoadMainMenuTimeout()
+    {
+        yield return new WaitForSeconds(2f);
+        
+        if (shouldLoadMainMenu)
+        {
+            Debug.LogWarning("[CF_BattleUIController] OnLeftRoom 타임아웃 - 강제로 메인 메뉴로 이동합니다.");
+            shouldLoadMainMenu = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+    }
+
+    #region Photon Callbacks
+
+    /// <summary>
+    /// 룸을 나간 후 호출되는 콜백입니다.
+    /// 여기서 메인 메뉴로 씬을 전환합니다.
+    /// </summary>
+    public override void OnLeftRoom()
+    {
+        Debug.Log("[CF_BattleUIController] OnLeftRoom 콜백 - 메인 메뉴로 전환합니다.");
+
+        if (shouldLoadMainMenu)
+        {
+            shouldLoadMainMenu = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+    }
+
+    /// <summary>
+    /// 다른 플레이어가 방을 나갔을 때 호출됩니다.
+    /// 마스터가 먼저 나가면 클라이언트도 게임 종료 처리를 합니다.
+    /// </summary>
+    public override void OnPlayerLeftRoom(Player otherPlayer)
+    {
+        Debug.Log($"[CF_BattleUIController] 플레이어 퇴장: Actor#{otherPlayer.ActorNumber}");
+
+        // 게임이 종료되지 않았고, 다른 플레이어가 나갔다면 게임 종료 처리
+        if (!isGameEnded)
+        {
+            Debug.Log("[CF_BattleUIController] 다른 플레이어가 나가서 게임을 종료합니다.");
+            Debug.Log("상대방의 이탈로 인한 부전승 처리");
+            HandleGameEnd(TurnManager.GameResult.Win);
+        }
+    }
+
+    /// <summary>
+    /// 연결이 끊어졌을 때 호출됩니다.
+    /// </summary>
+    public override void OnDisconnected(DisconnectCause cause)
+    {
+        Debug.LogWarning($"[CF_BattleUIController] 연결 끊김: {cause}");
+
+        // 연결이 끊어졌을 때도 메인 메뉴로 이동
+        if (shouldLoadMainMenu)
+        {
+            shouldLoadMainMenu = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
+    }
+
+    #endregion
+
+    #endregion
 }
