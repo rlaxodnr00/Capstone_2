@@ -906,6 +906,9 @@ GameObject:
   - component: {fileID: -4213438575970223299}
   - component: {fileID: -1394826515334966193}
   - component: {fileID: -5162409119826835110}
+  - component: {fileID: -6870781679750336215}
+  - component: {fileID: -1919300987786689071}
+  - component: {fileID: -869376267797360331}
   m_Layer: 0
   m_Name: Knight
   m_TagString: Untagged
@@ -1130,7 +1133,7 @@ MonoBehaviour:
   characterAP: {fileID: 0}
   weaponSwap: {fileID: 7423414607262525700}
   health: {fileID: 2942212632795505833}
-  spearPrefab: {fileID: 6949648718150288506, guid: 9e7ca4bae2c962f46810beac6abffe55, type: 3}
+  spearPrefabName: spear
   basicAttackAPCost: 15
   skillAPCosts: 96000000c80000002c010000
   launchForce: 20
@@ -1219,7 +1222,10 @@ MonoBehaviour:
   OwnershipTransfer: 1
   observableSearch: 2
   ObservedComponents:
+  - {fileID: 2942212632795505833}
+  - {fileID: 6913587576876321343}
   - {fileID: -1394826515334966193}
+  - {fileID: -6870781679750336215}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -1255,6 +1261,68 @@ MonoBehaviour:
   attack: 10
   defense: 0
   speed: 10
+--- !u!114 &-6870781679750336215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5978392560175330043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b8c4a61274f60b4ea5fb4299cfdbf14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowLayerWeightsInspector: 1
+  ShowParameterInspector: 1
+  m_SynchronizeParameters:
+  - Type: 4
+    SynchronizeType: 0
+    Name: Walk
+  - Type: 9
+    SynchronizeType: 0
+    Name: Attack
+  - Type: 9
+    SynchronizeType: 0
+    Name: Casting
+  - Type: 9
+    SynchronizeType: 0
+    Name: Hurt
+  - Type: 9
+    SynchronizeType: 0
+    Name: Die
+  - Type: 9
+    SynchronizeType: 0
+    Name: Victory
+  m_SynchronizeLayers:
+  - SynchronizeType: 0
+    LayerIndex: 0
+--- !u!114 &-1919300987786689071
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5978392560175330043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &-869376267797360331
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5978392560175330043}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23fb423756265d409eccd797ef0114b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rangedThreshold: 3
+  firePoint: {fileID: 0}
 --- !u!1 &5993463375615232238
 GameObject:
   m_ObjectHideFlags: 0

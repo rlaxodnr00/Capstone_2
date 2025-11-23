@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using Photon.Pun;
+using System;
 
 [RequireComponent(typeof(Animator))]
 public class PlayerAttackInput : MonoBehaviour
@@ -9,7 +10,7 @@ public class PlayerAttackInput : MonoBehaviour
     Animator anim;
     private PhotonView pv;
 
-    void Awake()
+    void Start()
     {
         anim = GetComponent<Animator>();
         pv = GetComponent<PhotonView>();
@@ -24,15 +25,11 @@ public class PlayerAttackInput : MonoBehaviour
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
 
-        // [문제 2 해결] 자신의 턴일 때만 공격 가능
-        if (NetworkTestTurnManager.Instance != null && !NetworkTestTurnManager.Instance.IsMyTurn())
-            return;
-
-        // 좌클릭 또는 Q키로 캐스팅 시작
-        if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Q))
-        {
-            anim.ResetTrigger("Attack");   // 혹시 남아 있으면 정리
-            anim.SetTrigger("Casting");    // ← 이제 캐스팅 상태로 진입
-        }
     }
+
+    public void OnEndTurnButton()
+    {
+        TurnManager.Instance.RequestEndTurn();
+    }
+
 }

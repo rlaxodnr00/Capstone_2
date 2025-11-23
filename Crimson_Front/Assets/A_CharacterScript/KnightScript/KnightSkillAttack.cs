@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Photon.Pun;
 
 /// <summary>
 /// 기사 스킬 컨트롤러(예시):
@@ -9,6 +10,7 @@ using UnityEngine;
 /// </summary>
 public enum KnightSkillType { RushingSpear, IronWall/*, DestructionHammer*/ }
 
+[RequireComponent(typeof(PhotonView))]
 public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 {
     [Header("참조")]
@@ -18,7 +20,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     public CharacterHealth health;            // (선택) IronWall 등 방어 스킬에 사용
 
     [Header("프리팹")]
-    public GameObject spearPrefab;            // 창 투사체 프리팹 (SpearProjectile 포함)
+    public string spearPrefabName;            // [수정] Resources 폴더에 있는 창 투사체 프리팹 이름
     //public GameObject hammerPrefab;           // 해머 투사체 프리팹 (HammerProjectile/HammerProjectileOwnerSafe 포함)
 
     [Header("스킬 설정")]
@@ -60,6 +62,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
+    private PhotonView pv;
     private KnightSkillType _currentSkill = KnightSkillType.RushingSpear;
     public KnightSkillType CurrentSkill
     {
@@ -77,6 +80,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
+        pv = GetComponent<PhotonView>();
     }
 
     #region ICharacterSkill 구현
@@ -139,12 +143,12 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         if (isPendingAttackSkill) // 스킬 공격
         {
             var skillType = (KnightSkillType)pendingSkillIndex;
-            if (skillType == KnightSkillType.RushingSpear) UseSpear(dirSign, pendingAngle, pendingPower);
-            else if (skillType == KnightSkillType.IronWall) UseIronWall(pendingPower);
+            if (skillType == KnightSkillType.RushingSpear) pv.RPC(nameof(UseSpearRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
+            else if (skillType == KnightSkillType.IronWall) pv.RPC(nameof(UseIronWallRPC), RpcTarget.All, pendingPower);
         }
         else // 기본 공격
         {
-            // 기사의 기본 공격은 원거리 UI를 사용하지만, 실제로는 근접 판정입니다.
+            // 근접 공격 판정은 공격을 시작한 클라이언트에서만 실행합니다.
             ApplyMeleeAttack();
         }
 
@@ -211,36 +215,42 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         });
     }
 
-    private void UseSpear(float dirSign, float angleDeg, float power)
+    [PunRPC]
+    private void UseSpearRPC(float dirSign, float angleDeg, float power)
     {
         // (A) 비주얼: 창으로 잠깐 스왑
-        weaponSwap?.SwapOnce(SkillVisual.Spear, revertDelay, this);
+        weaponSwap?.SwapOnce(SkillVisual.Spear, revertDelay);
 
         // (B) 투사체 생성/발사
-        if (spearPrefab && firePoint)
+        if (pv.IsMine && !string.IsNullOrEmpty(spearPrefabName) && firePoint)
         {
             float rad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
             Vector2 velocity = dir * (launchForce * Mathf.Clamp01(power));
 
-            var go = Instantiate(spearPrefab, firePoint.position, firePoint.rotation);
+            // [수정] PhotonNetwork.Instantiate를 사용하여 네트워크를 통해 투사체를 생성합니다.
+            // 프리팹은 반드시 "Resources" 폴더 안에 있어야 합니다.
+            var go = PhotonNetwork.Instantiate(spearPrefabName, firePoint.position, firePoint.rotation);
             var proj = go.GetComponent<SpearProjectile>();
             if (proj != null) proj.Launch(velocity, gameObject);
         }
     }
 
     // 파워 값에 따라 버프 지속시간이나 효과가 달라지도록 수정 가능
-    private void UseIronWall(float power)
+    [PunRPC]
+    private void UseIronWallRPC(float power)
     {
         // (A) 비주얼: 방패(쉴드) 스왑
-        weaponSwap?.SwapOnce(SkillVisual.Shield, revertDelay, this);
+        weaponSwap?.SwapOnce(SkillVisual.Shield, revertDelay);
 
-        // (B) 방어 버프(예시) — 프로젝트의 Health/버프 시스템에 맞게 교체
-        if (health != null)
+        // (B) 방어 버프는 소유자 클라이언트가 요청하여 모든 클라이언트에 동기화합니다.
+        if (pv.IsMine && health != null)
         {
             float duration = Mathf.Lerp(3f, 8f, power); // 파워에 따라 3~8초 지속
             float reduction = Mathf.Lerp(0.3f, 0.7f, power); // 파워에 따라 30%~70% 피해 감소
-            health.ApplyDamageReduction(reduction, duration);
+            
+            // [수정] CharacterHealth에 추가한 RPC 호출 함수를 사용합니다.
+            health.RequestDamageReduction(reduction, duration);
         }
     }
 
@@ -322,11 +332,12 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 
         foreach (var c in hits)
         {
-            // CharacterHealth 컴포넌트를 찾아 데미지를 적용합니다.
-            var enemyHealth = c.GetComponent<CharacterHealth>();
-            if (enemyHealth != null)
+            // [수정] CharacterCombat 컴포넌트를 찾아 데미지 적용을 '요청'합니다.
+            var enemyCombat = c.GetComponent<CharacterCombat>();
+            if (enemyCombat != null)
             {
-                enemyHealth.ApplyDamage(meleeAttackDamage);
+                // RequestTakeDamage는 내부적으로 RPC를 호출하여 모든 클라이언트의 체력을 동기화합니다.
+                enemyCombat.RequestTakeDamage(meleeAttackDamage, pv);
             }
         }
         Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {meleeAttackDamage} 데미지 적용.");

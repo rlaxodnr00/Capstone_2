@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections;
 
+// 미사용 수정 안함
+
 [RequireComponent(typeof(CharacterCombat))]
 [RequireComponent(typeof(CharacterAnimation))]
 public class PriestBasicAttack : MonoBehaviour
@@ -74,7 +76,7 @@ public class PriestBasicAttack : MonoBehaviour
             var enemyCombat = c.GetComponent<CharacterCombat>();
             if (enemyCombat != null)
             {
-                enemyCombat.TakeDamage(damage);
+                //enemyCombat.TakeDamage(damage);
                 continue;
             }
 

@@ -1,18 +1,20 @@
 using System.Collections;
 using UnityEngine;
+using Photon.Pun;
 
 public enum ThiefSkillType { ThrowingDagger, AmbushBomb }
 
+[RequireComponent(typeof(PhotonView))]
 public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 {
     [Header("참조")]
     public Transform firePoint;               // 발사/설치 기준 위치
     public CharacterAP characterAP;           // AP 관리 컴포넌트
-    public WeaponSwap2D weaponSwap;           // (선택) 비주얼 스왑 컴포넌트
 
     [Header("프리팹")]
-    public GameObject daggerPrefab;           // 단검 투사체 프리팹 (DaggerProjectile 포함)
-    public GameObject bombPrefab;             // 기습 폭탄 프리팹 (AmbushBomb 포함)
+    public string daggerPrefabName;           // [수정] Resources 폴더의 단검 투사체 프리팹 이름
+    public string bombPrefabName;             // [수정] Resources 폴더의 기습 폭탄 프리팹 이름
+
     [Header("스킬 설정")]
     public int basicAttackAPCost = 10; // 기본 공격 AP 소모량
     public int[] skillAPCosts = new int[] { 100, 250 }; // 스킬별 AP 소모량 (단검, 폭탄 순)
@@ -47,6 +49,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
+    private PhotonView pv;
     private ThiefSkillType _currentSkill = ThiefSkillType.ThrowingDagger;
     public ThiefSkillType CurrentSkill
     {
@@ -64,6 +67,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
+        pv = GetComponent<PhotonView>();
     }
 
     #region ICharacterSkill 구현
@@ -126,12 +130,18 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 
         if (isPendingAttackSkill)
         {
-            if ((ThiefSkillType)pendingSkillIndex == ThiefSkillType.ThrowingDagger) UseThrowingDagger(dirSign, pendingAngle, pendingPower);
+            var skillType = (ThiefSkillType)pendingSkillIndex;
+            if (skillType == ThiefSkillType.ThrowingDagger) 
+                pv.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
+            else if (skillType == ThiefSkillType.AmbushBomb)
+                pv.RPC(nameof(UseAmbushBombRPC), RpcTarget.All, pendingPower);
         }
         else // 기본 공격
         {
-            UseThrowingDagger(dirSign, pendingAngle, pendingPower);
+            pv.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
         }
+
+        isAttackPending = false; // 발사 완료
     }
 
     public bool IsRangedAttack(bool isSkill, int skillIndex)
@@ -202,46 +212,41 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         });
     }
 
-    private void UseThrowingDagger(float dirSign, float angleDeg, float power)
+    [PunRPC]
+    private void UseThrowingDaggerRPC(float dirSign, float angleDeg, float power)
     {
-        // (선택) 비주얼 스왑
-        // weaponSwap?.SwapOnce(SkillVisual.Dagger, revertDelay, this);
-
-        if (daggerPrefab && firePoint)
+        // 투사체 생성은 발사한 클라이언트(소유자)만 담당합니다.
+        if (pv.IsMine && !string.IsNullOrEmpty(daggerPrefabName) && firePoint)
         {
             float rad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
             Vector2 velocity = dir * (daggerLaunchForce * Mathf.Clamp01(power));
 
-            var go = Instantiate(daggerPrefab, firePoint.position, firePoint.rotation);
+            var go = PhotonNetwork.Instantiate(daggerPrefabName, firePoint.position, firePoint.rotation);
             var rb = go.GetComponent<Rigidbody2D>();
             if (rb != null)
             {
                 rb.linearVelocity = velocity;
             }
-            // 필요 시 DaggerProjectile 컴포넌트를 찾아 추가 로직 수행
+            // TODO: DaggerProjectile이 있다면 Launch 함수 호출 (예: proj.Launch(velocity, gameObject))
         }
     }
-/*
-    private void UseAmbushBomb(float power)
-    {
-        // (선택) 비주얼 스왑
-        // weaponSwap?.SwapOnce(SkillVisual.Bomb, revertDelay, this);
 
-        if (bombPrefab && firePoint)
+    [PunRPC]
+    private void UseAmbushBombRPC(float power)
+    {
+        // 폭탄 설치는 요청한 클라이언트(소유자)만 담당합니다.
+        if (pv.IsMine && !string.IsNullOrEmpty(bombPrefabName) && firePoint)
         {
             // 땅에 설치하는 느낌으로 firePoint 위치에 생성
-            var go = Instantiate(bombPrefab, firePoint.position, Quaternion.identity);
+            var go = PhotonNetwork.Instantiate(bombPrefabName, firePoint.position, Quaternion.identity);
 
             // (선택) 폭탄에 설치자 정보를 넘겨주어, 설치자는 피해를 입지 않도록 할 수 있습니다.
-            var bomb = go.GetComponent<AmbushBomb>(); // AmbushBomb 컴포넌트를 찾습니다.
-            if (bomb)
-            {
-                bomb.SetOwner(gameObject);
-            }
+            // var bomb = go.GetComponent<AmbushBomb>();
+            // if (bomb) bomb.SetOwner(gameObject);
         }
     }
-*/
+
     private IEnumerator Co_Cooldown(float seconds)
     {
         _coolingDown = true;
@@ -252,7 +257,6 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (audioSource != null && clip != null) audioSource.PlayOneShot(clip);
     }
-
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
@@ -266,11 +270,12 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
         if (isPendingAttackSkill)
         {
-            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
-                PlaySound(skillSounds[pendingSkillIndex]);
+            pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
         }
         else
-            PlaySound(basicAttackSound);
+        {
+            pv.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
+        }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반 재생될 때까지 기다립니다.
         // normalizedTime은 루프를 포함하므로 소수점 부분만 사용합니다.
@@ -283,5 +288,18 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         // 발사 조건이 충족되면 발사
         if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
+    }
+
+    [PunRPC]
+    private void PlayBasicAttackSoundRPC()
+    {
+        PlaySound(basicAttackSound);
+    }
+
+    [PunRPC]
+    private void PlaySkillSoundRPC(int skillIndex)
+    {
+        if (skillIndex >= 0 && skillIndex < skillSounds.Length)
+            PlaySound(skillSounds[skillIndex]);
     }
 }

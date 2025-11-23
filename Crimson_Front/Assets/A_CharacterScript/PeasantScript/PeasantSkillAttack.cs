@@ -1,6 +1,8 @@
 using UnityEngine;
 using System.Collections;
+using Photon.Pun;
 
+[RequireComponent(typeof(PhotonView))]
 public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 {
     public enum PeasantSkillType { MultiShot = 0, SnipeShot = 1 }
@@ -10,7 +12,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     private enum AttackType { Basic, MultiShot, SnipeShot }
 
     [Header("공통")]
-    public GameObject arrowPrefab;
+    public string arrowPrefabName; // [수정] Resources 폴더에 있는 화살 프리팹 이름
     public Transform firePoint;
     public CharacterAP characterAP; // AP 관리 컴포넌트
 
@@ -60,6 +62,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
+    private PhotonView pv;
 
     private void Awake()
     {
@@ -76,6 +79,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
+        pv = GetComponent<PhotonView>();
     }
 
     public void ExecuteBasicAttack()
@@ -118,11 +122,14 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
         if (isPendingAttackSkill) // 스킬 공격
         {
+            // [수정] RPC를 통해 모든 클라이언트에서 사운드를 재생합니다.
+            pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
             var skillType = (PeasantSkillType)pendingSkillIndex;
             if (skillType == PeasantSkillType.MultiShot) ApplyManualAimParallel(pendingAngle, pendingPower, dir);
             else if (skillType == PeasantSkillType.SnipeShot) ApplyManualAimSnipe(pendingAngle, pendingPower, dir);
         } else // 기본 공격
         {
+            pv.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
             ApplyManualAimBasic(pendingAngle, pendingPower, dir);
         }
 
@@ -134,7 +141,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         if (Time.time - lastFireTime < minFireInterval) return;
         lastFireTime = Time.time;
 
-        if (!arrowPrefab || !firePoint) return;
+        if (string.IsNullOrEmpty(arrowPrefabName) || !firePoint) return;
 
         // 공격 흐름이 진행 중이면 새 공격을 시작하지 않음
         if (isWaitingForFlow)
@@ -241,28 +248,38 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
     private void SpawnArrow(Vector2 velocity, ArrowType type)
     {
-        var go = Instantiate(arrowPrefab, firePoint.position, Quaternion.identity);
-        go.transform.SetParent(null, true);
+        // [수정] 화살 생성은 발사한 클라이언트(소유자)만 담당합니다.
+        if (pv.IsMine)
+        {
+            var go = PhotonNetwork.Instantiate(arrowPrefabName, firePoint.position, Quaternion.identity);
+            var proj = go.GetComponent<ArrowProjectile>();
+            if (!proj) { Debug.LogWarning("[Skill] ArrowProjectile missing on prefab!"); return; }
 
-        var proj = go.GetComponent<ArrowProjectile>();
-        if (!proj) { Debug.LogWarning("[Skill] ArrowProjectile missing on prefab!"); return; }
-
-        proj.arrowType = type;
-        proj.SetLifeTime(arrowLife);
-        proj.Launch(velocity, gameObject);
+            proj.arrowType = type;
+            proj.SetLifeTime(arrowLife);
+            proj.Launch(velocity, gameObject);
+        }
     }
 
     private void SpawnArrowFrom(Vector3 position, Vector2 velocity, ArrowType type)
     {
-        var go = Instantiate(arrowPrefab, position, Quaternion.identity);
-        go.transform.SetParent(null, true);
+        // [수정] 화살 생성은 발사한 클라이언트(소유자)만 담당합니다.
+        if (pv.IsMine)
+        {
+            var go = PhotonNetwork.Instantiate(arrowPrefabName, position, Quaternion.identity);
+            var proj = go.GetComponent<ArrowProjectile>();
+            if (!proj) { Debug.LogWarning("[Skill] ArrowProjectile missing on prefab!"); return; }
 
-        var proj = go.GetComponent<ArrowProjectile>();
-        if (!proj) { Debug.LogWarning("[Skill] ArrowProjectile missing on prefab!"); return; }
+            proj.arrowType = type;
+            proj.SetLifeTime(arrowLife);
+            proj.Launch(velocity, gameObject);
+        }
+    }
 
-        proj.arrowType = type;
-        proj.SetLifeTime(arrowLife);
-        proj.Launch(velocity, gameObject);
+    [PunRPC]
+    private void PlayBasicAttackSoundRPC()
+    {
+        PlaySound(basicAttackSound);
     }
     private void PlaySound(AudioClip clip)
     {
@@ -278,15 +295,6 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             yield return null;
         }
 
-        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
-        if (isPendingAttackSkill)
-        {
-            if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length)
-                PlaySound(skillSounds[pendingSkillIndex]);
-        }
-        else
-            PlaySound(basicAttackSound);
-
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
@@ -297,5 +305,12 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
         if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
+    }
+
+    [PunRPC]
+    private void PlaySkillSoundRPC(int skillIndex)
+    {
+        if (skillIndex >= 0 && skillIndex < skillSounds.Length)
+            PlaySound(skillSounds[skillIndex]);
     }
 }

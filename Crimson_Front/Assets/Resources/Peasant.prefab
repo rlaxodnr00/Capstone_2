@@ -101,6 +101,8 @@ GameObject:
   - component: {fileID: -1325121457379281553}
   - component: {fileID: 8539271501394776093}
   - component: {fileID: -8783082917010410966}
+  - component: {fileID: 9133140504472744981}
+  - component: {fileID: 3478878443399471979}
   m_Layer: 0
   m_Name: Peasant
   m_TagString: Untagged
@@ -326,7 +328,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35dfe7a7e288f524b8bae065dde2347e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  arrowPrefab: {fileID: 5582635142717563191, guid: 72a7cf7ab0dfc5e4db93b223e34abf2d, type: 3}
+  arrowPrefabName: Arrow
   firePoint: {fileID: 3786261802638380680}
   characterAP: {fileID: 0}
   basicAttackIcon: {fileID: 21300000, guid: f9a9a3bdd6e3c8847818f44655b4cda6, type: 3}
@@ -424,7 +426,10 @@ MonoBehaviour:
   OwnershipTransfer: 1
   observableSearch: 2
   ObservedComponents:
+  - {fileID: 6098670847252365139}
+  - {fileID: 7609132349161921524}
   - {fileID: 8539271501394776093}
+  - {fileID: 9133140504472744981}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -460,6 +465,34 @@ MonoBehaviour:
   attack: 10
   defense: 0
   speed: 10
+--- !u!114 &9133140504472744981
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881674017507767383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b8c4a61274f60b4ea5fb4299cfdbf14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowLayerWeightsInspector: 1
+  ShowParameterInspector: 1
+  m_SynchronizeParameters: []
+  m_SynchronizeLayers: []
+--- !u!114 &3478878443399471979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881674017507767383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1245625249611040537
 GameObject:
   m_ObjectHideFlags: 0

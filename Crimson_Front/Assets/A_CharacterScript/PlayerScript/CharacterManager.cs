@@ -10,15 +10,14 @@ using UnityEngine;
 public class CharacterManager : MonoBehaviour
 {    
     [Header("플레이 가능한 캐릭터들 (순서 중요!)")]
-    private List<GameObject> localPlayerCharacters = new List<GameObject>();
+    private List<GameObject> localPlayerCharacters = new List<GameObject>(); // 외부에서 직접 접근하지 않도록 private으로 변경
 
     [Header("UI 매니저 참조")]
     public SkillUIManager skillUIManager;
-    public JumpButtonTrigger jumpButtonTrigger; // 점프 버튼 참조 (자동으로 찾음)
-    private BattleCamera battleCamera; // [추가] 배틀 카메라 참조
+    public JumpButtonTrigger jumpButtonTrigger; // 점프 버튼 참조 (자동으로 찾음)    
 
     private int currentIndex = 0;
-
+    private GameObject activeCharacter = null; // 현재 활성화된 캐릭터
     private void Start()
     {        
         // CharacterManager는 BattleManager에 의해 초기화되므로, Start에서는 아무것도 하지 않습니다.
@@ -47,67 +46,98 @@ public class CharacterManager : MonoBehaviour
             jumpButtonTrigger = FindFirstObjectByType<JumpButtonTrigger>();
         }
 
-        // [추가] 씬에서 BattleCamera를 자동으로 찾아서 할당합니다.
-        if (battleCamera == null)
+        // Initialize 시점에는 어떤 캐릭터도 활성화하지 않고, TurnManager의 OnTurnStarted 이벤트를 기다립니다.
+        // 모든 캐릭터의 컨트롤러를 비활성화 상태로 시작합니다.
+        foreach (GameObject character in localPlayerCharacters)
         {
-            battleCamera = FindFirstObjectByType<BattleCamera>();
+            var controller = character.GetComponent<CharacterController2D>();
+            if (controller != null)
+            {
+                controller.enabled = false;
+            }
+            character.SetActive(true); // GameObject 자체는 활성화 유지
         }
 
-        // 첫 캐릭터 활성화 및 UI 업데이트
-        SetActiveCharacter(currentIndex);
-        Debug.Log($"[CharacterManager] {localPlayerCharacters.Count}개의 캐릭터로 초기화 완료. 첫 캐릭터: {localPlayerCharacters[currentIndex].name}");
+        Debug.Log($"[CharacterManager] {localPlayerCharacters.Count}개의 캐릭터로 초기화 완료. 턴 시작 대기 중.");
     }
 
     /// <summary>
-    /// 버튼 이벤트에서 호출
+    /// TurnManager에 의해 호출되어 현재 턴의 캐릭터를 활성화합니다.
     /// </summary>
-    public void SwitchCharacter(int index)
+    /// <param name="characterToActivate">현재 턴의 캐릭터 GameObject (null일 경우 모든 캐릭터 비활성화)</param>
+    public void SetActiveTurnCharacter(GameObject characterToActivate)
     {
-        if (index < 0 || index >= localPlayerCharacters.Count) return;
-        SetActiveCharacter(index);
+        if (characterToActivate == null)
+        {
+            Debug.LogWarning("[CharacterManager] 활성화할 캐릭터가 null입니다. 모든 캐릭터를 비활성화합니다.");
+            SetActiveCharacter(-1); // 모든 캐릭터 비활성화
+            return;
+        }
+
+        int newIndex = localPlayerCharacters.IndexOf(characterToActivate);
+        if (newIndex == -1)
+        {
+            Debug.LogWarning($"[CharacterManager] 로컬 플레이어 캐릭터 목록에 없는 캐릭터({characterToActivate.name})를 활성화하려 합니다.");
+            SetActiveCharacter(-1); // 모든 캐릭터 비활성화
+            return;
+        }
+
+        SetActiveCharacter(newIndex);
+        Debug.Log($"[CharacterManager] 턴 캐릭터 활성화: {characterToActivate.name}");
     }
 
     /// <summary>
-    /// 다음 캐릭터로 순환하며 전환합니다.
+    /// 현재 활성화된 캐릭터를 반환합니다.
     /// </summary>
-    public void SwitchToNextCharacter() // [수정] localPlayerCharacters.Count 사용
+    public GameObject GetActiveCharacter() // public 유지
     {
-        int nextIndex = (currentIndex + 1) % localPlayerCharacters.Count;
-        SetActiveCharacter(nextIndex);
+        return activeCharacter;
     }
 
     private void SetActiveCharacter(int index)
     {
         // 모든 캐릭터 끄고 선택된 캐릭터만 켜기
         for (int i = 0; i < localPlayerCharacters.Count; i++)
-        {
+        {   
             // [수정] SetActive 대신 CharacterController2D 컴포넌트를 활성화/비활성화 합니다.
+            bool activate = (i == index);
             var controller = localPlayerCharacters[i].GetComponent<CharacterController2D>();
             if (controller != null)
             {
-                controller.enabled = (i == index);
+                controller.enabled = activate;
             }
 
             // 캐릭터 GameObject는 항상 활성화 상태로 유지합니다.
             localPlayerCharacters[i].SetActive(true);
+            if (activate) // 활성화되는 캐릭터만 activeCharacter로 설정
+            {
+                activeCharacter = localPlayerCharacters[i];
+            }
         }
 
         currentIndex = index;
 
         // UI 매니저에 현재 캐릭터 연결
-        skillUIManager.SetCharacter(localPlayerCharacters[index]);
-
-        // 점프 버튼에 현재 캐릭터의 컨트롤러 연결
-        if (jumpButtonTrigger != null)
+        // [수정] SkillUIManager의 APBar는 BattleManager에서 직접 현재 턴 캐릭터의 AP를 바인딩하도록 변경
+        // CharacterManager는 로컬 플레이어의 캐릭터가 활성화될 때만 SkillUIManager에 캐릭터를 설정합니다.
+        if(skillUIManager != null && activeCharacter != null) // activeCharacter는 현재 활성화된 로컬 캐릭터
         {
-            var controller = localPlayerCharacters[index].GetComponent<CharacterController2D>();
-            jumpButtonTrigger.controller = controller;
+            skillUIManager.SetCharacter(activeCharacter);
         }
 
-        // [추가] 카메라가 현재 활성화된 캐릭터를 따라가도록 설정합니다.
-        if (battleCamera != null)
-        {
-            battleCamera.SetTarget(localPlayerCharacters[index].transform);
+        // 점프 버튼에 현재 캐릭터의 컨트롤러 연결
+
+        if (jumpButtonTrigger != null)
+        {   
+            if (index >= 0 && index < localPlayerCharacters.Count)
+            {
+                var controller = localPlayerCharacters[index].GetComponent<CharacterController2D>();
+                jumpButtonTrigger.controller = controller;
+            }
+            else
+            {
+                jumpButtonTrigger.controller = null; // 내 턴이 아니면 점프 버튼 컨트롤러 연결 해제
+            }
         }
     }
 }

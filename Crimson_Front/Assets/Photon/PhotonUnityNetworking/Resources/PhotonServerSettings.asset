@@ -61,6 +61,24 @@ MonoBehaviour:
   - RPC_RequestEndTurn
   - RPC_NotifySpeedChange
   - RPC_OnGameEnded
+  - ApplyDamageReductionRPC
+  - PlayCastingAnimationRPC
+  - SyncAP
+  - SyncHealthRPC
+  - TakeDamageRPC
+  - UseIronWallRPC
+  - UseSpearRPC
+  - Co_SwapOnceRPC
+  - PlayHitEffectsRPC
+  - ShowOnlyRPC
+  - PlayBasicAttackSoundRPC
+  - PlaySkillSoundRPC
+  - ProcessHitRPC
+  - FireProjectileNowRPC
+  - UseAmbushBombRPC
+  - UseThrowingDaggerRPC
+  - SetWalkAnimationRPC
+  - FlipCharacterRPC
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1

@@ -2,7 +2,9 @@ using UnityEngine;
 
 public class CharacterAnimation : MonoBehaviour
 {
-    private Animator animator;
+    // [수정] Animator 컴포넌트에 접근하기 위한 public 필드 추가
+    public Animator animator;
+    
 
     private void Awake()
     {

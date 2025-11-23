@@ -1,9 +1,11 @@
 using UnityEngine;
+using Photon.Pun;
+using System.Collections;
 
 // 화살 종류를 구분하는 열거형
 public enum ArrowType { Normal, Snipe }
 
-[RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))] // Rigidbody2D와 Collider2D가 반드시 있어야 함
+[RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(PhotonView))] // [수정] PhotonView 추가
 public class ArrowProjectile : MonoBehaviour
 {
     [Header("Damage/Type")]
@@ -26,6 +28,7 @@ public class ArrowProjectile : MonoBehaviour
     [Header("Sound")]
     public AudioClip hitSound; // 충돌 시 재생할 사운드
 
+    private PhotonView pv;   // [추가] PhotonView 참조
     private Rigidbody2D rb;      // Rigidbody2D 캐시
     private GameObject owner;    // 발사한 주체 (자기 자신에게 맞지 않도록)
     private float lifeTimer = 5f; // 기본 생존 시간
@@ -33,6 +36,7 @@ public class ArrowProjectile : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        pv = GetComponent<PhotonView>(); // [추가] PhotonView 초기화
         if (!rotateTarget) rotateTarget = transform; // 지정 안 됐으면 자기 자신 회전
 
         // Rigidbody 물리 설정
@@ -47,7 +51,11 @@ public class ArrowProjectile : MonoBehaviour
     public void SetLifeTime(float t)
     {
         lifeTimer = t;
-        if (lifeTimer > 0f) Destroy(gameObject, lifeTimer);
+        // [수정] 소유자만 자동 파괴 코루틴을 실행합니다.
+        if (pv.IsMine && lifeTimer > 0f)
+        {
+            StartCoroutine(DestroyAfterTime(lifeTimer));
+        }
     }
 
     // 화살 발사 초기화
@@ -120,19 +128,38 @@ public class ArrowProjectile : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other)
     {
         // 자기 자신(소유자)과는 충돌 무시
-        if (other.gameObject == owner) return;
+        if (owner != null && other.gameObject == owner) return;
 
-        // 피격 대상의 체력 컴포넌트를 찾아서 데미지 전달
-        var hp = other.GetComponent<CharacterHealth>();
-        if (hp) hp.ApplyDamage(damage);
-
-        // [추가] 충돌 사운드 재생
-        if (hitSound != null)
+        // [수정] 발사한 클라이언트(소유자)만 데미지 판정을 수행합니다.
+        if (!pv.IsMine)
         {
-            AudioSource.PlayClipAtPoint(hitSound, transform.position);
+            return;
         }
 
-        // 충돌 후 화살 제거
-        Destroy(gameObject);
+        // [수정] 피격 대상에 피해를 '요청'합니다.
+        var combat = other.GetComponent<CharacterCombat>();
+        if (combat != null)
+        {
+            combat.RequestTakeDamage(damage, owner.GetComponent<PhotonView>());
+        }
+
+        // [수정] 이펙트와 사운드 재생을 RPC로 모든 클라이언트에 동기화합니다.
+        pv.RPC(nameof(PlayHitEffectsRPC), RpcTarget.All);
+
+        // [수정] 네트워크 객체는 PhotonNetwork.Destroy로 파괴해야 합니다.
+        PhotonNetwork.Destroy(gameObject);
+    }
+
+    [PunRPC]
+    private void PlayHitEffectsRPC()
+    {
+        if (hitSound != null) AudioSource.PlayClipAtPoint(hitSound, transform.position);
+    }
+
+    private IEnumerator DestroyAfterTime(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        // 아직 파괴되지 않았다면 네트워크를 통해 파괴합니다.
+        if (this != null && this.gameObject != null) PhotonNetwork.Destroy(gameObject);
     }
 }

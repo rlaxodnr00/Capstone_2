@@ -560,6 +560,9 @@ GameObject:
   - component: {fileID: 1521470900364149627}
   - component: {fileID: -735504001606384050}
   - component: {fileID: -2426449764157624160}
+  - component: {fileID: -3116106604253206500}
+  - component: {fileID: 7353699403717039992}
+  - component: {fileID: -3175266738683373274}
   m_Layer: 0
   m_Name: Thief
   m_TagString: Untagged
@@ -770,9 +773,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 6078216444287053815}
   characterAP: {fileID: 0}
-  weaponSwap: {fileID: 0}
-  daggerPrefab: {fileID: 7102525725727891046, guid: 0b504b591b0da0f448439124bfd85382, type: 3}
-  bombPrefab: {fileID: 0}
+  daggerPrefabName: dagger
+  bombPrefabName: x
   basicAttackAPCost: 10
   skillAPCosts: 64000000fa000000
   daggerLaunchForce: 20
@@ -838,7 +840,10 @@ MonoBehaviour:
   OwnershipTransfer: 1
   observableSearch: 2
   ObservedComponents:
+  - {fileID: 5127641363439585071}
+  - {fileID: 3220230510019540683}
   - {fileID: -735504001606384050}
+  - {fileID: -3116106604253206500}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -874,6 +879,48 @@ MonoBehaviour:
   attack: 10
   defense: 0
   speed: 10
+--- !u!114 &-3116106604253206500
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3218704865887724718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b8c4a61274f60b4ea5fb4299cfdbf14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowLayerWeightsInspector: 1
+  ShowParameterInspector: 1
+  m_SynchronizeParameters: []
+  m_SynchronizeLayers: []
+--- !u!114 &7353699403717039992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3218704865887724718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &-3175266738683373274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3218704865887724718}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e23fb423756265d409eccd797ef0114b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rangedThreshold: 3
+  firePoint: {fileID: 0}
 --- !u!1 &3331551130040071478
 GameObject:
   m_ObjectHideFlags: 0

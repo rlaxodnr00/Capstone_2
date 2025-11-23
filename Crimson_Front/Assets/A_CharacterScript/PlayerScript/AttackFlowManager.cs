@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
+using Photon.Pun;
 
 public class AttackFlowManager : MonoBehaviour
 {
@@ -16,7 +17,7 @@ public class AttackFlowManager : MonoBehaviour
     private bool isRangedAttack = false;
     private ICharacterSkill currentSkillController;
     private Animator currentTargetAnimator; // [추가] 현재 타겟의 애니메이터 참조
-    private Transform currentTarget;
+    private PhotonView currentTargetPhotonView; // [수정] PhotonView를 직접 참조
 
     // 콜백
     private UnityAction<float, float> onFlowComplete;
@@ -58,12 +59,11 @@ public class AttackFlowManager : MonoBehaviour
                 float lockedPower = powerGauge.SampleMultiplier();
                 float finalAngle = isRangedAttack ? angleGauge.GetCurrentAngleDeg() : 0f; // 근접 공격 시 각도는 0
 
-                // [수정] 공격 확정 시점에 Casting 애니메이션 트리거 발동
-                if (currentTargetAnimator != null)
+                // [수정] 공격 확정 시점에 RPC를 통해 모든 클라이언트에서 Casting 애니메이션을 실행합니다.
+                if (currentTargetPhotonView != null)
                 {
-                    // 혹시 남아있을 Attack 트리거를 리셋하고 Casting 트리거를 건다.
-                    currentTargetAnimator.ResetTrigger("Attack");
-                    currentTargetAnimator.SetTrigger("Casting");
+                    // CharacterController2D에 추가될 RPC 함수를 호출합니다.
+                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All); 
                 }
 
                 onFlowComplete?.Invoke(finalAngle, lockedPower);
@@ -91,10 +91,10 @@ public class AttackFlowManager : MonoBehaviour
 
         isFlowActive = true;
         currentSkillController = skillController;
-        currentTarget = target;
-        currentTargetAnimator = target.GetComponent<Animator>(); // [추가] 애니메이터 참조 저장
         isRangedAttack = isRanged;
         onFlowComplete = onComplete;
+        // [수정] 애니메이터 대신 PhotonView를 저장합니다.
+        currentTargetPhotonView = target.GetComponent<PhotonView>();
 
         if (isRanged)
         {
@@ -108,14 +108,14 @@ public class AttackFlowManager : MonoBehaviour
 
     private void ShowAngleUI()
     {
-        angleUI.target = currentTarget;
+        angleUI.target = currentTargetPhotonView.transform;
         angleUI.gameObject.SetActive(true);
         angleGauge.Play();
     }
 
     private void ShowPowerUI()
     {
-        powerUI.target = currentTarget;
+        powerUI.target = currentTargetPhotonView.transform;
         powerUI.gameObject.SetActive(true);
     }
 
@@ -125,7 +125,7 @@ public class AttackFlowManager : MonoBehaviour
         HideAllUI();
         onFlowComplete = null;
         currentSkillController = null;
-        currentTarget = null;
+        currentTargetPhotonView = null; // [수정] 참조 정리
     }
 
     private void HideAllUI()

@@ -78,13 +78,17 @@ public class CharacterController2D : MonoBehaviour
 
     void Update()
     {
-        // [추가] 조이스틱이 아직 연결되지 않았다면 매 프레임 찾아봅니다.
-        if (joystick == null) joystick = FindFirstObjectByType<CF_Joystick>();
-        // 자신의 캐릭터가 아니면 무시
-        if (pv != null && !pv.IsMine) return;
+        // [핵심 수정] 이 컨트롤러가 현재 조작 가능한 상태인지 확인합니다.
+        // 1. 내 소유의 캐릭터가 아니거나 (Not IsMine)
+        // 2. 현재 이 캐릭터의 턴이 아니면 (Not IsThisCharactersTurn)
+        // 모든 입력을 무시하고 즉시 함수를 종료합니다.
+        if (!pv.IsMine || !IsThisCharactersTurn())
+        {
+            // 만약 내 캐릭터인데 턴이 아니라면, 물리적 움직임을 멈춥니다.
+            if (pv.IsMine) rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+            return;
+        }
 
-        // [문제 2 해결] 자신의 턴일 때만 이동 가능
-        bool isMyTurn = NetworkTestTurnManager.Instance == null || NetworkTestTurnManager.Instance.IsMyTurn();
 
         // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
@@ -98,15 +102,6 @@ public class CharacterController2D : MonoBehaviour
 
         // 2) 입력(키보드 OR 조이스틱) - 턴 체크
         float moveInput = 0f;
-        if (!isMyTurn)
-        {
-            // 자신의 턴이 아니면 이동 입력 무시
-            moveInput = 0f;
-            rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-            anim.SetWalk(false);
-            return;
-        }
-
         // 키보드 입력을 먼저 처리합니다.
         if (enableKeyboardInput)
         {
@@ -115,6 +110,7 @@ public class CharacterController2D : MonoBehaviour
         }
 
         // 키보드 입력이 없을 경우에만 조이스틱 입력을 받습니다.
+        if (joystick == null) joystick = FindFirstObjectByType<CF_Joystick>();
         if (moveInput == 0f && joystick != null)
         {
             moveInput = joystick.Horizontal();
@@ -124,7 +120,7 @@ public class CharacterController2D : MonoBehaviour
         if (combat.IsCasting() && !ignoreCastingForJumpTest)
         {
             rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
-            anim.SetWalk(false);
+            pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, false); // [수정] RPC로 애니메이션 동기화
             if (debugLogs && jumpButtonQueued) Debug.Log("[Controller] Casting중: 점프 입력 큐만 기록됨");
             return;
         }
@@ -152,8 +148,14 @@ public class CharacterController2D : MonoBehaviour
         }
 
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
-        anim.SetWalk(moveInput != 0);
-        if (moveInput != 0) transform.localScale = new Vector3(Mathf.Sign(moveInput) * -1f, 1f, 1f);
+        pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, moveInput != 0); // [수정] RPC로 애니메이션 동기화
+        
+        // [수정] 캐릭터 방향 전환 로직을 RPC로 동기화합니다.
+        if (moveInput != 0)
+        {
+            float newScaleX = Mathf.Sign(moveInput) * -1f;
+            pv.RPC(nameof(FlipCharacterRPC), RpcTarget.All, newScaleX);
+        }
 
         // [수정] 발소리 재생 로직
         if (moveInput != 0 && grounded)
@@ -184,12 +186,6 @@ public class CharacterController2D : MonoBehaviour
 
     public void JumpButtonDown()
     {
-        // 자신의 턴이 아니면 점프 입력 무시
-        bool isMyTurn = NetworkTestTurnManager.Instance == null || NetworkTestTurnManager.Instance.IsMyTurn();
-        if (!isMyTurn)
-        {
-            return;
-        }
         // 버튼 눌리는 즉시 버퍼 기록
         jumpBufferTimer = jumpBufferTime;
         jumpButtonQueued = true;
@@ -267,6 +263,56 @@ public class CharacterController2D : MonoBehaviour
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
         }
+    }
+
+    /// <summary>
+    /// 이 캐릭터의 턴인지 확인합니다.
+    /// </summary>
+    private bool IsThisCharactersTurn()
+    {
+        if (pv == null)
+        {
+            // PhotonView가 없는 경우 (네트워크 객체가 아닌 경우) 항상 제어 가능
+            return true;
+        }
+
+        // 내 소유의 캐릭터가 아니면 제어 불가
+        if (!pv.IsMine)
+        {
+            return false;
+        }
+
+        // TurnManager가 없으면 제어 허용 (테스트 환경 등)
+        if (TurnManager.Instance == null)
+        {
+            return true;
+        }
+
+        // TurnManager를 통해 현재 턴이 이 캐릭터의 턴인지 확인
+        return TurnManager.Instance.IsCurrentTurn(pv);
+    }
+
+    [PunRPC]
+    private void SetWalkAnimationRPC(bool isWalking)
+    {
+        anim.SetWalk(isWalking);
+    }
+
+    [PunRPC]
+    private void FlipCharacterRPC(float newScaleX)
+    {
+        transform.localScale = new Vector3(newScaleX, transform.localScale.y, transform.localScale.z);
+    }
+
+    // [추가] 모든 클라이언트에서 캐스팅 애니메이션을 재생하는 RPC 함수
+    [PunRPC]
+    public void PlayCastingAnimationRPC()
+    {
+        // [수정] CharacterAnimation 클래스에 ResetTrigger가 없으므로,
+        // 내부의 Animator 컴포넌트에 직접 접근하여 호출합니다.
+        // CharacterAnimation 클래스에 public Animator animator; 필드가 있다고 가정합니다.
+        anim.animator.ResetTrigger("Attack");
+        anim.animator.SetTrigger("Casting");
     }
 
     /// <summary>

@@ -36,6 +36,7 @@ public class NetworkDiagnostics : MonoBehaviour
         Debug.Log("=======================================");
         
         // 모든 PhotonView 찾기
+        //PhotonView[] allPhotonViews = FindObjectsOfType<PhotonView>();
         PhotonView[] allPhotonViews = FindObjectsOfType<PhotonView>();
         Debug.Log($"씬의 총 PhotonView 개수: {allPhotonViews.Length}");
         Debug.Log("---------------------------------------");

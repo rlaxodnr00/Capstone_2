@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Photon.Pun;
 
 /// <summary>
 /// CharacterAP와 연동하여 AP 바 UI를 업데이트합니다.
@@ -26,6 +27,10 @@ public class APBar : MonoBehaviour
 
         currentCharacterAP = target;
 
+
+
+
+
         if (currentCharacterAP != null)
         {
             // 새 캐릭터의 이벤트 구독 및 즉시 업데이트
@@ -38,6 +43,7 @@ public class APBar : MonoBehaviour
             UpdateAPBar(0, 1);
         }
     }
+
 
     private void UpdateAPBar(int current, int max)
     {

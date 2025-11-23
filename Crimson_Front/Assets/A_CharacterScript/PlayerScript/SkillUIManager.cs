@@ -10,7 +10,7 @@ public class SkillUIManager : MonoBehaviour
 
     [Header("캐릭터 전환 (선택 사항)")]
     public CharacterManager characterManager;
-    public Button switchCharacterButton;
+    // public Button switchCharacterButton; // 한 턴에 한 캐릭터만 조종하므로 캐릭터 전환 버튼은 제거
 
     [Header("UI 참조")]
     public APBar apBar; // AP 바 UI
@@ -29,12 +29,6 @@ public class SkillUIManager : MonoBehaviour
     {
         if (defaultCharacter != null) SetCharacter(defaultCharacter);
         else HideOrDisableAllButtons(); // defaultCharacter는 이제 사용되지 않지만, 호환성을 위해 남겨둡니다.
-
-        // 캐릭터 전환 버튼이 할당되어 있으면 리스너를 추가합니다.
-        if (switchCharacterButton != null && characterManager != null)
-        {
-            switchCharacterButton.onClick.AddListener(characterManager.SwitchToNextCharacter);
-        }
 
         // 씬에서 FeedbackMessageUI를 자동으로 찾습니다.
         if (feedbackMessageUI == null)

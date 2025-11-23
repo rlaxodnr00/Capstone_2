@@ -2,6 +2,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Photon.Pun;
+
 
 public class AimAndPowerUI : MonoBehaviour
 {
@@ -37,6 +39,7 @@ public class AimAndPowerUI : MonoBehaviour
     Transform firePoint;
     Animator targetAnimator;
     CharacterCombat targetCombat;
+    private CommonAttackInput attackInput; // [추가] RPC 호출을 위해 공격 입력 스크립트 참조
 
     // 외부에서 값 읽기
     public static bool Active => Instance && Instance.active;
@@ -92,10 +95,12 @@ public class AimAndPowerUI : MonoBehaviour
     public void StartAngle(Transform firePoint, float facingSign, Animator anim, CharacterCombat combat, float seedAngle = 45f)
     {
         this.firePoint = firePoint;
-        this.facingSign = Mathf.Sign(facingSign);
+        this.facingSign = Mathf.Sign(facingSign); // facingSign이 0이 되는 경우를 방지
         this.targetAnimator = anim;
         this.targetCombat = combat;
-
+        // [추가] anim 게임오브젝트에서 CommonAttackInput 컴포넌트를 가져와 저장합니다.
+        this.attackInput = anim.GetComponent<CommonAttackInput>();
+        
         // 캐릭터 이동/공격 잠금
         if (targetCombat) targetCombat.SetCasting(true);
 
@@ -125,8 +130,14 @@ public class AimAndPowerUI : MonoBehaviour
         powering = true;
         powerT = 0f;
 
-        // 이제서야 캐스팅 트리거를 건다 → 애니 재생 시작
-        if (targetAnimator) targetAnimator.SetTrigger("Casting");
+        // [수정] 직접 애니메이터를 제어하는 대신, RPC를 호출합니다.
+        // attackInput이 있고, 그 안에 PhotonView가 있어야 RPC 호출이 가능합니다.
+        if (attackInput != null)
+        {
+            PhotonView pv = attackInput.GetComponent<PhotonView>();
+            if (pv != null)
+                pv.RPC("PlayCastingAnimationRPC", RpcTarget.All);
+        }
     }
 
     // 발사 끝나고 값 사용 후 닫기(외부/내부에서 호출)
@@ -147,6 +158,7 @@ public class AimAndPowerUI : MonoBehaviour
         firePoint = null;
         targetAnimator = null;
         targetCombat = null;
+        attackInput = null; // [추가] 참조 정리
     }
 
     void CancelAll()

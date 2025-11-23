@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// 미사용 수정 안함
+
 /// <summary>
 /// 해머 폭발 시 '소유자(발사자)' 또는 아군을 피해 대상에서 제외하는 버전.
 /// - 사용하려면 Instantiate 직후 Init(owner) 호출.

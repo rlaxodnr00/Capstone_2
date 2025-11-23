@@ -1,5 +1,7 @@
 using UnityEngine;
 
+// 미사용 수정 안함
+
 [RequireComponent(typeof(Rigidbody2D))]
 public class FaceVelocity2D : MonoBehaviour
 {
