@@ -52,5 +52,5 @@ MonoBehaviour:
   windVisualPrefab: {fileID: 7808013198795074092, guid: 9208309c43139614aa260fd58f72dbdb, type: 3}
   windVisualOffset: {x: 0, y: 0}
   parentVisualToEvent: 1
-  windLoopClip: {fileID: 0}
+  windLoopClip: {fileID: 8300000, guid: d225723edd12acb45ad3aa0e564583fd, type: 3}
   windLoopVolume: 0.6

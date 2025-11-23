@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
@@ -30,6 +31,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     [SerializeField] private float timerFillLerpSpeed = 1f;
     [Header("Controls")]
     [SerializeField] private Button turnEndButton;
+    [Header("Hazard UI")]
+    [SerializeField] private TextMeshProUGUI hazardStatusText;
 
     [Header("Game End UI")]
     [SerializeField] private GameObject gameEndPanel;
@@ -43,6 +46,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     private float targetFillAmount = 1f;
     private bool isGameEnded = false;
     private bool shouldLoadMainMenu = false;
+    private readonly Dictionary<string, int> activeEnvironmentEffects = new();
+    private string lastTelegraphMessage;
 
     private void Awake()
     {
@@ -228,6 +233,68 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
 
         lastTurnOwnerText = composed;
         turnText.text = composed;
+    }
+
+    public void UpdateEnvironmentEffect(string eventId, int remainingTurns)
+    {
+        if (string.IsNullOrWhiteSpace(eventId))
+        {
+            return;
+        }
+
+        activeEnvironmentEffects[eventId] = Mathf.Max(0, remainingTurns);
+        RefreshHazardStatus();
+    }
+
+    public void ClearEnvironmentEffect(string eventId)
+    {
+        if (string.IsNullOrWhiteSpace(eventId))
+        {
+            return;
+        }
+
+        if (activeEnvironmentEffects.Remove(eventId))
+        {
+            RefreshHazardStatus();
+        }
+    }
+
+    public void NotifyHazardTelegraph(HazardEventRuntimeInfo info)
+    {
+        if (info.eventId == null)
+        {
+            return;
+        }
+
+        lastTelegraphMessage = $"{info.eventId} : {Mathf.Max(0, info.remainingTurns)}T";
+        RefreshHazardStatus();
+    }
+
+    private void RefreshHazardStatus()
+    {
+        if (hazardStatusText == null)
+        {
+            return;
+        }
+
+        if (activeEnvironmentEffects.Count == 0 && string.IsNullOrEmpty(lastTelegraphMessage))
+        {
+            hazardStatusText.text = "환경 효과 없음";
+            return;
+        }
+
+        var lines = new List<string>();
+        foreach (var kvp in activeEnvironmentEffects)
+        {
+            lines.Add($"{kvp.Key} - {Mathf.Max(0, kvp.Value)}T");
+        }
+
+        if (!string.IsNullOrEmpty(lastTelegraphMessage))
+        {
+            lines.Add(lastTelegraphMessage);
+        }
+
+        hazardStatusText.text = string.Join("\n", lines);
     }
 
     private void Update()

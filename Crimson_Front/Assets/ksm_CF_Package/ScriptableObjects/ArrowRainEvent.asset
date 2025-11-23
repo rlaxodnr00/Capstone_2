@@ -15,7 +15,7 @@ MonoBehaviour:
   eventId: ArrowRain
   icon: {fileID: 0}
   startTurn: 1
-  durationTurns: 1
+  durationTurns: 4
   trigger: 2
   worldPos: {x: 0, y: 0}
   areaRadius: 1

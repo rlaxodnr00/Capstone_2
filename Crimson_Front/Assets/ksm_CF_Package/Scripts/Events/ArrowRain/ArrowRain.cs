@@ -20,6 +20,9 @@ public class ArrowRain : HazardEventBase
     public AudioClip arrowRainSfx;
     [Range(0f, 1f)] public float arrowRainSfxVolume = 0.85f;
 
+    [Header("Arrow Stick Settings")]
+    public ArrowStickSettings stickSettings = new ArrowStickSettings();
+
     [Header("Damage")]
     public bool overrideDamage;
     public int overrideDamageAmount = 0;
@@ -105,6 +108,7 @@ public class ArrowRain : HazardEventBase
         {
             var vfxPos = (Vector3)_def.worldPos + arrowRainVfxOffset;
             var vfx = Instantiate(arrowRainVfxPrefab, vfxPos, Quaternion.identity);
+            ConfigureArrowStickHandler(vfx);
             if (arrowRainVfxLifetime > 0f)
                 Destroy(vfx, arrowRainVfxLifetime);
         }
@@ -120,13 +124,46 @@ public class ArrowRain : HazardEventBase
 
     private void ApplyDamageToAllActors()
     {
-        if (_ctx?.EnumerateActors == null)
+        if (!(_ctx?.IsAuthoritative ?? true))
+        {
             return;
+        }
 
         var profile = ResolveDamageProfile();
-        foreach (var actor in SafeEnumerateActors(_ctx.EnumerateActors))
+        bool appliedToActors = false;
+
+        if (_ctx?.EnumerateActors != null)
         {
-            actor?.ApplyDamage(profile);
+            foreach (var actor in SafeEnumerateActors(_ctx.EnumerateActors))
+            {
+                if (actor == null || !IsActorInRadius(actor))
+                {
+                    continue;
+                }
+
+                actor.ApplyDamage(profile);
+            }
+
+            appliedToActors = true;
+        }
+
+        if (appliedToActors)
+        {
+            return;
+        }
+
+        float radius = Mathf.Max(0.01f, _def.areaRadius);
+        foreach (var health in FindAllHealthTargets())
+        {
+            if (health == null)
+            {
+                continue;
+            }
+
+            if (Vector2.Distance(health.transform.position, _def.worldPos) <= radius)
+            {
+                health.ApplyDamage(profile.amount);
+            }
         }
     }
 
@@ -140,6 +177,57 @@ public class ArrowRain : HazardEventBase
         if (!string.IsNullOrWhiteSpace(overrideDamageType))
             profile.type = overrideDamageType;
         return profile;
+    }
+
+    private void ConfigureArrowStickHandler(GameObject vfxInstance)
+    {
+        if (vfxInstance == null || stickSettings == null || !stickSettings.enableStick)
+            return;
+
+        var handler = vfxInstance.GetComponentInChildren<ArrowRainVfxStickHandler>();
+        if (handler == null)
+        {
+            var particle = vfxInstance.GetComponentInChildren<ParticleSystem>();
+            if (particle == null)
+                return;
+
+            handler = particle.gameObject.AddComponent<ArrowRainVfxStickHandler>();
+        }
+
+        if (handler == null)
+            return;
+
+        var options = new ArrowRainVfxStickOptions
+        {
+            terrainMask = stickSettings.terrainMask,
+            stuckArrowPrefab = stickSettings.stuckArrowPrefab,
+            fallbackScale = stickSettings.fallbackScale,
+            forwardAxis = stickSettings.forwardAxis,
+            embedDepth = stickSettings.embedDepth,
+            minLifetime = stickSettings.minLifetime,
+            maxLifetime = stickSettings.maxLifetime,
+            maxConcurrent = stickSettings.maxConcurrentArrows,
+            randomTwist = stickSettings.randomTwist,
+            killParticleOnImpact = stickSettings.killParticleOnImpact
+        };
+
+        handler.ApplyRuntimeOptions(options);
+    }
+
+    [Serializable]
+    public class ArrowStickSettings
+    {
+        public bool enableStick = true;
+        public LayerMask terrainMask = ~0;
+        public GameObject stuckArrowPrefab;
+        public Vector3 fallbackScale = Vector3.one;
+        public Vector3 forwardAxis = Vector3.down;
+        [Min(0f)] public float embedDepth = 0.08f;
+        [Min(0.1f)] public float minLifetime = 1f;
+        [Min(0.1f)] public float maxLifetime = 3f;
+        [Min(1)] public int maxConcurrentArrows = 30;
+        [Range(0f, 30f)] public float randomTwist = 6f;
+        public bool killParticleOnImpact = true;
     }
 
     private static IEnumerable<IBattleActor> SafeEnumerateActors(System.Func<IEnumerable<IBattleActor>> enumerator)

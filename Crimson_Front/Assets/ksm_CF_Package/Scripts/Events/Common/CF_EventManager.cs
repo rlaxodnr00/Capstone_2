@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class CF_EventManager : MonoBehaviour {
     public static CF_EventManager Instance { get; private set; }
+    private const string LogPrefix = "[CF_EventManager]";
 
     [Header("Debug")]
     public bool autoWireUI = true;
@@ -12,6 +13,7 @@ public class CF_EventManager : MonoBehaviour {
     private readonly List<HazardEventDef> _scheduled = new();
 
     private BattleContext _ctx;
+    private readonly List<string> _removedBuffer = new();
 
     public event Action<HazardEventRuntimeInfo> OnEventTelegraph;
 
@@ -22,18 +24,30 @@ public class CF_EventManager : MonoBehaviour {
 
         _ctx = new BattleContext {
             EnumerateActors = DefaultEnumerateActors,
-            OnTelegraph = (info) => OnEventTelegraph?.Invoke(info),
             OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain),
             rng = new System.Random(12345),
-            CurrentTurn = 0
+            CurrentTurn = 0,
+            IsAuthoritative = true
         };
+        _ctx.OnTelegraph += RaiseTelegraph;
     }
 
-    public void InjectContext(BattleContext ctx) { _ctx = ctx; }
+    public void InjectContext(BattleContext ctx) {
+        if (ctx == null) throw new ArgumentNullException(nameof(ctx));
+        _ctx = ctx;
+        _ctx.OnTelegraph += RaiseTelegraph;
+        if (_ctx.OnEnvIcon == null) {
+            _ctx.OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain);
+        }
+    }
 
     public int CurrentTurn => _ctx != null ? _ctx.CurrentTurn : 0;
 
-    public void Schedule(HazardEventDef def) { _scheduled.Add(def); }
+    public void Schedule(HazardEventDef def) {
+        if (def == null) return;
+        _scheduled.Add(def);
+        Debug.Log($"{LogPrefix} 이벤트 예약 - ID:{def.eventId}, 시작 턴:{def.startTurn}, 지속:{def.durationTurns}, 핸들러:{def.eventHandlerPrefab?.name ?? "(없음)"}");
+    }
 
     public void Cancel(string eventId) {
         for (int i = _active.Count - 1; i >= 0; --i) {
@@ -60,14 +74,34 @@ public class CF_EventManager : MonoBehaviour {
         return false;
     }
 
-    // 턴 시스템에서 턴 시작 시 호출
-    public void OnTurnStart(int turnIndex) {
-        _ctx.CurrentTurn = turnIndex;
+    public bool HasActiveEvents => _active.Count > 0;
 
-        // 새 이벤트 Arm
+    public bool HasActiveOrPendingEventForTurn(int turnIndex) {
+        if (_active.Count > 0) return true;
+
+        int horizon = Mathf.Max(0, turnIndex) + 1;
+        foreach (var def in _scheduled) {
+            if (def == null) continue;
+            if (def.startTurn <= horizon) return true;
+        }
+
+        return false;
+    }
+
+    public IReadOnlyList<string> OnTurnStart(int turnIndex) {
+        _removedBuffer.Clear();
+        if (_ctx == null)
+        {
+            Debug.LogWarning($"{LogPrefix} BattleContext가 준비되지 않아 턴 {turnIndex} 업데이트를 건너뜁니다.");
+            return Array.Empty<string>();
+        }
+        _ctx.CurrentTurn = turnIndex;
+        Debug.Log($"{LogPrefix} 턴 시작 처리 - 현재 턴:{turnIndex}, 대기:{_scheduled.Count}, 활성:{_active.Count}");
+
         for (int i = _scheduled.Count - 1; i >= 0; --i) {
             var def = _scheduled[i];
             if (def.startTurn == turnIndex) {
+                Debug.Log($"{LogPrefix} 이벤트 발동 - ID:{def.eventId}, 핸들러:{def.eventHandlerPrefab?.name ?? "(없음)"}");
                 var go = def.eventHandlerPrefab != null
                     ? Instantiate(def.eventHandlerPrefab, def.worldPos, Quaternion.identity)
                     : new GameObject($"EventHandler_{def.eventId}");
@@ -82,27 +116,47 @@ public class CF_EventManager : MonoBehaviour {
             }
         }
 
-        // Tick
         foreach (var a in _active) a.handler.Tick(turnIndex);
 
-        // 자동 Disarm
         for (int i = _active.Count - 1; i >= 0; --i) {
             var def = _active[i].def;
             if (turnIndex >= def.startTurn + def.durationTurns) {
                 _active[i].handler.Disarm();
+                _removedBuffer.Add(def.eventId);  // ← 이 줄을 추가
                 _active.RemoveAt(i);
+                Debug.Log($"{LogPrefix} 이벤트 종료 - ID:{def.eventId}");
+            }
+        }
+        return _removedBuffer;
+    }
+
+    public void ForceDisarmEvents(IEnumerable<string> eventIds) {
+        if (eventIds == null) return;
+        foreach (var eventId in eventIds) {
+            for (int i = _active.Count - 1; i >= 0; --i) {
+                if (_active[i].def.eventId != eventId)
+                    continue;
+
+                _active[i].handler.Disarm();
+                _active.RemoveAt(i);
+                Debug.Log($"{LogPrefix} 강제 종료 - ID:{eventId}");
+                break;
             }
         }
     }
 
     private IEnumerable<IBattleActor> DefaultEnumerateActors() {
-    // Include: 비활성 오브젝트까지, SortMode.None: 정렬 없이 빠르게
-    var behaviours = FindObjectsByType<MonoBehaviour>(
-        FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var behaviours = FindObjectsByType<MonoBehaviour>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
 
-    foreach (var b in behaviours) {
-        if (b is IBattleActor a) yield return a;
+        foreach (var behaviour in behaviours) {
+            if (behaviour is IBattleActor actor) {
+                yield return actor;
+            }
+        }
     }
-}
 
+    private void RaiseTelegraph(HazardEventRuntimeInfo info) {
+        OnEventTelegraph?.Invoke(info);
+    }
 }

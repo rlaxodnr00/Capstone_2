@@ -70,6 +70,16 @@ public class AddNewEventTest : MonoBehaviour
     [Tooltip("지정한 키를 누르면 즉시 이벤트를 스케줄합니다.")]
     public KeyCode manualTriggerKey = KeyCode.T;
 
+    [Header("지형 경계 검출")]
+    public bool autoDetectLightningBounds = true;
+    public LayerMask groundLayer;
+    public Vector2 fallbackLightningMin = new Vector2(-10, -2);
+    public Vector2 fallbackLightningMax = new Vector2(10, 5);
+
+    // 번개 스폰 영역
+    private Vector2 _lightningMin;
+    private Vector2 _lightningMax;
+
     private bool _autoTriggered;
     private System.Random _rng;
     private bool _hasPendingEvent;
@@ -79,10 +89,52 @@ public class AddNewEventTest : MonoBehaviour
     private bool _chainInvocationInProgress;
 
     private void Awake()
+{
+    _rng = new System.Random();
+    InitializeLightningBounds();
+}
+
+private void InitializeLightningBounds()
+{
+    if (!autoDetectLightningBounds)
     {
-        // 테스트용 난수 발생기. 필요하면 BattleContext의 rng를 주입해도 무방합니다.
-        _rng = new System.Random();
+        _lightningMin = fallbackLightningMin;
+        _lightningMax = fallbackLightningMax;
+        return;
     }
+
+    var colliders = FindObjectsByType<Collider2D>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+    bool found = false;
+    Bounds total = new Bounds();
+
+    foreach (var col in colliders)
+    {
+        if (((1 << col.gameObject.layer) & groundLayer.value) == 0)
+            continue;
+
+        if (!found)
+        {
+            total = col.bounds;
+            found = true;
+        }
+        else
+        {
+            total.Encapsulate(col.bounds);
+        }
+    }
+
+    if (found)
+    {
+        _lightningMin = new Vector2(total.min.x, total.min.y);
+        _lightningMax = new Vector2(total.max.x, total.max.y);
+    }
+    else
+    {
+        // 지형을 못 찾았으면 안전한 기본값 사용
+        _lightningMin = fallbackLightningMin;
+        _lightningMax = fallbackLightningMax;
+    }
+}
 
     private void Start()
     {
@@ -268,6 +320,23 @@ public class AddNewEventTest : MonoBehaviour
             // 순풍/역풍 배율을 기본값보다 살짝 조정해 테스트합니다.
             def.p.i1 = 80;  // 순풍 배율 0.80
             def.p.i2 = 150; // 역풍 배율 1.50
+        }
+        if (def.eventHandlerPrefab != null &&
+            def.eventHandlerPrefab.GetComponent<LightningCloudEvent>() != null)
+        {
+            Vector2 randomPlanar = new Vector2(
+                UnityEngine.Random.Range(_lightningMin.x, _lightningMax.x),
+                UnityEngine.Random.Range(_lightningMin.y, _lightningMax.y));
+
+            // 2D 게임이면 그대로 사용, 3D 지형이면 레이캐스트로 보정
+            Vector3 world = randomPlanar;
+        #if UNITY_3D
+            var origin = new Vector3(randomPlanar.x, raycastHeight, randomPlanar.y);
+            if (Physics.Raycast(origin, Vector3.down, out var hit, raycastHeight * 2f, lightningGroundMask))
+                world = new Vector2(hit.point.x, hit.point.z);
+        #endif
+
+            def.worldPos = world;
         }
 
         // 필요한 경우 다른 이벤트 타입에 대한 커스터마이징을 여기에 추가하세요.

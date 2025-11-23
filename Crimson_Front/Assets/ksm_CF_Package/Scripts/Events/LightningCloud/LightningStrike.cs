@@ -24,6 +24,8 @@ public class LightningStrike : MonoBehaviour
     private int flickersDone;
     private bool visible = true;
     private Vector3[] points;
+    private bool hasImpactPoint;
+    private Vector3 impactPointWorld;
 
     private void Awake()
     {
@@ -38,7 +40,7 @@ public class LightningStrike : MonoBehaviour
 
     private void OnEnable()
     {
-        GenerateNewBolt();
+        RegenerateBolt();
     }
 
     private void Update()
@@ -50,7 +52,7 @@ public class LightningStrike : MonoBehaviour
         {
             visible = !visible;
             lr.enabled = visible;
-            if (visible) GenerateNewBolt(); // 다시 그릴 때마다 형태 갱신
+            if (visible) RegenerateBolt(); // 다시 그릴 때마다 형태 갱신
             timer = 0f;
             flickersDone++;
         }
@@ -60,10 +62,76 @@ public class LightningStrike : MonoBehaviour
             Destroy(gameObject);
     }
 
+    public void SetImpactPoint(Vector3 worldPoint)
+    {
+        impactPointWorld = worldPoint;
+        hasImpactPoint = true;
+        RegenerateBolt();
+    }
+
+    private void RegenerateBolt()
+    {
+        if (lr == null)
+            lr = GetComponent<LineRenderer>();
+
+        UpdateLengthFromImpact();
+        GenerateNewBolt();
+    }
+
+    private void UpdateLengthFromImpact()
+    {
+        if (!hasImpactPoint)
+            return;
+
+        Vector3 localImpact = transform.InverseTransformPoint(impactPointWorld);
+        float totalDistance = Mathf.Abs(localImpact.y);
+        if (totalDistance <= 0.01f)
+            totalDistance = Mathf.Max(0.01f, length);
+
+        length = totalDistance;
+    }
+
     private void GenerateNewBolt()
     {
+        if (segments < 2)
+            segments = 2;
+
+        lr.positionCount = segments;
         points = new Vector3[segments];
-        float segLen = length / (segments - 1);
+
+        if (hasImpactPoint)
+        {
+            GenerateBoltTowardImpact();
+        }
+        else
+        {
+            GenerateDefaultBolt();
+        }
+
+        lr.SetPositions(points);
+    }
+
+    private void GenerateBoltTowardImpact()
+    {
+        Vector3 localImpact = transform.InverseTransformPoint(impactPointWorld);
+        float totalDistance = Mathf.Abs(localImpact.y);
+        if (totalDistance <= 0.01f)
+            totalDistance = Mathf.Max(0.01f, length);
+
+        for (int i = 0; i < segments; i++)
+        {
+            float t = segments <= 1 ? 1f : (float)i / (segments - 1);
+            float baseX = Mathf.Lerp(0f, localImpact.x, t);
+            float baseY = Mathf.Lerp(0f, localImpact.y, t);
+            float noiseScale = jaggedness * (1f - t);
+            float x = baseX + Random.Range(-noiseScale, noiseScale);
+            points[i] = new Vector3(x, baseY, 0f);
+        }
+    }
+
+    private void GenerateDefaultBolt()
+    {
+        float segLen = length / Mathf.Max(1, segments - 1);
         float offsetScale = jaggedness;
 
         for (int i = 0; i < segments; i++)
@@ -72,7 +140,5 @@ public class LightningStrike : MonoBehaviour
             float x = Random.Range(-offsetScale, offsetScale);
             points[i] = new Vector3(x, y, 0f);
         }
-
-        lr.SetPositions(points);
     }
 }

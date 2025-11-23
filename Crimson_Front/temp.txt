@@ -1,0 +1,51 @@
+#endif
+    }
+
+    void InitSeed()
+    {
+        SeedRelay relay = useSeedRelay ? SeedRelay.Instance : null;
+        if (relay != null)
+        {
+            int relaySeed;
+            if (relay.CurrentSeed.HasValue)
+            {
+                relaySeed = relay.CurrentSeed.Value;
+            }
+            else
+            {
+                relaySeed = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+                relay.SetSeed(relaySeed);
+            }
+
+            prng = new System.Random(relaySeed);
+            seed = relaySeed;
+            return;
+        }
+
+        int fallbackSeed = randomizeSeed ? UnityEngine.Random.Range(int.MinValue, int.MaxValue) : seed;
+        prng = new System.Random(fallbackSeed);
+        seed = fallbackSeed;
+    }
+
+    int[] BuildHeightMapSmart()
+    {
+        float offset = (float)prng.NextDouble() * 1000f;
+        float[] raw = new float[mapWidth];
+
+        for (int x = 0; x < mapWidth; x++)
+        {
+            float u = x * baseFrequency;
+            // domain warp
+            float wx = Mathf.PerlinNoise(u * warpFrequency + offset, 17.123f) - 0.5f;
+            float wy = Mathf.PerlinNoise(u * warpFrequency + 333.7f, 9.87f)   - 0.5f;
+            float warped = u + warpStrength * (wx + wy);
+
+            float amp = baseAmplitude;
+            float freq = 1f;
+            float sum = 0f, norm = 0f;
+            for (int o = 0; o < octaves; o++)
+            {
+                float n = Mathf.PerlinNoise(warped * freq + offset * 0.123f * (o + 1), 0.5f);
+                if (ridgeNoise) n = 1f - Mathf.Abs(n * 2f - 1f);
+                sum  += n * amp;
+                norm += amp;

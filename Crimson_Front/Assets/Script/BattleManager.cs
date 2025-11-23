@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
+using Hashtable = ExitGames.Client.Photon.Hashtable;
 
 /// <summary>
 /// 전투 진행의 전체 흐름을 조율하는 매니저입니다.
@@ -32,11 +33,24 @@ public class BattleManager : MonoBehaviourPunCallbacks
     [SerializeField] private BattleCamera battleCamera;
     [SerializeField] private CF_BattleUIController battleUIController;
 
+    [Header("Hazard Settings")]
+    [SerializeField] private CF_EventManager hazardEventManager;
+    [SerializeField] private CF_MapProfile hazardProfile;
+    [SerializeField] private bool autoScheduleHazards = true;
+    [SerializeField] private int hazardSeedOverride;
+
     [Header("상태 설정")]
     [SerializeField] private BattleState initialState = BattleState.Initializing;
 
     private PhotonView photonView;
     private Coroutine gameFlowRoutine;
+    private BattleContext hazardContext;
+    private bool hazardContextReady;
+    private bool hazardPlanInitialized;
+    private bool hazardSeedResolved;
+    private int hazardSeed;
+    private const string PropHazardSeed = "HazardSeed";
+    private readonly List<string> _removedEventsBuffer = new();
 
     public BattleState CurrentState { get; private set; } = BattleState.None;
 
@@ -87,6 +101,12 @@ public class BattleManager : MonoBehaviourPunCallbacks
             turnManager.OnTurnStarted -= HandleTurnStarted;
             turnManager.OnTurnTimerChanged -= HandleTurnTimerChanged;
             turnManager.OnTurnPreviewUpdated -= HandleTurnPreviewUpdated;
+            turnManager.OnTurnNumberChanged -= HandleTurnNumberAdvanced;
+        }
+
+        if (hazardEventManager != null)
+        {
+            hazardEventManager.OnEventTelegraph -= HandleHazardTelegraph;
         }
     }
 
@@ -106,6 +126,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
             // BattleManager가 CharacterManager에게 현재 턴 캐릭터를 알리도록 수정
             turnManager.OnTurnTimerChanged += HandleTurnTimerChanged;
             turnManager.OnTurnPreviewUpdated += HandleTurnPreviewUpdated;
+            turnManager.OnTurnNumberChanged += HandleTurnNumberAdvanced;
         }
 
         if (battleUIController == null)
@@ -120,6 +141,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         }
 
         TeamManager.LoadAndDisplayPlayerSelections();
+        InitializeHazardSystem();
 
         TransitionState(initialState);
         gameFlowRoutine = StartCoroutine(GameFlowRoutine());
@@ -157,6 +179,233 @@ public class BattleManager : MonoBehaviourPunCallbacks
         if (PhotonNetwork.IsMasterClient) 
         {
             turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
+        }
+    }
+
+    private void InitializeHazardSystem()
+    {
+        if (hazardContextReady)
+        {
+            return;
+        }
+
+        if (hazardEventManager == null)
+        {
+            hazardEventManager = CF_EventManager.Instance;
+            if (hazardEventManager == null)
+            {
+                hazardEventManager = FindFirstObjectByType<CF_EventManager>(FindObjectsInactive.Include);
+            }
+        }
+
+        if (hazardEventManager == null)
+        {
+            Debug.LogWarning($"{LogPrefix} CF_EventManager 참조를 찾을 수 없어 Hazard 시스템이 비활성화됩니다.");
+            return;
+        }
+
+        if (battleUIController != null)
+        {
+            CF_EnvUI.BindUI(battleUIController);
+        }
+
+        hazardContext = new BattleContext
+        {
+            EnumerateActors = EnumerateBattleActors,
+            OnEnvIcon = (id, remain) => CF_EnvUI.UpdateIcon(id, remain),
+            rng = ResolveSharedSeed(),
+            CurrentTurn = turnManager != null ? turnManager.GetCurrentTurnNumber() : 0,
+            IsAuthoritative = PhotonNetwork.IsMasterClient
+        };
+        hazardEventManager.InjectContext(hazardContext);
+        hazardEventManager.OnEventTelegraph += HandleHazardTelegraph;
+        hazardContextReady = true;
+
+        if (PhotonNetwork.IsMasterClient)
+        {
+            EnsureHazardSeed();
+            TryBuildHazardPlan();
+        }
+    }
+
+    private System.Random ResolveSharedSeed()
+    {
+        const string PropMapSeed = "MapSeed";
+        if (PhotonNetwork.CurrentRoom != null &&
+            PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropMapSeed, out var value) &&
+            value is int mapSeed)
+        {
+            return new System.Random(mapSeed);
+        }
+
+        if (PhotonNetwork.IsMasterClient)
+        {
+            int newSeed = UnityEngine.Random.Range(1, int.MaxValue);
+            PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { PropMapSeed, newSeed } });
+            return new System.Random(newSeed);
+        }
+
+        return new System.Random(); // fallback (시드가 들어올 때까지 동일 상태 보장 어려움)
+    }
+
+    private void EnsureHazardSeed()
+    {
+        if (!autoScheduleHazards || hazardSeedResolved)
+        {
+            if (hazardSeedResolved && hazardContext != null)
+            {
+                hazardContext.rng = new System.Random(hazardSeed);
+            }
+
+            return;
+        }
+
+        if (PhotonNetwork.CurrentRoom != null &&
+            PhotonNetwork.CurrentRoom.CustomProperties != null &&
+            PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropHazardSeed, out var rawSeed) &&
+            rawSeed is int storedSeed)
+        {
+            hazardSeed = storedSeed;
+            hazardSeedResolved = true;
+            if (hazardContext != null)
+            {
+                hazardContext.rng = new System.Random(hazardSeed);
+            }
+
+            TryBuildHazardPlan();
+            return;
+        }
+
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            return;
+        }
+
+        hazardSeed = hazardSeedOverride != 0 ? hazardSeedOverride : UnityEngine.Random.Range(1, int.MaxValue);
+        hazardSeedResolved = true;
+        if (hazardContext != null)
+        {
+            hazardContext.rng = new System.Random(hazardSeed);
+        }
+
+        if (PhotonNetwork.CurrentRoom != null)
+        {
+            Hashtable props = new Hashtable
+            {
+                { PropHazardSeed, hazardSeed }
+            };
+            PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+        }
+
+        TryBuildHazardPlan();
+    }
+
+    private void TryBuildHazardPlan()
+    {
+        if (hazardPlanInitialized || !hazardContextReady || !hazardSeedResolved || !autoScheduleHazards)
+        {
+            return;
+        }
+
+        if (hazardEventManager == null)
+        {
+            return;
+        }
+
+        if (hazardProfile == null)
+        {
+            Debug.LogWarning($"{LogPrefix} HazardProfile이 지정되지 않아 환경 이벤트를 스케줄하지 않습니다.");
+            hazardPlanInitialized = true;
+            return;
+        }
+
+        foreach (HazardEventDef definition in CF_EventPlanner.Build(hazardSeed, hazardProfile))
+        {
+            if (definition == null)
+            {
+                continue;
+            }
+
+            HazardEventDef runtimeDef = ScriptableObject.Instantiate(definition);
+            hazardEventManager.Schedule(runtimeDef);
+        }
+
+        hazardPlanInitialized = true;
+    }
+
+    private IEnumerable<IBattleActor> EnumerateBattleActors()
+    {
+        if (TeamManager == null)
+        {
+            yield break;
+        }
+
+        List<GameObject> characters = TeamManager.GetAllSpawnedCharacters();
+        foreach (GameObject character in characters)
+        {
+            if (character == null)
+            {
+                continue;
+            }
+
+            if (character.TryGetComponent<IBattleActor>(out var actor) && actor != null)
+            {
+                yield return actor;
+            }
+        }
+    }
+
+    private void HandleTurnNumberAdvanced(int turnNumber)
+    {
+        if (!hazardContextReady || hazardEventManager == null)
+            return;
+
+        hazardContext.CurrentTurn = turnNumber;
+
+        // 모든 클라이언트가 같은 턴 처리
+        IReadOnlyList<string> removed = hazardEventManager.OnTurnStart(turnNumber);
+
+        if (!PhotonNetwork.IsMasterClient)
+            return;
+
+        _removedEventsBuffer.Clear();
+        _removedEventsBuffer.AddRange(removed);
+
+        photonView.RPC(nameof(RPC_SyncHazardTurn),
+            RpcTarget.Others,
+            turnNumber,
+            _removedEventsBuffer.ToArray());
+    }
+
+    [PunRPC]
+    private void RPC_SyncHazardTurn(int turnNumber, string[] removedEventIds)
+    {
+        if (!hazardContextReady || hazardEventManager == null)
+            return;
+
+        // 비마스터도 같은 턴 수치를 기록(스폰/틱은 기존대로)
+        hazardContext.CurrentTurn = turnNumber;
+        hazardEventManager.OnTurnStart(turnNumber);
+
+        if (removedEventIds != null && removedEventIds.Length > 0)
+        {
+            hazardEventManager.ForceDisarmEvents(removedEventIds);
+        }
+    }
+
+    private void HandleHazardTelegraph(HazardEventRuntimeInfo info)
+    {
+        if (battleUIController != null)
+        {
+            battleUIController.NotifyHazardTelegraph(info);
+        }
+    }
+
+    private void RefreshHazardAuthority()
+    {
+        if (hazardContext != null)
+        {
+            hazardContext.IsAuthoritative = PhotonNetwork.IsMasterClient;
         }
     }
 
@@ -365,6 +614,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
     public override void OnMasterClientSwitched(Player newMasterClient)
     {
         Debug.Log($"{LogPrefix} 마스터 클라이언트 변경: Actor#{newMasterClient.ActorNumber}");
+        RefreshHazardAuthority();
 
         if (PhotonNetwork.IsMasterClient && CurrentState == BattleState.BattleInProgress)
         {
@@ -377,6 +627,34 @@ public class BattleManager : MonoBehaviourPunCallbacks
             {
                 turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
             }
+        }
+
+        if (PhotonNetwork.IsMasterClient)
+        {
+            InitializeHazardSystem();
+        }
+    }
+
+    public override void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged)
+    {
+        base.OnRoomPropertiesUpdate(propertiesThatChanged);
+
+        if (propertiesThatChanged == null || propertiesThatChanged.Count == 0)
+        {
+            return;
+        }
+
+        if (propertiesThatChanged.ContainsKey(PropHazardSeed) && propertiesThatChanged[PropHazardSeed] != null)
+        {
+            hazardSeed = Convert.ToInt32(propertiesThatChanged[PropHazardSeed]);
+            hazardSeedResolved = true;
+
+            if (hazardContext != null)
+            {
+                hazardContext.rng = new System.Random(hazardSeed);
+            }
+
+            TryBuildHazardPlan();
         }
     }
 

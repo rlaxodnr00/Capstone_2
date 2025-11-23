@@ -8,6 +8,23 @@ public abstract class HazardEventBase : MonoBehaviour, ICombatEvent {
     protected int _endTurn;
     protected bool _active;
 
+    protected static CharacterHealth TryGetHealth(IBattleActor actor)
+    {
+        if (actor is Component comp && comp.TryGetComponent(out CharacterHealth health))
+            return health;
+
+        // Actor가 직접 Component가 아니라면 부모/자식에서 찾아도 됨
+        return null;
+    }
+
+    protected static CharacterHealth[] FindAllHealthTargets()
+    {
+        return FindObjectsByType<CharacterHealth>(
+            FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+    }
+
+
+
     public virtual void Arm(HazardEventDef def, BattleContext ctx) {
         _def = def; _ctx = ctx; _active = true;
         _endTurn = def.startTurn + Mathf.Max(0, def.durationTurns);

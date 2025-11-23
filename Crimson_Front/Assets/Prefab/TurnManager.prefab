@@ -47,6 +47,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turnDurationSeconds: 30
   timerUpdateInterval: 0.25
+  enableRandomTurnEvents: 1
+  randomEventChancePercent: 100
+  randomEventPool:
+  - EventId: arrow
+    DisplayName: ArrowRain
+    DurationTurns: 4
+    Weight: 1
+    HazardDefinition: {fileID: 11400000, guid: cead1698d5b4a634aa7766cd9704f34c, type: 2}
+  - EventId: wind
+    DisplayName: GlobalWind
+    DurationTurns: 4
+    Weight: 1
+    HazardDefinition: {fileID: 11400000, guid: b31971398afa2534f8e76c78028a0736, type: 2}
+  - EventId: lightning
+    DisplayName: LightningCloud
+    DurationTurns: 4
+    Weight: 1
+    HazardDefinition: {fileID: 11400000, guid: 70daa33f9815334459fc5184e0e5f1bf, type: 2}
+  hazardEventManager: {fileID: 0}
   enableVerboseLogging: 1
 --- !u!114 &1720638926043984843
 MonoBehaviour:
