@@ -216,18 +216,15 @@ public class BattleManager_Old : MonoBehaviourPunCallbacks
     }
 
     /// <summary>
-    /// TurnManager로부터 턴 미리보기 순서(ViewID 리스트)를 받아 UI에 갱신을 요청합니다.
+    /// TurnManager로부터 턴 미리보기 데이터를 받아 UI에 갱신을 요청합니다.
     /// </summary>
-    private void HandleTurnPreviewUpdated(List<int> turnPreviewViewIDs)
+    private void HandleTurnPreviewUpdated(List<TurnPreviewData> turnPreviewList)
     {
         if (battleUIController != null)
         {
-            // TODO: CF_BattleUIController에 UpdateTurnPreview(List<int> viewIDs) 메서드를 구현해야 합니다.
-            // 이 메서드는 전달받은 ViewID 리스트를 기반으로 턴 순서 아이콘 등을 갱신합니다.
-
-            // battleUIController.UpdateTurnPreview(turnPreviewViewIDs);
-
-            LogVerbose($"턴 미리보기 UI 갱신 요청: {string.Join(", ", turnPreviewViewIDs)}");
+            // CF_BattleUIController는 이미 OnTurnPreviewUpdated 이벤트를 직접 구독하므로
+            // 여기서는 로그만 남깁니다.
+            LogVerbose($"턴 미리보기 UI 갱신 요청: {turnPreviewList?.Count ?? 0}개 항목");
         }
     }
 

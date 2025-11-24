@@ -7,6 +7,25 @@ using Photon.Realtime;
 using UnityEngine;
 using Hashtable = ExitGames.Client.Photon.Hashtable;
 
+[System.Serializable]
+public struct TurnPreviewData
+{
+    public enum SlotType 
+    { 
+        Character,   // 캐릭터
+        RoundMarker, // 30라운드 종료
+        BattleEvent  // 전투 이벤트 (번개, 함정 등)
+    }
+
+    public SlotType Type;
+    public int ViewID;
+    public float ActionValue;
+    public bool IsMyTurn;
+    
+    // 이벤트 아이콘을 띄우기 위한 정보 (예: "Lightning", "HealArea")
+    public string EventID; 
+}
+
 /// <summary>
 /// 속도 기반 턴 시스템을 관리합니다.
 /// </summary>
@@ -47,16 +66,16 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public event Action<float, float> OnTurnTimerChanged;
     public event Action<BattleEventState> OnBattleEventChanged;
     public event Action<int> OnTurnNumberChanged;
-    public event Action<List<int>> OnTurnPreviewUpdated; // 턴 미리보기 UI 갱신 이벤트
+    public event Action<List<TurnPreviewData>> OnTurnPreviewUpdated; // 턴 미리보기 UI 갱신 이벤트
     public event Action<GameResult> OnGameEnded; // 게임 종료 이벤트
 
-    // [HEAD] 턴 계산 및 게임 상태 변수
+    // 턴 계산 및 게임 상태 변수
     private double currentTurnEndTime = -1;
     private float nextTimerBroadcastTime;
     private TimelineCalculator timelineCalculator; // 턴 계산기 (마스터 클라이언트만 사용)
     private bool isGameEnded = false;
 
-    // [Remote] 랜덤 이벤트 및 턴 카운트 변수
+    // 랜덤 이벤트 및 턴 카운트 변수
     private BattleEventState activeBattleEvent;
     private int currentTurnNumber;
 
@@ -191,10 +210,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         // 턴 미리보기 정보 생성
-        List<int> turnPreviewIDs = timelineCalculator.GetTurnPreview(5);
+        List<TurnPreviewData> turnPreviewList = timelineCalculator.GetTurnPreview(nextTurnViewID, 5);
 
         // 턴 전파
-        BroadcastCurrentTurn(view.gameObject, view, turnPreviewIDs);
+        BroadcastCurrentTurn(view.gameObject, view, turnPreviewList);
 
         // 랜덤 이벤트 처리 추가
         if (enableRandomTurnEvents)
@@ -204,7 +223,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     }
 
     // [병합] 매개변수: HEAD 방식(GameObject, View, List) + 내부 로직: Remote 방식(TurnNumber) 포함
-    private void BroadcastCurrentTurn(GameObject character, PhotonView view, List<int> turnPreviewIDs)
+    private void BroadcastCurrentTurn(GameObject character, PhotonView view, List<TurnPreviewData> turnPreviewList)
     {
         currentTurnCharacter = character;
         currentTurnView = view;
@@ -218,18 +237,22 @@ public class TurnManager : MonoBehaviourPunCallbacks
         currentTurnNumber = Mathf.Max(0, currentTurnNumber) + 1;
         OnTurnNumberChanged?.Invoke(currentTurnNumber);
 
+        // TurnPreviewData를 직렬화 가능한 형태로 변환
+        string serializedPreview = SerializeTurnPreview(turnPreviewList);
+
         Hashtable props = new Hashtable
         {
             { PropCurrentTurnView, currentTurnViewId },
             { PropCurrentTurnEndTime, endTime },
-            { PropTurnPreview, turnPreviewIDs.ToArray() }, // [HEAD] 미리보기
+            { PropTurnPreview, serializedPreview }, // [HEAD] 미리보기 (JSON 문자열)
             { PropTurnNumber, currentTurnNumber }          // [Remote] 턴 횟수
         };
 
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
         Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각: {endTime:F3}, 턴 수: {currentTurnNumber}");
 
-        OnTurnPreviewUpdated?.Invoke(turnPreviewIDs);
+        // 로컬에서 즉시 UI 업데이트
+        OnTurnPreviewUpdated?.Invoke(turnPreviewList);
         NotifyTimerChanged();
     }
 
@@ -444,9 +467,12 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (previewChanged)
         {
-            int[] previewIDs = (int[])propertiesThatChanged[PropTurnPreview];
-            List<int> previewList = previewIDs.ToList();
-            OnTurnPreviewUpdated?.Invoke(previewList);
+            string serializedPreview = propertiesThatChanged[PropTurnPreview] as string;
+            if (!string.IsNullOrEmpty(serializedPreview))
+            {
+                List<TurnPreviewData> previewList = DeserializeTurnPreview(serializedPreview);
+                OnTurnPreviewUpdated?.Invoke(previewList);
+            }
         }
 
         if (gameEndedChanged)
@@ -576,10 +602,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
         Log($"속도 변경 감지: ViewID {viewID}, 새 속도 {newSpeed}");
         timelineCalculator.UpdateCharacterSpeed(viewID, newSpeed);
 
-        List<int> updatedPreviewIDs = timelineCalculator.GetTurnPreview(5);
-        Hashtable props = new Hashtable { { PropTurnPreview, updatedPreviewIDs.ToArray() } };
+        // 현재 턴 캐릭터 ID 가져오기
+        int currentActorID = currentTurnViewId > 0 ? currentTurnViewId : -1;
+        List<TurnPreviewData> updatedPreviewList = timelineCalculator.GetTurnPreview(currentActorID, 5);
+        string serializedPreview = SerializeTurnPreview(updatedPreviewList);
+        Hashtable props = new Hashtable { { PropTurnPreview, serializedPreview } };
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
-        OnTurnPreviewUpdated?.Invoke(updatedPreviewIDs);
+        OnTurnPreviewUpdated?.Invoke(updatedPreviewList);
     }
 
     public void RequestSpeedChange(int viewID, float newSpeed)
@@ -682,7 +711,49 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     public bool IsGameEnded() => isGameEnded;
 
+    /// <summary>
+    /// TurnPreviewData 리스트를 JSON 문자열로 직렬화합니다.
+    /// </summary>
+    private string SerializeTurnPreview(List<TurnPreviewData> previewList)
+    {
+        if (previewList == null || previewList.Count == 0) return "[]";
+
+        // 간단한 JSON 형식으로 직렬화 (Unity JsonUtility는 배열을 직접 지원하지 않으므로 래퍼 클래스 사용)
+        var wrapper = new TurnPreviewDataWrapper { data = previewList.ToArray() };
+        return JsonUtility.ToJson(wrapper);
+    }
+
+    /// <summary>
+    /// JSON 문자열을 TurnPreviewData 리스트로 역직렬화합니다.
+    /// </summary>
+    private List<TurnPreviewData> DeserializeTurnPreview(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return new List<TurnPreviewData>();
+
+        try
+        {
+            var wrapper = JsonUtility.FromJson<TurnPreviewDataWrapper>(json);
+            if (wrapper?.data != null)
+            {
+                return new List<TurnPreviewData>(wrapper.data);
+            }
+        }
+        catch (System.Exception e)
+        {
+            Log($"TurnPreview 역직렬화 실패: {e.Message}");
+        }
+
+        return new List<TurnPreviewData>();
+    }
+
     #endregion
+}
+
+// TurnPreviewData 배열 직렬화를 위한 래퍼 클래스
+[System.Serializable]
+internal class TurnPreviewDataWrapper
+{
+    public TurnPreviewData[] data;
 }
 
 // [Remote] 클래스 정의들 (파일 하단으로 이동)

@@ -22,6 +22,12 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     public GameObject panelMove;
     [Header("Turn Text")]
     public TextMeshProUGUI turnText;
+    [Header("Turn Order UI (New)")] // 행동 서열 UI
+    [SerializeField] private TurnSlotUI currentTurnSlot; // 가장 큰 슬롯 (현재 턴)
+    [SerializeField] private List<TurnSlotUI> nextTurnSlots; // 대기열 슬롯들 (작은 것들)
+    [SerializeField] private List<EventIconDef> eventIcons; // 인스펙터에서 설정할 이벤트 아이콘들
+    [SerializeField] private Color teamBlueColor = Color.blue;
+    [SerializeField] private Color teamRedColor = Color.red;
     [Header("Timer")]
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private Color timerNormalColor = Color.black;
@@ -137,14 +143,16 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         if (TurnManager.Instance != null)
         {
             TurnManager.Instance.OnGameEnded += HandleGameEnd;
+            TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
         }
         else
         {
-            Debug.LogWarning("[CF_BattleUIController] TurnManager 인스턴스를 찾을 수 없습니다. 게임 종료 이벤트를 구독할 수 없습니다.");
+            Debug.LogWarning("[CF_BattleUIController] TurnManager 인스턴스를 찾을 수 없습니다. 코루틴으로 대기합니다.");
+            // TurnManager가 아직 생성되지 않았을 경우 코루틴으로 대기
+            StartCoroutine(Co_SubscribeToTurnManager());
         }
 
         if (turnEndButton != null) turnEndButton.onClick.AddListener(HandleTurnEndButtonClicked);
-
     }
 
     private void OnDisable()
@@ -153,10 +161,86 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         if (TurnManager.Instance != null)
         {
             TurnManager.Instance.OnGameEnded -= HandleGameEnd;
+
+            // 구독 해제
+            TurnManager.Instance.OnTurnPreviewUpdated -= UpdateTurnListUI;
         }
 
         if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
     }
+
+    // 턴 리스트(행동 서열) UI 갱신 로직
+    private void UpdateTurnListUI(List<TurnPreviewData> previewList)
+    {
+        if (previewList == null || previewList.Count == 0) return;
+
+        // 1. 현재 턴 (가장 큰 슬롯)
+        UpdateSingleSlot(currentTurnSlot, previewList[0]);
+
+        // 2. 대기열 (작은 슬롯들)
+        for (int i = 0; i < nextTurnSlots.Count; i++)
+        {
+            // 데이터가 있으면 채우고, 없으면 끈다 (리스트보다 슬롯이 많을 경우 대비)
+            if (i + 1 < previewList.Count)
+            {
+                UpdateSingleSlot(nextTurnSlots[i], previewList[i + 1]);
+            }
+            else
+            {
+                nextTurnSlots[i].Clear();
+            }
+        }
+    }
+
+    // 단일 슬롯 업데이트
+    private void UpdateSingleSlot(TurnSlotUI slot, TurnPreviewData data)
+    {
+        if (slot == null) return;
+
+        switch (data.Type)
+        {
+            case TurnPreviewData.SlotType.Character:
+                Color teamColor = GetTeamColor(data.ViewID);
+                slot.SetCharacter(data.ViewID, data.ActionValue, teamColor);
+                break;
+
+            case TurnPreviewData.SlotType.RoundMarker:
+                slot.SetRoundMarker(data.ActionValue);
+                break;
+
+            case TurnPreviewData.SlotType.BattleEvent:
+                Sprite icon = GetEventIconSprite(data.EventID);
+                slot.SetEvent(data.EventID, data.ActionValue, icon);
+                break;
+        }
+    }
+
+    private Color GetTeamColor(int viewID)
+    {
+        // TeamManager 찾기 (싱글톤이 아니므로 FindFirstObjectByType 사용)
+        TeamManager teamManager = FindFirstObjectByType<TeamManager>();
+        if (teamManager == null) return Color.white;
+
+        PhotonView view = PhotonView.Find(viewID);
+        if (view == null) return Color.white;
+
+        // TeamManager의 PlayerTeams 딕셔너리에서 팀 정보 가져오기
+        if (teamManager.PlayerTeams.TryGetValue(view.OwnerActorNr, out var side))
+        {
+            return side == TeamManager.TeamSide.Blue ? teamBlueColor : teamRedColor;
+        }
+
+        return Color.white;
+    }
+
+    private Sprite GetEventIconSprite(string eventID)
+    {
+        // 인스펙터에 등록된 아이콘 리스트에서 검색
+        if (eventIcons == null) return null;
+        var def = eventIcons.Find(x => x.eventID == eventID);
+        return def.icon;
+    }
+
 
     private void OnDestroy()
     {
@@ -179,15 +263,16 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     TurnManager.Instance.OnGameEnded -= HandleGameEnd;
     TurnManager.Instance.OnGameEnded += HandleGameEnd;
 
+    // [추가됨] 행동 서열 UI 이벤트 구독
+    TurnManager.Instance.OnTurnPreviewUpdated -= UpdateTurnListUI;
+    TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
+
     Debug.Log("[CF_BattleUIController] TurnManager 이벤트 구독 완료!");
     }
 
     public void UpdateTurnTimer(float secondsRemaining, float totalSeconds)
     {
-        if (timerText == null)
-        {
-            return;
-        }
+        if (timerText == null) return;
 
         secondsRemaining = Mathf.Max(0f, secondsRemaining);
         totalSeconds = Mathf.Max(0.01f, totalSeconds);
@@ -206,33 +291,25 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         lastTimerTotal = totalSeconds;
 
         int totalSecondsInt = Mathf.CeilToInt(secondsRemaining);
-        int minutes = totalSecondsInt / 60;
-        int seconds = totalSecondsInt % 60;
 
-        timerText.text = $"{minutes:00}:{seconds:00}";
+        timerText.text = $"{totalSecondsInt / 60:00}:{totalSecondsInt % 60:00}";
         timerText.color = secondsRemaining <= timerWarningThreshold ? timerWarningColor : timerNormalColor;
     }
 
     public void UpdateTurnOwner(string teamName, Color teamColor, string className = null)
     {
-        if (turnText == null)
-        {
-            return;
-        }
+        if (turnText == null) return;
 
         string hexColor = ColorUtility.ToHtmlStringRGB(teamColor);
-        string coloredTeam = $"<color=#{hexColor}>{teamName}</color>";
-        string composed = string.IsNullOrWhiteSpace(className)
-            ? coloredTeam
-            : $"{coloredTeam} : {className}";
+        string text = string.IsNullOrWhiteSpace(className) 
+            ? $"<color=#{hexColor}>{teamName}</color>" 
+            : $"<color=#{hexColor}>{teamName}</color> : {className}";
 
-        if (lastTurnOwnerText == composed)
+        if (lastTurnOwnerText != text)
         {
-            return;
+            lastTurnOwnerText = text;
+            turnText.text = text;
         }
-
-        lastTurnOwnerText = composed;
-        turnText.text = composed;
     }
 
     public void UpdateEnvironmentEffect(string eventId, int remainingTurns)

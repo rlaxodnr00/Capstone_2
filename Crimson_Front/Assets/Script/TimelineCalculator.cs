@@ -1,63 +1,66 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine; // CharacterBaseInfo, Mathf¸¦ »ç¿ëÇÏ±â À§ÇØ 'using' Ãß°¡
+using UnityEngine;
 
-/// <summary>
-/// Ä³¸¯ÅÍÀÇ ÃÊ±â µ¥ÀÌÅÍ¸¦ Àü´ŞÇÏ±â À§ÇÑ °£´ÜÇÑ ±¸Á¶Ã¼ÀÔ´Ï´Ù.
-/// (GameObject ´ë½Å PhotonView.ViewID¸¦ »ç¿ëÇÕ´Ï´Ù)
-/// </summary>
 public struct CharacterInitialData
 {
     public int CharacterID;
-    public GameObject CharacterObject; // CharacterBaseInfo¸¦ °¡Á®¿À±â À§ÇØ ÀÓ½Ã »ç¿ë
+    public GameObject CharacterObject;
 }
 
 /// <summary>
-/// ¼Óµµ ±â¹İ ÅÏ Å¸ÀÓ¶óÀÎÀ» °è»êÇÏ°í °ü¸®ÇÏ´Â ÇÙ½É ·ÎÁ÷ Å¬·¡½ºÀÔ´Ï´Ù.
-/// (MonoBehaviour°¡ ¾Æ´Õ´Ï´Ù)
+/// ì†ë„ ê¸°ë°˜ í„´ ì‹œë®¬ë ˆì´í„° (Timeline ë°©ì‹)
 /// </summary>
 public class TimelineCalculator
 {
-    /// <summary>
-    /// Å¸ÀÓ¶óÀÎ¿¡¼­ °ü¸®µÉ '¹Ì·¡ÀÇ ÅÏ' Ç×¸ñÀÔ´Ï´Ù.
-    /// </summary>
+    // ë‚´ë¶€ í„´ ê´€ë¦¬ìš© í´ë˜ìŠ¤
     private class TurnEntry
     {
         public int CharacterID;
-        public float CharacterSpeed; // ¼Óµµ º¯°æÀ» ¹İ¿µÇÏ±â À§ÇØ ÀúÀå
-        public float LastTurnTime;   // ÀÌ Ä³¸¯ÅÍ°¡ ¸¶Áö¸·À¸·Î Çàµ¿ÇÑ '±Û·Î¹ú ½Ã°è'
-        public float ActionTime;     // ÀÌ ÅÏÀÌ ½ÇÇàµÉ '±Û·Î¹ú ½Ã°è' ½Ã°£ (LastTurnTime + ActionCost)
+        public float CharacterSpeed;
+        public float LastTurnTime;   // ì¶œë°œ ì‹œê°„
+        public float ActionTime;     // ë„ì°© ì‹œê°„ (Last + Cost)
 
-        // Çàµ¿ ºñ¿ë(½Ã°£) °è»ê
+        // í–‰ë™ ì½”ìŠ¤íŠ¸ ê³„ì‚°
+        // "100ì†ë„ = 1í„´", 1ë¼ìš´ë“œ(100) ê¸°ì¤€ì´ë¼ë©´
+        // 10000 / 100 = 100(ì‹œê°„). ì¦‰ 1ë¼ìš´ë“œì— 1ë²ˆ í–‰ë™í•¨.
         public float CalculateActionCost()
         {
-            // [¿ä±¸»çÇ×] ¼Óµµ°¡ ³ôÀ¸¸é ÅÏÀÌ ÀÚÁÖ µ¹¾Æ¿È (Çàµ¿ ºñ¿ëÀÌ ³·¾ÆÁü)
-            const float ACTION_COST_BASE = 5000f; // ÀÌ °ªÀ» Á¶ÀıÇÏ¿© °ÔÀÓ ÅÛÆ÷ Á¶Àı
+            const float ACTION_COST_BASE = 10000f; 
             if (CharacterSpeed <= 0) return 99999f;
             return ACTION_COST_BASE / CharacterSpeed;
         }
     }
 
-    // --- ¼³Á¤°ª ---
-    private const float ROUND_DURATION = 100f; // [¿ä±¸»çÇ×] 100 '½Ã°£'¸¶´Ù 1 ¶ó¿îµå
-    private const float GAME_END_TIME = 3000f; // [¿ä±¸»çÇ×] 30 ¶ó¿îµå * 100 = 3000
+    // ì˜ˆì •ëœ ì´ë²¤íŠ¸ ëª©ë¡ (ì™¸ë¶€ì—ì„œ ì£¼ì…ë°›ê±°ë‚˜ ê´€ë¦¬)
+    // Key: ë°œë™ë  ë¼ìš´ë“œ ìˆ«ì, Value: ì´ë²¤íŠ¸ ID
+    private Dictionary<int, string> scheduledEvents = new Dictionary<int, string>();
 
-    // --- »óÅÂ º¯¼ö ---
+    // --- ì„¤ì •ê°’ ---
+    private const float ROUND_DURATION = 100f; // 100 ì‹œê°„ì´ 1ë¼ìš´ë“œ
+    private const float GAME_END_TIME = 3000f; // 30ë¼ìš´ë“œ * 100 = 3000 (ê²Œì„ ì¢…ë£Œ ì‹œì )
+
+    // --- ìƒíƒœ ë³€ìˆ˜ ---
     private List<TurnEntry> timeline = new List<TurnEntry>();
     private float globalClock = 0f;
-    private System.Random rng = new System.Random(); // UnityEngine.Random ´ë½Å »ç¿ë
+    private System.Random rng = new System.Random();
+
+
+    // ì´ë²¤íŠ¸ë¥¼ ë“±ë¡í•˜ëŠ” í•¨ìˆ˜ (TurnManagerì—ì„œ í˜¸ì¶œ)
+    public void ScheduleEvent(int roundNumber, string eventID)
+    {
+        scheduledEvents[roundNumber] = eventID;
+    }
 
     /// <summary>
-    /// ÀüÅõ ½ÃÀÛ ½Ã ¸ğµç Ä³¸¯ÅÍÀÇ ÃÊ±â ¼Óµµ¸¦ ¹Ş¾Æ Å¸ÀÓ¶óÀÎÀ» ±¸¼ºÇÕ´Ï´Ù.
-    /// (»ç¿ëÀÚ Á¤ÀÇ ¼Óµµ º¸Á¤ ·ÎÁ÷ Æ÷ÇÔ)
+    /// ì´ˆê¸°í™”
     /// </summary>
     public void Initialize(IEnumerable<CharacterInitialData> allCharacters)
     {
         timeline.Clear();
         globalClock = 0f;
 
-        // ¼Óµµ º¸Á¤°ª ¸®½ºÆ®: [+1, +2, -1, -2]À» ·£´ı ¼ÅÇÃ
         List<int> speedOffsets = new List<int> { 1, 2, -1, -2 };
         ShuffleList(speedOffsets);
         int index = 0;
@@ -66,52 +69,47 @@ public class TimelineCalculator
         {
             if (characterData.CharacterObject == null) continue;
 
-            // 1. CharacterBaseInfo¿¡¼­ ±âº» ¼Óµµ °¡Á®¿À±â (»ç¿ëÀÚ ·ÎÁ÷)
+            // ì†ë„ ê°€ì ¸ì˜¤ê¸° (ì˜ˆì™¸ ì²˜ë¦¬ í¬í•¨)
             float baseSpeed = 10f;
-            CharacterBaseInfo baseInfo = characterData.CharacterObject.GetComponent<CharacterBaseInfo>();
-            if (baseInfo != null)
+            var baseInfo = characterData.CharacterObject.GetComponent<CharacterBaseInfo>(); 
+            if (baseInfo != null) 
             {
-                baseSpeed = Mathf.Max(0.1f, baseInfo.speed);
+                baseSpeed = baseInfo.speed;
             }
 
-            // 2. 1È¸¿ë ¼Óµµ º¸Á¤ (»ç¿ëÀÚ ·ÎÁ÷)
-            float offset = 0f;
-            if (index < speedOffsets.Count)
-            {
-                offset = speedOffsets[index];
-            }
-            float finalSpeed = baseSpeed + offset;
-            index++;
+            float offset = (index < speedOffsets.Count) ? speedOffsets[index++] : 0f;
+            float finalSpeed = Mathf.Max(1f, baseSpeed + offset);
 
-            // 3. Å¸ÀÓ¶óÀÎ ¿£Æ®¸® »ı¼º
             var entry = new TurnEntry
             {
                 CharacterID = characterData.CharacterID,
-                CharacterSpeed = finalSpeed, // ÀÌ ¼Óµµ¸¦ ±â¹İÀ¸·Î Ã¹ ÅÏ ¹× ÇâÈÄ ÅÏ °è»ê
+                CharacterSpeed = finalSpeed,
                 LastTurnTime = 0f
             };
 
-            // 4. Ã¹ ÅÏÀÇ ActionTime °è»ê (0 + Çàµ¿ ºñ¿ë)
+            // ì²« í„´ì€ 0ë¶€í„° ì‹œì‘ + ì½”ìŠ¤íŠ¸
             entry.ActionTime = entry.CalculateActionCost();
             timeline.Add(entry);
         }
 
-        // 5. ActionTime ±âÁØÀ¸·Î Å¸ÀÓ¶óÀÎ Á¤·Ä
         SortTimeline();
     }
 
     /// <summary>
-    /// ´ÙÀ½ ÅÏÀ» ¼öÇàÇÒ Ä³¸¯ÅÍÀÇ ID¸¦ ¹İÈ¯ÇÏ°í, ÇØ´ç Ä³¸¯ÅÍÀÇ '´ÙÀ½' ÅÏÀ» Å¸ÀÓ¶óÀÎ¿¡ µî·ÏÇÕ´Ï´Ù.
+    /// ë‹¤ìŒ í„´ì„ ì¡ì„ ìºë¦­í„° IDë¥¼ ë°˜í™˜í•˜ê³ , ì‹œê°„ì„ ì§„í–‰ì‹œí‚µë‹ˆë‹¤.
     /// </summary>
     public int GetNextTurnCharacterID()
     {
-        if (timeline.Count == 0) return -1; // ÅÏ ¼öÇàÇÒ Ä³¸¯ÅÍ ¾øÀ½
+        if (timeline.Count == 0) return -1;
 
+        // 1. ê°€ì¥ ì•ì— ìˆëŠ”(ì‹œê°„ì´ ì œì¼ ë¹ ë¥¸) ë…€ì„ì„ êº¼ëƒ„
         TurnEntry currentTurn = timeline[0];
         timeline.RemoveAt(0);
 
+        // 2. í˜„ì¬ ì‹œê°„ì„ ì´ ë…€ì„ì˜ ë„ì°© ì‹œê°„ìœ¼ë¡œ ë™ê¸°í™”
         globalClock = currentTurn.ActionTime;
 
+        // 3. ì´ ë…€ì„ì„ ë‹¤ìŒ í„´ ìœ„ì¹˜ë¡œ ë³´ëƒ„ (ì¬ì‚½ì…)
         currentTurn.LastTurnTime = globalClock;
         currentTurn.ActionTime = globalClock + currentTurn.CalculateActionCost();
 
@@ -122,54 +120,138 @@ public class TimelineCalculator
     }
 
     /// <summary>
-    /// [¿ä±¸»çÇ× 1] Æ¯Á¤ Ä³¸¯ÅÍÀÇ ¼Óµµ°¡ º¯°æµÇ¾úÀ» ¶§(¹öÇÁ/µğ¹öÇÁ) È£ÃâµË´Ï´Ù.
+    /// UIìš© í„´ ë¯¸ë¦¬ë³´ê¸° ë¦¬ìŠ¤íŠ¸ë¥¼ ìƒì„±í•©ë‹ˆë‹¤. (ìºë¦­í„° + 30í„´ ë§ˆì»¤ í¬í•¨)
+    /// </summary>
+    /// <param name="currentActorID">ë°©ê¸ˆ í„´ì„ ì¡ì€(í–‰ë™ ì¤‘ì¸) ìºë¦­í„°ì˜ ID</param>
+    /// <param name="count">ë³´ì—¬ì¤„ ê°œìˆ˜</param>
+    public List<TurnPreviewData> GetTurnPreview(int currentActorID, int count = 5)
+    {
+        // ê²°ê³¼ë¥¼ ë‹´ì„ ì„ì‹œ ë¦¬ìŠ¤íŠ¸
+        List<TurnPreviewData> previewList = new List<TurnPreviewData>();
+
+        // 1. [í˜„ì¬ ìºë¦­í„°]ë¥¼ 0ë²ˆ ì¸ë±ìŠ¤ì— ìˆ˜ë™ìœ¼ë¡œ ì¶”ê°€ (ActionValue = 0)
+        // (GetNextTurnCharacterIDì—ì„œ ì´ë¯¸ ë’¤ë¡œ ë°€ë ¤ë‚¬ì§€ë§Œ, UIìƒìœ¼ë¡  ì§€ê¸ˆ í–‰ë™ ì¤‘ì´ë¯€ë¡œ 0ìœ¼ë¡œ í‘œì‹œ)
+        previewList.Add(new TurnPreviewData
+        {
+            Type = TurnPreviewData.SlotType.Character,
+            ViewID = currentActorID,
+            ActionValue = 0f,
+            IsMyTurn = true
+        });
+
+        // 2. [ëŒ€ê¸°ì—´ ìºë¦­í„°ë“¤] ê³„ì‚°í•´ì„œ ì¶”ê°€
+        foreach (var entry in timeline)
+        {
+            float av = Mathf.Max(0f, entry.ActionTime - globalClock);
+            
+            previewList.Add(new TurnPreviewData
+            {
+                Type = TurnPreviewData.SlotType.Character,
+                ViewID = entry.CharacterID,
+                ActionValue = av,
+                IsMyTurn = false
+            });
+        }
+
+        // 3. [ê²Œì„ ì¢…ë£Œ ë§ˆì»¤] ë¼ì›Œë„£ê¸° (3000 ì‹œê°„)
+        // ì´ë¯¸ 3000 ì‹œê°„ì´ ì§€ë‚¬ìœ¼ë©´ ë§ˆì»¤ë¥¼ ë„£ì§€ ì•ŠìŒ
+        if (GAME_END_TIME > globalClock)
+        {
+            float markerAV = GAME_END_TIME - globalClock;
+            
+            previewList.Add(new TurnPreviewData
+            {
+                Type = TurnPreviewData.SlotType.RoundMarker, // ë§ˆì»¤ íƒ€ì…
+                ViewID = -1,
+                ActionValue = markerAV,
+                IsMyTurn = false
+            });
+        }
+        // 4. ì˜ˆì•½ëœ ì´ë²¤íŠ¸ ë¼ì›Œë„£ê¸°
+        foreach (var evt in scheduledEvents)
+        {
+            int round = evt.Key; // ì˜ˆ: 3ë¼ìš´ë“œ
+            string id = evt.Value; // ì˜ˆ: "Lightning"
+
+            // ë¼ìš´ë“œë¥¼ 'ì‹œê°„'ìœ¼ë¡œ ë³€í™˜ (1ë¼ìš´ë“œ = 100ì‹œê°„)
+            // 3ë¼ìš´ë“œ ì‹œì‘ ì‹œì  = 200 (0~99:1R, 100~199:2R, 200~:3R)
+            float eventTime = (round - 1) * ROUND_DURATION; 
+
+            // ì´ë¯¸ ì§€ë‚˜ê°„ ì´ë²¤íŠ¸ëŠ” í‘œì‹œ ì•ˆ í•¨
+            if (eventTime <= globalClock) continue;
+
+            float eventAV = eventTime - globalClock;
+
+            previewList.Add(new TurnPreviewData
+            {
+                Type = TurnPreviewData.SlotType.BattleEvent,
+                ViewID = -1,
+                ActionValue = eventAV, // ë‚¨ì€ ì‹œê°„ í‘œì‹œ
+                EventID = id,
+                IsMyTurn = false
+            });
+        }
+
+        // 5. [ì •ë ¬] ActionValue(ë‚¨ì€ ì‹œê°„)ê°€ ì‘ì€ ìˆœì„œëŒ€ë¡œ ì •ë ¬
+        // ë‹¨, 0ë²ˆ(í˜„ì¬ ìºë¦­í„°)ì€ ë¬´ì¡°ê±´ ë§¨ ì•ì— ìœ ì§€í•´ì•¼ í•˜ë¯€ë¡œ Range(1, Count)ë§Œ ì •ë ¬í•˜ê±°ë‚˜ ë¦¬ìŠ¤íŠ¸ë¥¼ ìƒˆë¡œ ë§Œë“¤ì–´ì„œ ì •ë ¬.
+        // ìºë¦­í„°, ì¢…ë£Œë§ˆì»¤, ì´ë²¤íŠ¸ê°€ ëª¨ë‘ ì„ì—¬ì„œ ì‹œê°„ìˆœìœ¼ë¡œ ì •ë ¬.
+        
+        // 0ë²ˆ(í˜„ì¬)ì„ ì œì™¸í•œ ë‚˜ë¨¸ì§€ ì •ë ¬
+        var sortedFuture = previewList.Skip(1)
+                                      .OrderBy(x => x.ActionValue)
+                                      .Take(count - 1) // í•„ìš”í•œ ê°œìˆ˜ë§Œí¼ë§Œ ìë¦„
+                                      .ToList();
+
+        // 0ë²ˆê³¼ í•©ì¹˜ê¸°
+        List<TurnPreviewData> finalResult = new List<TurnPreviewData>();
+        finalResult.Add(previewList[0]); // í˜„ì¬ í„´ ìºë¦­í„°
+        finalResult.AddRange(sortedFuture); // ë¯¸ë˜ ì˜ˆì¸¡ + ë§ˆì»¤
+
+        return finalResult;
+    }
+
+    /// <summary>
+    /// ì†ë„ ë³€ê²½ ì‹œ íƒ€ì„ë¼ì¸ ì¦‰ì‹œ ê°±ì‹ 
     /// </summary>
     public void UpdateCharacterSpeed(int characterID, float newSpeed)
     {
         TurnEntry target = timeline.Find(t => t.CharacterID == characterID);
         if (target == null) return;
 
+        // í˜„ì¬ ì§„í–‰ë¥  ë¹„ìœ¨ ê³„ì‚° (Progress)
+        float currentProgress = globalClock - target.LastTurnTime;
+        float oldCost = target.CalculateActionCost(); // ê¸°ì¡´ ì´ ê±°ë¦¬
+        float progressPercent = currentProgress / oldCost; // ëª‡ % ì™”ëŠ”ê°€
+
+        // ì†ë„ ì—…ë°ì´íŠ¸
         target.CharacterSpeed = newSpeed;
-        target.ActionTime = target.LastTurnTime + target.CalculateActionCost();
+        float newCost = target.CalculateActionCost(); // ìƒˆë¡œìš´ ì´ ê±°ë¦¬
+
+        // "ë‚¨ì€ ê±°ë¦¬"ë¥¼ ë¹„ìœ¨ì— ë§ì¶° ì¬ì¡°ì •
+        // ì´ë¯¸ ì˜¨ ê±°ë¦¬ ë¹„ìœ¨ë§Œí¼ì€ ì¸ì •í•˜ê³ , ë‚˜ë¨¸ì§€ ê±°ë¦¬ë¥¼ ìƒˆ ì†ë„ë¡œ ë‹¬ë¦¼
+        target.ActionTime = target.LastTurnTime + newCost; 
+        
+        // (ì„ íƒ) ë§Œì•½ ì¦‰ì‹œ ì¬ê³„ì‚° ë°©ì‹ì„ ì›í•˜ë©´ ì•„ë˜ ì£¼ì„ í•´ì œ (ë„ì°© ì‹œê°„ë§Œ ë•¡ê²¨ì§)
+        // target.ActionTime = globalClock + (newCost * (1f - progressPercent));
 
         SortTimeline();
     }
 
-    /// <summary>
-    /// [¿ä±¸»çÇ× 1] ÇöÀç ÅÏ ¼ø¼­ ¹Ì¸®º¸±â¸¦ ¹İÈ¯ÇÕ´Ï´Ù. (ÃÖ´ë 5°³: ÇöÀç 1 + ´ÙÀ½ 4)
-    /// </summary>
-    public List<int> GetTurnPreview(int count = 5)
-    {
-        return timeline.Take(count).Select(entry => entry.CharacterID).ToList();
-    }
-
-    /// <summary>
-    /// [¿ä±¸»çÇ× 2] ÇöÀç ±Û·Î¹ú ½Ã°è¸¦ ±âÁØÀ¸·Î ¸î ¶ó¿îµåÀÎÁö ¹İÈ¯ÇÕ´Ï´Ù.
-    /// </summary>
     public int GetCurrentRound()
     {
         return 1 + (int)(globalClock / ROUND_DURATION);
     }
 
-    /// <summary>
-    /// [¿ä±¸»çÇ× 2] °ÔÀÓ Á¾·á Á¶°Ç (3000 '½Ã°£' ÃÊ°ú)¿¡ µµ´ŞÇß´ÂÁö È®ÀÎÇÕ´Ï´Ù.
-    /// </summary>
     public bool IsGameEndConditionMet()
     {
-        if (timeline.Count == 0) return true;
-        // ´ÙÀ½ ÅÏÀÌ ½ÃÀÛµÉ ½Ã°£ÀÌ 3000 ÀÌ»óÀÌ¸é °ÔÀÓ Á¾·á
-        return timeline[0].ActionTime >= GAME_END_TIME;
+        return globalClock >= GAME_END_TIME;
     }
 
-    /// <summary>
-    /// Å¸ÀÓ¶óÀÎÀ» ActionTime(½Ã°£) ¿À¸§Â÷¼øÀ¸·Î Á¤·ÄÇÕ´Ï´Ù.
-    /// </summary>
     private void SortTimeline()
     {
         timeline.Sort((a, b) => a.ActionTime.CompareTo(b.ActionTime));
     }
 
-    // ´Ü¼ø ¸®½ºÆ® ¼ÅÇÃ À¯Æ¿ (Fisher-Yates) - System.Random »ç¿ë
     private void ShuffleList<T>(List<T> list)
     {
         int n = list.Count;
