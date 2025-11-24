@@ -968,6 +968,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
+      propertyPath: padding
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
       propertyPath: mapParent
       value: 
       objectReference: {fileID: 1458995955}
@@ -976,9 +980,21 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1458995954}
     - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
+      propertyPath: thumbnailSize.x
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
+      propertyPath: thumbnailSize.y
+      value: 400
+      objectReference: {fileID: 0}
+    - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
       propertyPath: thumbnailDisplay
       value: 
       objectReference: {fileID: 1133867173}
+    - target: {fileID: 6119374729296006334, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
+      propertyPath: backgroundColor.a
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7302819118981011216, guid: 148f2c6c2f79b2844affb341d3b4d050, type: 3}
       propertyPath: m_Name
       value: MapPreviewGenerator
@@ -2105,6 +2121,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 5884879746967479890, guid: ada7388bfbd256c40a579ecbca722f82, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 5884879746967479890, guid: ada7388bfbd256c40a579ecbca722f82, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 400
+      objectReference: {fileID: 0}
+    - target: {fileID: 5884879746967479890, guid: ada7388bfbd256c40a579ecbca722f82, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 525
+      objectReference: {fileID: 0}
+    - target: {fileID: 5884879746967479890, guid: ada7388bfbd256c40a579ecbca722f82, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -540
+      objectReference: {fileID: 0}
     - target: {fileID: 6074498553742648352, guid: ada7388bfbd256c40a579ecbca722f82, type: 3}
       propertyPath: m_SortingOrder
       value: 1
@@ -3015,6 +3047,18 @@ PrefabInstance:
     - target: {fileID: 386865943196730468, guid: 908ac911af665644d9aa2ccda2e81926, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3244749261682385236, guid: 908ac911af665644d9aa2ccda2e81926, type: 3}
+      propertyPath: padding
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3244749261682385236, guid: 908ac911af665644d9aa2ccda2e81926, type: 3}
+      propertyPath: outputSize.x
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 3244749261682385236, guid: 908ac911af665644d9aa2ccda2e81926, type: 3}
+      propertyPath: outputSize.y
+      value: 400
       objectReference: {fileID: 0}
     - target: {fileID: 3244749261682385236, guid: 908ac911af665644d9aa2ccda2e81926, type: 3}
       propertyPath: targetParent
