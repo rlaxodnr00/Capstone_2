@@ -292,6 +292,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
         newState.RemainingTurns = scheduledDuration;
         newState.StartTurn = scheduledStartTurn;
         newState.EndTurn = scheduledStartTurn + scheduledDuration;
+        if (timelineCalculator != null && !string.IsNullOrWhiteSpace(newState.EventId))
+        {
+            timelineCalculator.ScheduleEvent(newState.StartTurn, newState.EventId);
+            RefreshTimelinePreview();
+        }
         BroadcastActiveBattleEvent(newState);
     }
 
@@ -370,6 +375,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
         if (!string.IsNullOrWhiteSpace(state.EventId)) runtimeDef.eventId = state.EventId;
 
         hazardEventManager.Schedule(runtimeDef);
+        if (PhotonNetwork.IsMasterClient && timelineCalculator != null && !string.IsNullOrWhiteSpace(state.EventId))
+        {
+            timelineCalculator.ScheduleEvent(targetStartTurn, state.EventId);
+            RefreshTimelinePreview();
+        }
         lastSyncedHazardEventId = state.EventId;
     }
 
@@ -377,6 +387,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
     {
         if (string.IsNullOrEmpty(lastSyncedHazardEventId)) return;
         if (TryResolveHazardEventManager()) hazardEventManager.Cancel(lastSyncedHazardEventId);
+        if (timelineCalculator != null)
+        {
+            timelineCalculator.UnscheduleEvent(lastSyncedHazardEventId);
+            RefreshTimelinePreview();
+        }
         lastSyncedHazardEventId = null;
     }
 
@@ -399,6 +414,11 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     private void ClearActiveBattleEvent()
     {
+        if (activeBattleEvent != null && timelineCalculator != null && !string.IsNullOrWhiteSpace(activeBattleEvent.EventId))
+        {
+            timelineCalculator.UnscheduleEvent(activeBattleEvent.EventId);
+            RefreshTimelinePreview();
+        }
         activeBattleEvent = null;
         Hashtable props = new Hashtable { { PropActiveBattleEvent, null } };
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
@@ -603,6 +623,14 @@ public class TurnManager : MonoBehaviourPunCallbacks
         timelineCalculator.UpdateCharacterSpeed(viewID, newSpeed);
 
         // 현재 턴 캐릭터 ID 가져오기
+        RefreshTimelinePreview();
+    }
+
+    private void RefreshTimelinePreview()
+    {
+        if (!PhotonNetwork.IsMasterClient) return;
+        if (timelineCalculator == null) return;
+
         int currentActorID = currentTurnViewId > 0 ? currentTurnViewId : -1;
         List<TurnPreviewData> updatedPreviewList = timelineCalculator.GetTurnPreview(currentActorID, 5);
         string serializedPreview = SerializeTurnPreview(updatedPreviewList);

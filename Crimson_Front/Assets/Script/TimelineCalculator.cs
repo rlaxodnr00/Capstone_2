@@ -34,8 +34,12 @@ public class TimelineCalculator
     }
 
     // 예정된 이벤트 목록 (외부에서 주입받거나 관리)
-    // Key: 발동될 라운드 숫자, Value: 이벤트 ID
-    private Dictionary<int, string> scheduledEvents = new Dictionary<int, string>();
+    private class ScheduledEventEntry
+    {
+        public int RoundNumber;
+        public string EventID;
+    }
+    private List<ScheduledEventEntry> scheduledEvents = new List<ScheduledEventEntry>();
 
     // --- 설정값 ---
     private const float ROUND_DURATION = 100f; // 100 시간이 1라운드
@@ -50,7 +54,25 @@ public class TimelineCalculator
     // 이벤트를 등록하는 함수 (TurnManager에서 호출)
     public void ScheduleEvent(int roundNumber, string eventID)
     {
-        scheduledEvents[roundNumber] = eventID;
+        if (roundNumber < 1 || string.IsNullOrWhiteSpace(eventID)) return;
+
+        scheduledEvents.RemoveAll(evt => string.Equals(evt.EventID, eventID, StringComparison.OrdinalIgnoreCase));
+        scheduledEvents.Add(new ScheduledEventEntry
+        {
+            RoundNumber = roundNumber,
+            EventID = eventID
+        });
+    }
+
+    public void UnscheduleEvent(string eventID)
+    {
+        if (string.IsNullOrWhiteSpace(eventID)) return;
+        scheduledEvents.RemoveAll(evt => string.Equals(evt.EventID, eventID, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void ClearScheduledEvents()
+    {
+        scheduledEvents.Clear();
     }
 
     /// <summary>
@@ -59,6 +81,7 @@ public class TimelineCalculator
     public void Initialize(IEnumerable<CharacterInitialData> allCharacters)
     {
         timeline.Clear();
+        ClearScheduledEvents();
         globalClock = 0f;
 
         List<int> speedOffsets = new List<int> { 1, 2, -1, -2 };
@@ -170,8 +193,8 @@ public class TimelineCalculator
         // 4. 예약된 이벤트 끼워넣기
         foreach (var evt in scheduledEvents)
         {
-            int round = evt.Key; // 예: 3라운드
-            string id = evt.Value; // 예: "Lightning"
+            int round = evt.RoundNumber; // 예: 3라운드
+            string id = evt.EventID; // 예: "Lightning"
 
             // 라운드를 '시간'으로 변환 (1라운드 = 100시간)
             // 3라운드 시작 시점 = 200 (0~99:1R, 100~199:2R, 200~:3R)
