@@ -38,6 +38,11 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     [Header("Controls")]
     [SerializeField] private Button turnEndButton;
     [Header("Hazard UI")]
+
+    [Header("Action Buttons")]
+    public Button attackButton;     // 기본 공격 버튼
+    public Button[] skillButton;      // 스킬 버튼
+
     [SerializeField] private TextMeshProUGUI hazardStatusText;
 
     [Header("Game End UI")]
@@ -167,6 +172,30 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         }
 
         if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
+    }
+
+    public void SetPlayerActionButtonsActive(bool active)
+    {
+        if (attackButton != null)
+        {
+            attackButton.interactable = active;
+        }
+
+        if (skillButton != null)
+        {
+            // [요청사항] 여러 개의 스킬 버튼을 모두 처리하도록 수정
+            foreach (var btn in skillButton)
+            {
+                if (btn != null) {
+                    btn.interactable = active;
+                }
+            }
+        }
+
+        if (turnEndButton != null)
+        {
+            turnEndButton.interactable = active;
+        }
     }
 
     // 턴 리스트(행동 서열) UI 갱신 로직

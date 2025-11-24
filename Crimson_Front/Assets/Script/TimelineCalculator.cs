@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Photon.Pun;
 
 public struct CharacterInitialData
 {
@@ -119,6 +120,35 @@ public class TimelineCalculator
         return currentTurn.CharacterID;
     }
 
+    /// <summary>
+    /// 지정된 소유자의 캐릭터를 강제로 다음 턴으로 설정하고, 그 캐릭터의 ID를 반환합니다.
+    /// </summary>
+    /// <param name="ownerActorNumber">다음 턴으로 만들 플레이어의 ActorNumber</param>
+    /// <returns>선택된 캐릭터의 ViewID. 해당하는 캐릭터가 없으면 -1을 반환합니다.</returns>
+    public int ForceNextTurn(int ownerActorNumber)
+    {
+        if (timeline.Count == 0) return -1;
+
+        // 지정된 소유자의 캐릭터를 타임라인에서 찾습니다.
+        TurnEntry forcedTurn = timeline.FirstOrDefault(entry =>
+        {
+            var view = PhotonView.Find(entry.CharacterID);
+            return view != null && view.OwnerActorNr == ownerActorNumber;
+        });
+
+        // 해당하는 캐릭터가 없으면, 그냥 일반적인 다음 턴을 진행합니다.
+        if (forcedTurn == null)
+        {
+            Debug.LogWarning($"[TimelineCalculator] Actor#{ownerActorNumber} 소유의 캐릭터를 찾지 못해 일반 턴으로 진행합니다.");
+            return GetNextTurnCharacterID();
+        }
+
+        // 찾은 캐릭터를 타임라인의 맨 앞으로 이동시킵니다.
+        timeline.Remove(forcedTurn);
+        timeline.Insert(0, forcedTurn);
+
+        return GetNextTurnCharacterID();
+    }
     /// <summary>
     /// UI용 턴 미리보기 리스트를 생성합니다. (캐릭터 + 30턴 마커 포함)
     /// </summary>

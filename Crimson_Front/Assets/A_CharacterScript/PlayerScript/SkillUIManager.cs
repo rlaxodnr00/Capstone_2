@@ -64,14 +64,6 @@ public class SkillUIManager : MonoBehaviour
         currentSkill = character.GetComponent<ICharacterSkill>();
         if (currentSkill == null) currentSkill = character.GetComponentInChildren<ICharacterSkill>(true);
 
-        if (currentSkill == null)
-        {
-            Debug.LogError($"[SkillUIManager] 캐릭터 '{character.name}'에서 ICharacterSkill을 구현한 스킬 스크립트를 찾을 수 없습니다! 캐릭터 프리팹을 확인하세요.");
-            HideOrDisableAllButtons();
-            apBar?.SetTarget(null);
-            return;
-        }
-
         // AP 바 설정
         currentCharacterAP = character.GetComponent<CharacterAP>();
         if (apBar != null)
@@ -79,6 +71,16 @@ public class SkillUIManager : MonoBehaviour
             apBar.SetTarget(currentCharacterAP);
         }
         SubscribeAPEvents();
+
+        // [문제 해결] ICharacterSkill이 없으면 (상대방 캐릭터 등) 버튼을 숨기고 종료합니다.
+        if (currentSkill == null)
+        {
+            // Debug.LogWarning($"[SkillUIManager] 캐릭터 '{character.name}'에서 ICharacterSkill을 찾을 수 없습니다. (상대방 캐릭터일 수 있음)");
+            HideOrDisableAllButtons();
+            return;
+        }
+
+
 
         // 스킬 아이콘 목록
         Sprite basicAttackIcon = currentSkill.GetBasicAttackIcon();

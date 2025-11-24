@@ -446,12 +446,16 @@ public class TeamManager : MonoBehaviourPunCallbacks
             TeamSide team = (i % 2 == 0) ? TeamSide.Blue : TeamSide.Red;
             int playerIndex = shuffledIndices[i];
 
+            // [문제 해결] 네트워크를 통해 속성을 설정합니다.
             Hashtable props = new Hashtable
             {
                 { TeamPropKey, (int)team }
             };
-
             players[playerIndex].SetCustomProperties(props);
+
+            // [문제 해결] 마스터 클라이언트 자신의 PlayerTeams 딕셔너리에 즉시 팀 정보를 기록합니다.
+            // SetCustomProperties는 자신에게 OnPlayerPropertiesUpdate 콜백을 즉시 발생시키지 않으므로,
+            // 수동으로 로컬 데이터를 업데이트하여 타이밍 문제를 해결합니다.
             playerTeams[players[playerIndex].ActorNumber] = team;
 
             Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} 에게 {team} 팀 배정");
@@ -738,6 +742,60 @@ public class TeamManager : MonoBehaviourPunCallbacks
                 myTeamSide = team;
                 Debug.Log($"[AllTestScene] 내 팀 확인: {myTeamSide}");
             }
+        }
+    }
+
+    /// <summary>
+    /// 스폰된 모든 캐릭터의 레이어를 확정된 팀 정보에 따라 설정합니다.
+    /// </summary>
+    public void SetCharacterLayers()
+    {
+        // [문제 해결] 이 메서드는 EnsureTeamsAssigned() 이후에 호출되므로 PlayerTeams 딕셔너리는 이미 정확한 상태입니다.
+        // 따라서 CheckAllTeamsAssignedInternal()을 다시 호출하여 딕셔너리를 덮어쓰지 않도록 합니다.
+        Debug.Log($"{LogPrefix} 모든 캐릭터의 레이어를 팀에 맞게 설정합니다.");
+        foreach (var character in spawnedCharacters)
+        {
+            if (character == null) continue;
+
+            var view = character.GetComponent<PhotonView>();
+            if (view == null || view.Owner == null) continue;
+
+            if (PlayerTeams.TryGetValue(view.Owner.ActorNumber, out TeamSide teamSide))
+            {
+                string layerName = (teamSide == TeamSide.Blue) ? "BlueTeam" : "RedTeam";
+                int layer = LayerMask.NameToLayer(layerName);
+
+                if (layer == -1)
+                {
+                    Debug.LogError($"{LogPrefix} '{layerName}' 레이어를 찾을 수 없습니다. Tags and Layers 설정을 확인하세요.");
+                    continue;
+                }
+
+                SetLayerRecursively(character, layer);
+                Debug.Log($"{LogPrefix} 캐릭터 '{character.name}' (소유자: Actor#{view.Owner.ActorNumber})의 레이어를 '{layerName}'으로 설정했습니다.");
+            }
+            else
+            {
+                Debug.LogWarning($"{LogPrefix} 캐릭터 '{character.name}'의 소유자(Actor#{view.Owner.ActorNumber}) 팀 정보를 찾을 수 없습니다.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 지정된 게임오브젝트와 모든 자식 오브젝트의 레이어를 재귀적으로 변경합니다.
+    /// </summary>
+    /// <param name="obj">레이어를 변경할 부모 게임오브젝트</param>
+    /// <param name="newLayer">새로운 레이어</param>
+    private void SetLayerRecursively(GameObject obj, int newLayer)
+    {
+        if (obj == null) return;
+
+        obj.layer = newLayer;
+
+        foreach (Transform child in obj.transform)
+        {
+            if (child == null) continue;
+            SetLayerRecursively(child.gameObject, newLayer);
         }
     }
 
