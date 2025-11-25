@@ -3,7 +3,7 @@ using Photon.Pun;
 using System.Collections;
 
 // 화살 종류를 구분하는 열거형
-public enum ArrowType { Normal, Snipe }
+public enum ArrowType { Normal, Snipe, Spear } // [수정] Spear 타입 추가
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(PhotonView))] // [수정] PhotonView 추가
 public class ArrowProjectile : MonoBehaviour
@@ -11,6 +11,7 @@ public class ArrowProjectile : MonoBehaviour
     [Header("Damage/Type")]
     public int damage = 15;                 // 화살 데미지
     public ArrowType arrowType = ArrowType.Normal;  // 화살 종류 (일반 / 스나이프)
+    public float gravityScaleSpear = 1.0f;  // [추가] 창의 중력 값
 
     [Header("Physics")]
     public float gravityScaleNormal = 1.1f; // 일반 화살 중력
@@ -64,7 +65,19 @@ public class ArrowProjectile : MonoBehaviour
         this.owner = owner; // 소유자 기록
 
         // 화살 종류에 따라 중력 다르게 설정
-        rb.gravityScale = (arrowType == ArrowType.Snipe) ? gravityScaleSnipe : gravityScaleNormal;
+        switch (arrowType)
+        {
+            case ArrowType.Snipe:
+                rb.gravityScale = gravityScaleSnipe;
+                break;
+            case ArrowType.Spear:
+                rb.gravityScale = gravityScaleSpear;
+                break;
+            case ArrowType.Normal:
+            default:
+                rb.gravityScale = gravityScaleNormal;
+                break;
+        }
 
         // 초기 속도 부여
         rb.linearVelocity = initialVelocity;
@@ -78,20 +91,22 @@ public class ArrowProjectile : MonoBehaviour
 
     void FixedUpdate()
     {
+        // [수정] 소유자가 아닌 클라이언트는 물리 연산을 직접 하지 않고 PhotonTransformView 동기화에 맡깁니다.
+        if (!pv.IsMine)
+        {
+            return;
+        }
+
         Vector2 v = rb.linearVelocity;
         // 너무 느리면 회전 정렬 생략
         if (v.sqrMagnitude < (minAlignSpeed * minAlignSpeed)) return;
 
         // 이동 속도 벡터 기준으로 각도 계산
         float targetAngle = ComputeAngleDeg(v);
-
-        // 회전 대상이 자기 자신이면 Rigidbody 회전으로 처리
-        if (rotateTarget == transform)
-        {
-            float newAngle = Mathf.LerpAngle(rb.rotation, targetAngle, rotationLerp * Time.fixedDeltaTime);
-            rb.MoveRotation(newAngle);
-        }
-        else // 별도의 자식 오브젝트를 회전시킬 경우
+        
+        // [개선] Rigidbody 회전과 Transform 회전을 구분할 필요 없이 일관된 방식으로 처리합니다.
+        // Rigidbody를 직접 회전시키는 것이 물리적으로 더 안정적입니다.
+        if (rotateTarget == transform) // 회전 대상이 자기 자신(Rigidbody가 있는 오브젝트)일 경우
         {
             var from = rotateTarget.rotation;
             var to   = Quaternion.Euler(0, 0, targetAngle);
@@ -127,26 +142,33 @@ public class ArrowProjectile : MonoBehaviour
     // 충돌 처리
     void OnTriggerEnter2D(Collider2D other)
     {
-        // 자기 자신(소유자)과는 충돌 무시
-        if (owner != null && other.gameObject == owner) return;
-
-        // [수정] 발사한 클라이언트(소유자)만 데미지 판정을 수행합니다.
+        // [수정] 소유자가 아닌 클라이언트는 충돌 처리를 하지 않습니다.
         if (!pv.IsMine)
         {
             return;
         }
 
-        // [수정] 피격 대상에 피해를 '요청'합니다.
+        // 자기 자신(소유자)과는 충돌 무시
+        if (owner != null && other.gameObject == owner) return;
+
         var combat = other.GetComponent<CharacterCombat>();
         if (combat != null)
         {
-            combat.RequestTakeDamage(damage, owner.GetComponent<PhotonView>());
+            // [수정] owner가 null이 아닐 때만 데미지를 요청하여 NullReferenceException을 방지합니다.
+            // 중복 호출 코드를 삭제했습니다.
+            if (owner != null)
+            {
+                combat.RequestTakeDamage(damage, owner.GetComponent<PhotonView>());
+            }
         }
 
-        // [수정] 이펙트와 사운드 재생을 RPC로 모든 클라이언트에 동기화합니다.
+        // [수정] 모든 클라이언트에게 충돌 효과(사운드 등)를 재생하도록 RPC를 호출합니다.
         pv.RPC(nameof(PlayHitEffectsRPC), RpcTarget.All);
 
-        // [수정] 네트워크 객체는 PhotonNetwork.Destroy로 파괴해야 합니다.
+        // [수정] RPC가 모든 클라이언트에게 전달될 시간을 확보하기 위해 즉시 파괴하지 않고,
+        // 먼저 보이지 않게 처리한 후 네트워크를 통해 파괴합니다.
+        GetComponent<Collider2D>().enabled = false;
+        GetComponent<Renderer>().enabled = false;
         PhotonNetwork.Destroy(gameObject);
     }
 

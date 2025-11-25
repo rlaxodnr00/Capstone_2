@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 5992789006375488722}
   - component: {fileID: 6010259464520578541}
   - component: {fileID: 8111467932972719613}
-  - component: {fileID: -4660701048741781863}
   - component: {fileID: 4164576293811603518}
   - component: {fileID: 4882657246087669254}
   m_Layer: 0
@@ -156,22 +155,6 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
---- !u!114 &-4660701048741781863
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6949648718150288506}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fc0c683e2b9afba4298daa692b0b7187, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  lifeTime: 5
-  damage: 0
-  hitEffectPrefab: {fileID: 0}
-  hitSound: {fileID: 0}
 --- !u!114 &4164576293811603518
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185,7 +168,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damage: 30
-  arrowType: 0
+  arrowType: 2
+  gravityScaleSpear: 1
   gravityScaleNormal: 1.1
   gravityScaleSnipe: 0.05
   linearDrag: 0
