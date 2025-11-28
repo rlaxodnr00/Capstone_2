@@ -27,7 +27,7 @@ public class TimelineCalculator
         // 10000 / 100 = 100(시간). 즉 1라운드에 1번 행동함.
         public float CalculateActionCost()
         {
-            const float ACTION_COST_BASE = 10000f; 
+            const float ACTION_COST_BASE = 30000f; 
             if (CharacterSpeed <= 0) return 99999f;
             return ACTION_COST_BASE / CharacterSpeed;
         }
@@ -39,7 +39,7 @@ public class TimelineCalculator
 
     // --- 설정값 ---
     private const float ROUND_DURATION = 100f; // 100 시간이 1라운드
-    private const float GAME_END_TIME = 3000f; // 30라운드 * 100 = 3000 (게임 종료 시점)
+    private const float GAME_END_TIME = 2000f; // 20라운드 * 100 = 2000 (게임 종료 시점)
 
     // --- 상태 변수 ---
     private List<TurnEntry> timeline = new List<TurnEntry>();
@@ -120,7 +120,7 @@ public class TimelineCalculator
     }
 
     /// <summary>
-    /// UI용 턴 미리보기 리스트를 생성합니다. (캐릭터 + 30턴 마커 포함)
+    /// UI용 턴 미리보기 리스트를 생성합니다. (캐릭터와 이벤트만 포함, 라운드 마커는 별도 처리)
     /// </summary>
     /// <param name="currentActorID">방금 턴을 잡은(행동 중인) 캐릭터의 ID</param>
     /// <param name="count">보여줄 개수</param>
@@ -153,21 +153,7 @@ public class TimelineCalculator
             });
         }
 
-        // 3. [게임 종료 마커] 끼워넣기 (3000 시간)
-        // 이미 3000 시간이 지났으면 마커를 넣지 않음
-        if (GAME_END_TIME > globalClock)
-        {
-            float markerAV = GAME_END_TIME - globalClock;
-            
-            previewList.Add(new TurnPreviewData
-            {
-                Type = TurnPreviewData.SlotType.RoundMarker, // 마커 타입
-                ViewID = -1,
-                ActionValue = markerAV,
-                IsMyTurn = false
-            });
-        }
-        // 4. 예약된 이벤트 끼워넣기
+        // 3. 예약된 이벤트 끼워넣기
         foreach (var evt in scheduledEvents)
         {
             int round = evt.Key; // 예: 3라운드
@@ -245,6 +231,31 @@ public class TimelineCalculator
     public bool IsGameEndConditionMet()
     {
         return globalClock >= GAME_END_TIME;
+    }
+
+    /// <summary>
+    /// 현재 라운드 정보와 다음 라운드까지의 행동 값을 반환합니다.
+    /// </summary>
+    /// <returns>튜플: (현재 라운드 번호, 다음 라운드까지 남은 행동 값)</returns>
+    public (int currentRound, float actionValueToNextRound) GetRoundInfo()
+    {
+        // 현재 시간이 몇 라운드 째인지 계산 (예: 150 시간이면 1라운드 지남 -> 2라운드 중)
+        int currentRoundIndex = (int)(globalClock / ROUND_DURATION);
+        int currentRound = currentRoundIndex + 1; // 1부터 시작하는 라운드 번호
+
+        // 다음 라운드가 시작되는 절대 시간 (예: 100, 200, 300...)
+        float nextRoundStartTime = (currentRoundIndex + 1) * ROUND_DURATION;
+
+        // 다음 라운드까지 남은 시간 (Action Value)
+        float actionValueToNextRound = nextRoundStartTime - globalClock;
+
+        // 게임 종료 시간을 넘으면 0 반환
+        if (nextRoundStartTime > GAME_END_TIME)
+        {
+            actionValueToNextRound = 0f;
+        }
+
+        return (currentRound, Mathf.Max(0f, actionValueToNextRound));
     }
 
     private void SortTimeline()

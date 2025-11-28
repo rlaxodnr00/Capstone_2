@@ -1035,6 +1035,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4d8d3fc3ba5b4a4e8c1a17847cb593c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animator: {fileID: 0}
 --- !u!114 &2942212632795505833
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1260,7 +1261,7 @@ MonoBehaviour:
   maxHP: 100
   attack: 10
   defense: 0
-  speed: 10
+  speed: 108
 --- !u!114 &-6870781679750336215
 MonoBehaviour:
   m_ObjectHideFlags: 0

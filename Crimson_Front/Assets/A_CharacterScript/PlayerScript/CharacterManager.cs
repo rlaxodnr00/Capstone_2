@@ -63,13 +63,13 @@ public class CharacterManager : MonoBehaviour
 
     /// <summary>
     /// TurnManager에 의해 호출되어 현재 턴의 캐릭터를 활성화합니다.
+    /// 로컬 플레이어의 캐릭터만 활성화하며, 상대방 캐릭터는 조용히 무시합니다.
     /// </summary>
     /// <param name="characterToActivate">현재 턴의 캐릭터 GameObject (null일 경우 모든 캐릭터 비활성화)</param>
     public void SetActiveTurnCharacter(GameObject characterToActivate)
     {
         if (characterToActivate == null)
         {
-            Debug.LogWarning("[CharacterManager] 활성화할 캐릭터가 null입니다. 모든 캐릭터를 비활성화합니다.");
             SetActiveCharacter(-1); // 모든 캐릭터 비활성화
             return;
         }
@@ -77,11 +77,13 @@ public class CharacterManager : MonoBehaviour
         int newIndex = localPlayerCharacters.IndexOf(characterToActivate);
         if (newIndex == -1)
         {
-            Debug.LogWarning($"[CharacterManager] 로컬 플레이어 캐릭터 목록에 없는 캐릭터({characterToActivate.name})를 활성화하려 합니다.");
-            SetActiveCharacter(-1); // 모든 캐릭터 비활성화
+            // 상대방 캐릭터이거나 로컬 플레이어 캐릭터 목록에 없는 경우
+            // 조용히 모든 캐릭터를 비활성화 (상대방 턴이므로 정상 동작)
+            SetActiveCharacter(-1);
             return;
         }
 
+        // 로컬 플레이어의 캐릭터인 경우 활성화
         SetActiveCharacter(newIndex);
         Debug.Log($"[CharacterManager] 턴 캐릭터 활성화: {characterToActivate.name}");
     }

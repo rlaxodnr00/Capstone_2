@@ -162,6 +162,16 @@ public class TurnManager : MonoBehaviourPunCallbacks
         return currentTurnNumber;
     }
 
+    /// <summary>
+    /// 현재 라운드 정보와 다음 라운드까지의 행동 값을 반환합니다.
+    /// </summary>
+    /// <returns>튜플: (현재 라운드 번호, 다음 라운드까지 남은 행동 값). timelineCalculator가 없으면 null 반환</returns>
+    public (int currentRound, float actionValueToNextRound)? GetRoundInfo()
+    {
+        if (timelineCalculator == null) return null;
+        return timelineCalculator.GetRoundInfo();
+    }
+
     public void StartNextTurn()
     {
         if (!PhotonNetwork.IsMasterClient)
@@ -617,6 +627,30 @@ public class TurnManager : MonoBehaviourPunCallbacks
     }
 
     #region 게임 종료 및 승패 판별 (HEAD 기능)
+    public override void OnPlayerLeftRoom(Player otherPlayer)
+    {
+        // 이미 게임이 끝났으면 무시
+        if (isGameEnded) return;
+
+        Log($"플레이어 {otherPlayer.NickName} 님이 퇴장하셨습니다.");
+
+        // 1:1 게임이므로, 상대가 나갔고 내가 방장(Master)이 되었다면
+        // 즉시 게임 종료 처리를 진행 (남은 나의 승리)
+        if (PhotonNetwork.IsMasterClient)
+        {
+            // 1. 방 닫기
+            PhotonNetwork.CurrentRoom.IsOpen = false;
+            PhotonNetwork.CurrentRoom.IsVisible = false;
+
+            // 2. 강제로 게임 종료 플래그 설정 (CheckGameEndConditions가 true가 되도록 유도하거나 직접 호출)
+            Hashtable props = new Hashtable { { "GameEnded", true } };
+            PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+
+            // *참고: 상대가 나가면 캐릭터가 사라질 수 있으므로, 
+            // DetermineGameResult()가 꼬일 수 있음.
+            // 여기서 바로 승리 UI를 띄우거나, 상대 캐릭터를 강제로 Kill 처리하는 것이 좋음.
+        }
+    }
 
     private bool CheckGameEndConditions()
     {

@@ -28,6 +28,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     [SerializeField] private List<EventIconDef> eventIcons; // 인스펙터에서 설정할 이벤트 아이콘들
     [SerializeField] private Color teamBlueColor = Color.blue;
     [SerializeField] private Color teamRedColor = Color.red;
+    [Header("Round Bar UI")] // 라운드 바 (최상단 고정)
+    [SerializeField] private TurnMarkerUI roundBar; // 최상단에 고정된 라운드 바
     [Header("Timer")]
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private Color timerNormalColor = Color.black;
@@ -177,19 +179,28 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         // 1. 현재 턴 (가장 큰 슬롯)
         UpdateSingleSlot(currentTurnSlot, previewList[0]);
 
-        // 2. 대기열 (작은 슬롯들)
-        for (int i = 0; i < nextTurnSlots.Count; i++)
+        // 2. 대기열 (작은 슬롯들) - 라운드 마커는 제외하고 캐릭터와 이벤트만 표시
+        int slotIndex = 0;
+        for (int i = 1; i < previewList.Count && slotIndex < nextTurnSlots.Count; i++)
         {
-            // 데이터가 있으면 채우고, 없으면 끈다 (리스트보다 슬롯이 많을 경우 대비)
-            if (i + 1 < previewList.Count)
+            // 라운드 마커는 슬롯에 표시하지 않음 (고정 라운드 바에서 처리)
+            if (previewList[i].Type == TurnPreviewData.SlotType.RoundMarker)
             {
-                UpdateSingleSlot(nextTurnSlots[i], previewList[i + 1]);
+                continue;
             }
-            else
+
+            UpdateSingleSlot(nextTurnSlots[slotIndex], previewList[i]);
+            slotIndex++;
+        }
+
+        // 남은 슬롯들은 비우기
+        for (int i = slotIndex; i < nextTurnSlots.Count; i++)
             {
                 nextTurnSlots[i].Clear();
-            }
         }
+
+        // 3. 라운드 바 업데이트 (현재 캐릭터 기준으로 다음 턴까지의 행동 값)
+        UpdateRoundBar(previewList);
     }
 
     // 단일 슬롯 업데이트
@@ -204,9 +215,11 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
                 slot.SetCharacter(data.ViewID, data.ActionValue, teamColor);
                 break;
 
-            case TurnPreviewData.SlotType.RoundMarker:
-                slot.SetRoundMarker(data.ActionValue);
-                break;
+            // RoundMarker는 더 이상 슬롯에 표시하지 않음 (고정 라운드 바에서 처리)
+            // case TurnPreviewData.SlotType.RoundMarker:
+            //     int roundNumber = data.ViewID;
+            //     slot.SetRoundMarker(roundNumber, data.ActionValue);  
+            //     break;
 
             case TurnPreviewData.SlotType.BattleEvent:
                 Sprite icon = GetEventIconSprite(data.EventID);
@@ -239,6 +252,64 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         if (eventIcons == null) return null;
         var def = eventIcons.Find(x => x.eventID == eventID);
         return def.icon;
+    }
+
+    /// <summary>
+    /// 라운드 바를 업데이트합니다. 현재 캐릭터를 기준으로 다음 턴까지의 행동 값을 표시합니다.
+    /// </summary>
+    private void UpdateRoundBar(List<TurnPreviewData> previewList)
+    {
+        if (roundBar == null) return;
+        if (TurnManager.Instance == null) return;
+
+        // 현재 캐릭터(0번 인덱스)를 기준으로 다음 턴까지의 행동 값 계산
+        // previewList[0]이 현재 캐릭터 (ActionValue = 0)
+        // 다음 턴 캐릭터의 ActionValue가 다음 턴까지 남은 행동 값
+        float actionValueToNextTurn = 0f;
+
+        // 다음 턴 캐릭터 찾기 (라운드 마커나 이벤트 제외)
+        for (int i = 1; i < previewList.Count; i++)
+        {
+            if (previewList[i].Type == TurnPreviewData.SlotType.Character)
+            {
+                actionValueToNextTurn = previewList[i].ActionValue;
+                break;
+            }
+        }
+
+        // TimelineCalculator를 통해 현재 라운드 정보 가져오기
+        var roundInfo = GetRoundInfoFromTurnManager();
+        int currentRound = 1;
+        
+        if (roundInfo.HasValue)
+        {
+            currentRound = roundInfo.Value.currentRound;
+            // 다음 라운드까지의 행동 값이 더 작으면 그것을 사용 (라운드가 먼저 올 수도 있음)
+            if (roundInfo.Value.actionValueToNextRound > 0 && 
+                (actionValueToNextTurn == 0 || roundInfo.Value.actionValueToNextRound < actionValueToNextTurn))
+            {
+                actionValueToNextTurn = roundInfo.Value.actionValueToNextRound;
+            }
+        }
+
+        // 라운드 바 업데이트
+        if (actionValueToNextTurn > 0)
+        {
+            roundBar.Activate(currentRound, actionValueToNextTurn);
+        }
+        else
+        {
+            roundBar.Deactivate();
+        }
+    }
+
+    /// <summary>
+    /// TurnManager를 통해 라운드 정보를 가져옵니다.
+    /// </summary>
+    private (int currentRound, float actionValueToNextRound)? GetRoundInfoFromTurnManager()
+    {
+        if (TurnManager.Instance == null) return null;
+        return TurnManager.Instance.GetRoundInfo();
     }
 
 
