@@ -10,8 +10,8 @@ using Hashtable = ExitGames.Client.Photon.Hashtable;
 [System.Serializable]
 public struct TurnPreviewData
 {
-    public enum SlotType 
-    { 
+    public enum SlotType
+    {
         Character,   // 캐릭터
         RoundMarker, // 30라운드 종료
         BattleEvent  // 전투 이벤트 (번개, 함정 등)
@@ -21,9 +21,9 @@ public struct TurnPreviewData
     public int ViewID;
     public float ActionValue;
     public bool IsMyTurn;
-    
+
     // 이벤트 아이콘을 띄우기 위한 정보 (예: "Lightning", "HealArea")
-    public string EventID; 
+    public string EventID;
 }
 
 /// <summary>
@@ -201,19 +201,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
-        int nextTurnViewID;
-        // [요청사항] 첫 턴은 항상 마스터 클라이언트의 캐릭터로 시작합니다.
-        if (currentTurnNumber == 0)
-        {
-            Debug.Log("첫 턴이므로 마스터 클라이언트의 캐릭터를 찾습니다.");
-            nextTurnViewID = timelineCalculator.ForceNextTurn(PhotonNetwork.MasterClient.ActorNumber);
-        }
-        else
-        {
-            // 턴 계산기에서 다음 턴 ID를 가져옵니다.
-            nextTurnViewID = timelineCalculator.GetNextTurnCharacterID();
-        }
-
+        // 턴 계산기에서 다음 턴 ID를 가져옵니다.
+        int nextTurnViewID = timelineCalculator.GetNextTurnCharacterID();
         if (nextTurnViewID == -1)
         {
             Log("턴 큐가 비었습니다. 턴을 시작할 수 없습니다.");
@@ -253,7 +242,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         double endTime = PhotonNetwork.Time + turnDurationSeconds;
         currentTurnEndTime = endTime;
         nextTimerBroadcastTime = 0f;
-        
+
         // 턴 횟수 증가 로직
         currentTurnNumber = Mathf.Max(0, currentTurnNumber) + 1;
         OnTurnNumberChanged?.Invoke(currentTurnNumber);
