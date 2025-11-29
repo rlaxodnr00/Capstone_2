@@ -136,7 +136,7 @@ public class ArrowRain : HazardEventBase
         {
             foreach (var actor in SafeEnumerateActors(_ctx.EnumerateActors))
             {
-                if (actor == null || !IsActorInRadius(actor))
+                if (actor == null)
                 {
                     continue;
                 }
