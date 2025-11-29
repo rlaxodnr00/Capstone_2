@@ -249,20 +249,28 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         if (!pv.IsMine) return;
         var go = PhotonNetwork.Instantiate(prefabName, position, Quaternion.identity);
         go.transform.SetParent(null, true);
-
-        // HolyProjectile 컴포넌트를 찾아 Launch 함수 호출
-        var holyProjectile = go.GetComponent<HolyProjectile>();
-        if (holyProjectile != null)
+        
+        // [수정] 체인 라이트닝과 다른 투사체의 로직을 분리합니다.
+        if (prefabName == chainPrefabName)
         {
-            holyProjectile.damage = damage; // 데미지 설정
-            holyProjectile.Launch(velocity, this.projectileLife, this.gameObject); // 발사! (lifeTime과 owner 정보 추가)
+            // 체인 라이트닝의 경우, ArrowProjectile을 사용합니다.
+            var arrowProjectile = go.GetComponent<ArrowProjectile>();
+            if (arrowProjectile != null)
+            {
+                arrowProjectile.damage = damage;
+                // ★★★ 중요: owner 정보(this.gameObject)를 전달하여 데미지가 들어가도록 합니다.
+                arrowProjectile.Launch(velocity, this.gameObject);
+            }
         }
         else
         {
-            // HolyProjectile이 없는 경우, 기존처럼 Rigidbody2D로 직접 제어
-            var rb = go.GetComponent<Rigidbody2D>();
-            if (rb) rb.linearVelocity = velocity;
-            if (projectileLife > 0f) Destroy(go, projectileLife);
+            // 기본 공격과 파이어볼은 기존의 HolyProjectile을 사용합니다.
+            var holyProjectile = go.GetComponent<HolyProjectile>();
+            if (holyProjectile != null)
+            {
+                holyProjectile.damage = damage;
+                holyProjectile.Launch(velocity, this.projectileLife, this.gameObject);
+            }
         }
     }
 

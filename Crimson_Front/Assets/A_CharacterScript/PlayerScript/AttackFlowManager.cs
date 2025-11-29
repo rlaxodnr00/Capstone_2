@@ -43,7 +43,6 @@ public class AttackFlowManager : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0))
             {
                 // 각도 확정 -> 파워 조절 단계로 전환
-                float lockedAngle = angleGauge.GetCurrentAngleDeg();
                 angleGauge.Pause();
                 angleUI.gameObject.SetActive(false);
 
@@ -63,7 +62,7 @@ public class AttackFlowManager : MonoBehaviour
                 if (currentTargetPhotonView != null)
                 {
                     // CharacterController2D에 추가될 RPC 함수를 호출합니다.
-                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All); 
+                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All);
                 }
 
                 onFlowComplete?.Invoke(finalAngle, lockedPower);
@@ -124,6 +123,7 @@ public class AttackFlowManager : MonoBehaviour
         isFlowActive = false;
         HideAllUI();
         onFlowComplete = null;
+
         currentSkillController = null;
         currentTargetPhotonView = null; // [수정] 참조 정리
     }

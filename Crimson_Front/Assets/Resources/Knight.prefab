@@ -907,7 +907,6 @@ GameObject:
   - component: {fileID: -1394826515334966193}
   - component: {fileID: -5162409119826835110}
   - component: {fileID: -6870781679750336215}
-  - component: {fileID: -1919300987786689071}
   - component: {fileID: -869376267797360331}
   m_Layer: 0
   m_Name: Knight
@@ -1298,18 +1297,6 @@ MonoBehaviour:
   m_SynchronizeLayers:
   - SynchronizeType: 0
     LayerIndex: 0
---- !u!114 &-1919300987786689071
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5978392560175330043}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &-869376267797360331
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -1,6 +1,7 @@
 using Photon.Pun;
 using UnityEngine;
 
+// 현재 미사용
 public class PlayerSetup : MonoBehaviour
 {
     private PhotonView pv;

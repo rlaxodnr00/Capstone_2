@@ -9,6 +9,7 @@ public class FollowWorldTargetUI_Overlay : MonoBehaviour
     public RectTransform canvasRect;             // Root canvas RectTransform
     public Camera worldCamera;                   // Camera used for world-to-screen projection
     public RectTransform self;                   // RectTransform of this UI element
+    public bool followTargetDirection = true;    // [요청사항] 타겟의 방향(localScale.x)을 따라 UI를 뒤집을지 여부
     public Vector2 screenOffset = new Vector2(0f, 40f);
     public bool clampToCanvas = true;
 
@@ -94,6 +95,15 @@ public class FollowWorldTargetUI_Overlay : MonoBehaviour
         Vector2 localPoint;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, canvasCamera, out localPoint);
         self.anchoredPosition = localPoint + screenOffset;
+
+        // [문제 해결] 위치를 먼저 계산한 후, 방향을 설정해야 올바르게 적용됩니다.
+        if (followTargetDirection)
+        {
+            // 캐릭터의 localScale.x가 오른쪽일 때 -1, 왼쪽일 때 1이므로,
+            // UI에 적용할 때는 반대로 뒤집어주어야 올바른 방향을 보게 됩니다.
+            float characterDirection = Mathf.Sign(target.localScale.x) * -1f;
+            self.localScale = new Vector3(characterDirection, 1f, 1f);
+        }
 
         if (!clampToCanvas)
         {

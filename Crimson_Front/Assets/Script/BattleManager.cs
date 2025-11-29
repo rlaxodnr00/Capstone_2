@@ -164,6 +164,10 @@ public class BattleManager : MonoBehaviourPunCallbacks
         TransitionState(BattleState.SpawningCharacters);
         yield return TeamManager.SpawnAllCharacters();
 
+        // [문제 해결] 스폰된 모든 캐릭터의 레이어를 확정된 팀 정보에 따라 설정합니다.
+        // 이 시점에는 모든 클라이언트가 PlayerTeams 정보를 동기화한 상태입니다.
+        TeamManager.SetCharacterLayers();
+
         // 5. CharacterManager 초기화 (모든 클라이언트에서 각자 실행)
         // 턴 시스템보다 먼저 초기화하여 UI나 카메라가 잘못된 대상을 참조하는 것을 방지합니다.
         if (characterManager != null)
@@ -477,6 +481,21 @@ public class BattleManager : MonoBehaviourPunCallbacks
             else
             {
                 battleUIController.UpdateTurnOwner(teamDisplay, teamColor, className);
+            }
+
+            if (battleUIController != null)
+            {
+                // [요청사항] 턴 변경 시 UI 버튼 활성화/비활성화
+                // battleUIController에 버튼을 제어하는 메서드가 있다고 가정합니다.
+                //battleUIController.SetPlayerActionButtonsActive(turnManager.IsLocalPlayersTurn());
+            }
+
+            // [문제 해결] SkillUIManager에 현재 턴 캐릭터를 직접 전달하여 AP 바와 스킬 UI를 갱신합니다.
+            // 이렇게 하면 내 턴이 아니더라도 상대방의 AP를 정확하게 표시할 수 있습니다.
+            var skillUIManager = FindFirstObjectByType<SkillUIManager>();
+            if (skillUIManager != null)
+            {
+                skillUIManager.SetCharacter(character);
             }
         }
     }

@@ -231,7 +231,8 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             // [수정] PhotonNetwork.Instantiate를 사용하여 네트워크를 통해 투사체를 생성합니다.
             // 프리팹은 반드시 "Resources" 폴더 안에 있어야 합니다.
             var go = PhotonNetwork.Instantiate(spearPrefabName, firePoint.position, firePoint.rotation);
-            var proj = go.GetComponent<SpearProjectile>();
+            // [수정] 창 프리팹에 붙어있는 ArrowProjectile 스크립트를 가져옵니다.
+            var proj = go.GetComponent<ArrowProjectile>(); 
             if (proj != null) proj.Launch(velocity, gameObject);
         }
     }
