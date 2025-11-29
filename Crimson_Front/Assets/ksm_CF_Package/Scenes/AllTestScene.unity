@@ -1225,6 +1225,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+--- !u!114 &1715388602 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7506688577091480750, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+  m_PrefabInstance: {fileID: 1715388601}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dff9df761b50a14294c51fe8240f50b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1788221989
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1805,7 +1816,7 @@ PrefabInstance:
     - target: {fileID: 335399456986522985, guid: a8bc607d05e25864293c87c0a5e8f314, type: 3}
       propertyPath: battleUIController
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 1715388602}
     - target: {fileID: 1959004752570229585, guid: a8bc607d05e25864293c87c0a5e8f314, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

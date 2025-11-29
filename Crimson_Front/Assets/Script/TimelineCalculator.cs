@@ -49,7 +49,7 @@ public class TimelineCalculator
     // --- 상태 변수 ---
     private List<TurnEntry> timeline = new List<TurnEntry>();
     private float globalClock = 0f;
-    private System.Random rng = new System.Random();
+    private System.Random rng;
 
 
     // 이벤트를 등록하는 함수 (TurnManager에서 호출)
@@ -79,11 +79,16 @@ public class TimelineCalculator
     /// <summary>
     /// 초기화
     /// </summary>
-    public void Initialize(IEnumerable<CharacterInitialData> allCharacters)
+    /// <param name="allCharacters">모든 캐릭터 데이터</param>
+    /// <param name="seed">랜덤 시드 (모든 클라이언트가 동일한 시드를 사용하여 동일한 결과 보장)</param>
+    public void Initialize(IEnumerable<CharacterInitialData> allCharacters, int seed)
     {
         timeline.Clear();
         ClearScheduledEvents();
         globalClock = 0f;
+        
+        // 외부에서 주입받은 시드로 Random 초기화
+        rng = new System.Random(seed);
 
         List<int> speedOffsets = new List<int> { 1, 2, -1, -2 };
         ShuffleList(speedOffsets);
@@ -249,12 +254,20 @@ public class TimelineCalculator
 
     public int GetCurrentRound()
     {
-        return 1 + (int)(globalClock / ROUND_DURATION);
+        // 현재 라운드 계산: globalClock이 0~99면 1라운드, 100~199면 2라운드, ...
+        // 1900~1999면 20라운드
+        int roundIndex = (int)(globalClock / ROUND_DURATION);
+        return roundIndex + 1;
     }
 
     public bool IsGameEndConditionMet()
     {
-        return globalClock >= GAME_END_TIME;
+        // [수정] 20라운드 도달 시 종료
+        // 20라운드는 globalClock이 1900~1999 사이
+        // 20라운드가 시작되면 (globalClock >= 1900) 종료
+        // 또는 globalClock이 2000 이상이면 종료 (안전장치)
+        int currentRound = GetCurrentRound();
+        return currentRound >= 20 || globalClock >= GAME_END_TIME;
     }
 
     /// <summary>
@@ -273,8 +286,9 @@ public class TimelineCalculator
         // 다음 라운드까지 남은 시간 (Action Value)
         float actionValueToNextRound = nextRoundStartTime - globalClock;
 
-        // 게임 종료 시간을 넘으면 0 반환
-        if (nextRoundStartTime > GAME_END_TIME)
+        // [수정] 20라운드 도달 시 다음 라운드까지의 행동 값을 0으로 설정
+        // 20라운드가 시작되면 (currentRound >= 20) 더 이상 진행하지 않음
+        if (currentRound >= 20 || nextRoundStartTime > GAME_END_TIME)
         {
             actionValueToNextRound = 0f;
         }

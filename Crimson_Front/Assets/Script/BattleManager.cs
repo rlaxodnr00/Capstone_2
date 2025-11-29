@@ -23,6 +23,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
     }
 
     private const string LogPrefix = "[BattleManager]";
+    private const string PROP_BATTLE_READY = "BattleReady"; // 전투 준비 완료 여부
 
     public static BattleManager Instance { get; private set; }
 
@@ -144,7 +145,100 @@ public class BattleManager : MonoBehaviourPunCallbacks
         InitializeHazardSystem();
 
         TransitionState(initialState);
+        
+        // 로딩 완료 후 게임 플로우 시작
+        StartCoroutine(WaitForAllPlayersReady());
+    }
+
+    /// <summary>
+    /// 모든 플레이어의 로딩 완료를 기다립니다 (GameSceneManager와 동일한 구조)
+    /// </summary>
+    private IEnumerator WaitForAllPlayersReady()
+    {
+        LogWithActor("전투 씬 로딩 시작...");
+        
+        // 리소스 로딩 시뮬레이션 (실제 로딩 시간)
+        yield return new WaitForSeconds(1.0f);
+        
+        // 로컬 플레이어 Ready 설정
+        SetBattleReady(true);
+        
+        // 모든 플레이어가 Ready될 때까지 대기
+        float timeout = 30f;
+        float elapsed = 0f;
+        float checkInterval = 0.5f;
+        
+        while (elapsed < timeout)
+        {
+            // 상대방이 로딩 중 나갔는지 확인
+            if (PhotonNetwork.CurrentRoom.PlayerCount < 2)
+            {
+                Debug.LogError("상대방이 연결을 끊었습니다. 로비로 돌아갑니다.");
+                // TODO: 로비로 이동하는 함수 호출 (예: LeaveRoomAndLoadLobby())
+                yield break; 
+            }
+
+            //이미 게임이 시작되었다면(변수가 null이 아니면) 코루틴 종료
+            if (gameFlowRoutine != null) 
+            {
+                 yield break;
+            }
+
+            if (AreAllPlayersBattleReady())
+            {
+                LogWithActor("모든 플레이어 로딩 완료! 게임 플로우 시작");
+                gameFlowRoutine = StartCoroutine(GameFlowRoutine());
+                yield break;
+            }
+            
+            elapsed += checkInterval;
+            yield return new WaitForSeconds(checkInterval);
+        }
+        
+        LogWithActor($"로딩 대기 타임아웃 ({timeout}초). 게임 플로우를 강제로 시작합니다."); //추후 게임 종료로 수정
         gameFlowRoutine = StartCoroutine(GameFlowRoutine());
+    }
+
+    /// <summary>
+    /// 로컬 플레이어의 전투 준비 상태를 설정합니다.
+    /// </summary>
+    private void SetBattleReady(bool ready)
+    {
+        Hashtable props = new Hashtable
+        {
+            { PROP_BATTLE_READY, ready }
+        };
+        PhotonNetwork.LocalPlayer.SetCustomProperties(props);
+        LogWithActor($"전투 준비 상태 설정: {ready}");
+    }
+
+    /// <summary>
+    /// 모든 플레이어가 전투 준비를 마쳤는지 확인합니다.
+    /// </summary>
+    private bool AreAllPlayersBattleReady()
+    {
+        if (!PhotonNetwork.InRoom) return false;
+        
+        int readyCount = 0;
+        int totalCount = 0;
+        
+        foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
+        {
+            totalCount++;
+            if (player.CustomProperties.ContainsKey(PROP_BATTLE_READY) && 
+                (bool)player.CustomProperties[PROP_BATTLE_READY])
+            {
+                readyCount++;
+            }
+        }
+        
+        bool allReady = readyCount == totalCount && totalCount >= 2;
+        if (allReady)
+        {
+            LogWithActor($"모든 플레이어 준비 완료: {readyCount}/{totalCount}");
+        }
+        
+        return allReady;
     }
 
     private IEnumerator GameFlowRoutine()
@@ -180,7 +274,26 @@ public class BattleManager : MonoBehaviourPunCallbacks
         // 6. 턴 시스템 시작 (마스터 클라이언트만 실행)
         TransitionState(BattleState.BattleInProgress);
         // 마스터 클라이언트만 전투 시작을 명령하여 모든 클라이언트의 턴 순서가 동일하도록 보장합니다.
+        // [수정] 비마스터 클라이언트도 StartBattle을 호출하여 기존 턴 정보를 동기화할 수 있도록 함
         if (PhotonNetwork.IsMasterClient) 
+        {
+            turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
+        }
+        else
+        {
+            // 비마스터 클라이언트는 약간의 지연 후 동기화 시도 (룸 프로퍼티가 설정될 시간 확보)
+            StartCoroutine(DelayedTurnSync());
+        }
+    }
+
+    /// <summary>
+    /// 비마스터 클라이언트가 턴 정보를 동기화하기 전에 잠시 대기합니다.
+    /// </summary>
+    private IEnumerator DelayedTurnSync()
+    {
+        yield return new WaitForSeconds(0.5f); // 룸 프로퍼티 동기화 대기
+        
+        if (turnManager != null && TeamManager != null)
         {
             turnManager.StartBattle(TeamManager.GetAllSpawnedCharacters());
         }
@@ -626,6 +739,28 @@ public class BattleManager : MonoBehaviourPunCallbacks
     #endregion
 
     #region Photon Callbacks
+
+    public override void OnPlayerPropertiesUpdate(Player targetPlayer, Hashtable changedProps)
+    {
+        if (changedProps.ContainsKey(PROP_BATTLE_READY))
+        {
+            bool readyValue = (bool)changedProps[PROP_BATTLE_READY];
+            LogWithActor($"Actor#{targetPlayer.ActorNumber} 전투 준비 상태 변경: {readyValue}");
+            /*
+            // 구조 개선, WaitForAllPlayersReady 코루틴과 중복되므로 주석 처리
+            // 마스터 클라이언트가 모든 플레이어 준비 여부 확인
+            if (PhotonNetwork.IsMasterClient && AreAllPlayersBattleReady())
+            {
+                // 이미 게임 플로우가 시작되지 않았다면 시작
+                if (gameFlowRoutine == null && CurrentState == BattleState.Initializing)
+                {
+                    LogWithActor("모든 플레이어 준비 완료 확인 - 게임 플로우 시작");
+                    gameFlowRoutine = StartCoroutine(GameFlowRoutine());
+                }
+            }
+            */
+        }
+    }
 
     public override void OnMasterClientSwitched(Player newMasterClient)
     {

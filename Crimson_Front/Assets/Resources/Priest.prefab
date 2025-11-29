@@ -307,6 +307,7 @@ GameObject:
   - component: {fileID: 7372694831222175156}
   - component: {fileID: 4812135627931028116}
   - component: {fileID: -7663960636953844161}
+  - component: {fileID: -2260672567959553396}
   m_Layer: 0
   m_Name: Priest
   m_TagString: Untagged
@@ -591,6 +592,7 @@ MonoBehaviour:
   - {fileID: 3996181638328727856}
   - {fileID: -3600413437536466256}
   - {fileID: 4812135627931028116}
+  - {fileID: -2260672567959553396}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -676,6 +678,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rangedThreshold: 3
   firePoint: {fileID: 0}
+--- !u!114 &-2260672567959553396
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 627855c7f81362d41938ffe0b1475957, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SynchronizePosition: 1
+  m_SynchronizeRotation: 1
+  m_SynchronizeScale: 1
+  m_UseLocal: 1
 --- !u!1 &4078573875698142351
 GameObject:
   m_ObjectHideFlags: 0

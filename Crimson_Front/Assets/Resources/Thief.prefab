@@ -562,6 +562,7 @@ GameObject:
   - component: {fileID: -2426449764157624160}
   - component: {fileID: -3116106604253206500}
   - component: {fileID: -3175266738683373274}
+  - component: {fileID: 6756009080637358826}
   m_Layer: 0
   m_Name: Thief
   m_TagString: Untagged
@@ -929,6 +930,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rangedThreshold: 3
   firePoint: {fileID: 0}
+--- !u!114 &6756009080637358826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3218704865887724718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 627855c7f81362d41938ffe0b1475957, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SynchronizePosition: 1
+  m_SynchronizeRotation: 1
+  m_SynchronizeScale: 0
+  m_UseLocal: 1
 --- !u!1 &3331551130040071478
 GameObject:
   m_ObjectHideFlags: 0

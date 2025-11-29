@@ -229,17 +229,21 @@ public class PlayerMovement2D : MonoBehaviourPun
             rb2d.linearVelocity = new Vector2(force.x, rb2d.linearVelocity.y); // Y 속도는 유지 (중력/물리 영향)
             
             // [문제 4 해결] 회전 없이 scale만 사용 (X축 반전)
-            if (horizontal > 0.1f)
+            // [네트워크 동기화] IsMine일 때만 Transform 변경 (PhotonTransformView가 동기화)
+            if (pv.IsMine)
             {
-                // 오른쪽 이동: scale.x를 양수로
-                transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
-                transform.rotation = Quaternion.identity; // 회전 없음
-            }
-            else if (horizontal < -0.1f)
-            {
-                // 왼쪽 이동: scale.x를 음수로 (반전)
-                transform.localScale = new Vector3(-Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
-                transform.rotation = Quaternion.identity; // 회전 없음
+                if (horizontal > 0.1f)
+                {
+                    // 오른쪽 이동: scale.x를 양수로
+                    transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
+                    transform.rotation = Quaternion.identity; // 회전 없음
+                }
+                else if (horizontal < -0.1f)
+                {
+                    // 왼쪽 이동: scale.x를 음수로 (반전)
+                    transform.localScale = new Vector3(-Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
+                    transform.rotation = Quaternion.identity; // 회전 없음
+                }
             }
             
             if (showDebugLogs && Time.frameCount % 60 == 0) // Log every second

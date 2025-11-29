@@ -55,6 +55,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
     private const string PropTurnNumber = "TurnNumber";
     private const string PropTurnPreview = "TurnPreview";
     private const string PropGameEnded = "GameEnded";
+    private const string PropRoundInfo = "RoundInfo"; // 라운드 정보 동기화용
+    private const string PropTimelineSeed = "TimelineSeed"; // TimelineCalculator 랜덤 시드
 
     private readonly List<GameObject> battleCharacters = new();
 
@@ -78,6 +80,10 @@ public class TurnManager : MonoBehaviourPunCallbacks
     // 랜덤 이벤트 및 턴 카운트 변수
     private BattleEventState activeBattleEvent;
     private int currentTurnNumber;
+    
+    // 라운드 정보 (비마스터 클라이언트용 동기화된 값)
+    private int currentRound = 1;
+    private float actionValueToNextRound = 0f;
 
     // 게임 종료 및 승패 판별 관련 Enum
     public enum GameResult
@@ -135,6 +141,9 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (PhotonNetwork.IsMasterClient)
         {
+            // [수정] 마스터 클라이언트가 시드를 생성하고 Room Properties에 저장
+            int timelineSeed = EnsureTimelineSeed();
+            
             timelineCalculator = new TimelineCalculator();
             // CharacterInitialData 리스트 생성
             var initialData = battleCharacters
@@ -145,8 +154,8 @@ public class TurnManager : MonoBehaviourPunCallbacks
                     CharacterObject = go
                 });
 
-            timelineCalculator.Initialize(initialData);
-            Log("타임라인 계산기 초기화 완료 (마스터)");
+            timelineCalculator.Initialize(initialData, timelineSeed);
+            Log($"타임라인 계산기 초기화 완료 (마스터, 시드: {timelineSeed})");
 
             StartNextTurn();
 
@@ -154,6 +163,125 @@ public class TurnManager : MonoBehaviourPunCallbacks
             {
                 ValidateRandomEventPool();
             }
+        }
+        else
+        {
+            // [수정] 비마스터 클라이언트도 이미 설정된 턴 정보를 즉시 동기화
+            SyncExistingTurnState();
+        }
+    }
+
+    /// <summary>
+    /// 마스터 클라이언트가 TimelineCalculator용 시드를 생성하고 Room Properties에 저장합니다.
+    /// </summary>
+    /// <returns>사용할 시드 값</returns>
+    private int EnsureTimelineSeed()
+    {
+        // 이미 Room Properties에 시드가 있으면 사용
+        if (PhotonNetwork.CurrentRoom != null && 
+            PhotonNetwork.CurrentRoom.CustomProperties != null &&
+            PhotonNetwork.CurrentRoom.CustomProperties.TryGetValue(PropTimelineSeed, out var existingSeed) &&
+            existingSeed is int seed)
+        {
+            LogVerbose($"기존 Timeline 시드 사용: {seed}");
+            return seed;
+        }
+
+        // 새 시드 생성 (1 ~ int.MaxValue)
+        int newSeed = UnityEngine.Random.Range(1, int.MaxValue);
+        
+        // Room Properties에 저장
+        Hashtable props = new Hashtable
+        {
+            { PropTimelineSeed, newSeed }
+        };
+        PhotonNetwork.CurrentRoom.SetCustomProperties(props);
+        
+        Log($"새 Timeline 시드 생성 및 저장: {newSeed}");
+        return newSeed;
+    }
+
+    /// <summary>
+    /// 비마스터 클라이언트가 게임 시작 시 이미 설정된 턴 정보를 동기화합니다.
+    /// </summary>
+    private void SyncExistingTurnState()
+    {
+        if (PhotonNetwork.CurrentRoom == null || PhotonNetwork.CurrentRoom.CustomProperties == null)
+        {
+            LogVerbose("룸 프로퍼티가 아직 준비되지 않았습니다. 나중에 다시 시도합니다.");
+            return;
+        }
+
+        Hashtable props = PhotonNetwork.CurrentRoom.CustomProperties;
+        
+        // 현재 턴 정보 동기화
+        if (props.ContainsKey(PropCurrentTurnView))
+        {
+            int viewId = (int)props[PropCurrentTurnView];
+            ResolveCurrentTurn(viewId);
+            LogVerbose($"기존 턴 정보 동기화: ViewID {viewId}");
+        }
+
+        // 턴 종료 시간 동기화
+        if (props.ContainsKey(PropCurrentTurnEndTime))
+        {
+            double endTime = Convert.ToDouble(props[PropCurrentTurnEndTime]);
+            ResolveCurrentTurnEndTime(endTime);
+        }
+
+        // 턴 번호 동기화
+        if (props.ContainsKey(PropTurnNumber))
+        {
+            int turnNum = Convert.ToInt32(props[PropTurnNumber]);
+            ResolveTurnNumber(turnNum);
+        }
+
+        // 턴 미리보기 동기화
+        if (props.ContainsKey(PropTurnPreview))
+        {
+            string serializedPreview = props[PropTurnPreview] as string;
+            if (!string.IsNullOrEmpty(serializedPreview))
+            {
+                List<TurnPreviewData> previewList = DeserializeTurnPreview(serializedPreview);
+                OnTurnPreviewUpdated?.Invoke(previewList);
+            }
+        }
+
+        // 배틀 이벤트 동기화
+        if (props.ContainsKey(PropActiveBattleEvent))
+        {
+            ResolveActiveBattleEvent(props[PropActiveBattleEvent]);
+        }
+
+        // 라운드 정보 동기화
+        if (props.ContainsKey(PropRoundInfo))
+        {
+            ResolveRoundInfo(props[PropRoundInfo] as string);
+        }
+    }
+
+    /// <summary>
+    /// Room Custom Properties에서 받은 라운드 정보를 파싱하여 저장합니다.
+    /// </summary>
+    private void ResolveRoundInfo(string roundInfoJson)
+    {
+        if (string.IsNullOrEmpty(roundInfoJson)) return;
+
+        try
+        {
+            // JSON 파싱: {"round":1,"value":78.5}
+            // 간단한 파싱 (JsonUtility 사용)
+            var wrapper = JsonUtility.FromJson<RoundInfoWrapper>(roundInfoJson);
+            if (wrapper != null)
+            {
+                currentRound = wrapper.round;
+                actionValueToNextRound = wrapper.value;
+                LogVerbose($"라운드 정보 동기화: 라운드 {currentRound}, 행동값 {actionValueToNextRound:F1}");
+            }
+        }
+        catch (System.Exception e)
+        {
+            Log($"라운드 정보 파싱 실패: {e.Message}, JSON: {roundInfoJson}");
         }
     }
 
@@ -165,11 +293,21 @@ public class TurnManager : MonoBehaviourPunCallbacks
     /// <summary>
     /// 현재 라운드 정보와 다음 라운드까지의 행동 값을 반환합니다.
     /// </summary>
-    /// <returns>튜플: (현재 라운드 번호, 다음 라운드까지 남은 행동 값). timelineCalculator가 없으면 null 반환</returns>
+    /// <returns>튜플: (현재 라운드 번호, 다음 라운드까지 남은 행동 값). timelineCalculator가 없으면 동기화된 값 반환</returns>
     public (int currentRound, float actionValueToNextRound)? GetRoundInfo()
     {
-        if (timelineCalculator == null) return null;
-        return timelineCalculator.GetRoundInfo();
+        // 마스터 클라이언트는 TimelineCalculator에서 직접 가져옴
+        if (timelineCalculator != null)
+        {
+            var info = timelineCalculator.GetRoundInfo();
+            // 로컬에도 저장 (동기화)
+            currentRound = info.currentRound;
+            actionValueToNextRound = info.actionValueToNextRound;
+            return info;
+        }
+        
+        // 비마스터 클라이언트는 동기화된 값 반환
+        return (currentRound, actionValueToNextRound);
     }
 
     public void StartNextTurn()
@@ -250,16 +388,33 @@ public class TurnManager : MonoBehaviourPunCallbacks
         // TurnPreviewData를 직렬화 가능한 형태로 변환
         string serializedPreview = SerializeTurnPreview(turnPreviewList);
 
+        // 라운드 정보 가져오기 (마스터 클라이언트만 가능)
+        int roundInfoCurrentRound = 1;
+        float roundInfoActionValue = 0f;
+        if (timelineCalculator != null)
+        {
+            var roundInfo = timelineCalculator.GetRoundInfo();
+            roundInfoCurrentRound = roundInfo.currentRound;
+            roundInfoActionValue = roundInfo.actionValueToNextRound;
+            // 로컬에도 저장 (마스터 클라이언트)
+            currentRound = roundInfoCurrentRound;
+            actionValueToNextRound = roundInfoActionValue;
+        }
+
+        // 라운드 정보를 직렬화 (JSON 형식: "{\"round\":1,\"value\":78.5}")
+        string roundInfoJson = $"{{\"round\":{roundInfoCurrentRound},\"value\":{roundInfoActionValue}}}";
+
         Hashtable props = new Hashtable
         {
             { PropCurrentTurnView, currentTurnViewId },
             { PropCurrentTurnEndTime, endTime },
             { PropTurnPreview, serializedPreview }, // [HEAD] 미리보기 (JSON 문자열)
-            { PropTurnNumber, currentTurnNumber }          // [Remote] 턴 횟수
+            { PropTurnNumber, currentTurnNumber },          // [Remote] 턴 횟수
+            { PropRoundInfo, roundInfoJson }                // [NEW] 라운드 정보 (JSON 문자열)
         };
 
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
-        Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각: {endTime:F3}, 턴 수: {currentTurnNumber}");
+        Log($"현재 턴 ViewID: {currentTurnViewId}, 종료 예정 시각: {endTime:F3}, 턴 수: {currentTurnNumber}, 라운드: {roundInfoCurrentRound}, 행동값: {roundInfoActionValue:F1}");
 
         // 로컬에서 즉시 UI 업데이트
         OnTurnPreviewUpdated?.Invoke(turnPreviewList);
@@ -489,21 +644,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
         bool gameEndedChanged = propertiesThatChanged.ContainsKey(PropGameEnded); // HEAD
         bool eventChanged = propertiesThatChanged.ContainsKey(PropActiveBattleEvent); // Remote
         bool turnNumberChanged = propertiesThatChanged.ContainsKey(PropTurnNumber); // Remote
+        bool roundInfoChanged = propertiesThatChanged.ContainsKey(PropRoundInfo); // 라운드 정보
 
-        if (!turnViewChanged && !endTimeChanged && !previewChanged && !gameEndedChanged && !eventChanged && !turnNumberChanged) return;
+        if (!turnViewChanged && !endTimeChanged && !previewChanged && !gameEndedChanged && !eventChanged && !turnNumberChanged && !roundInfoChanged) return;
 
+        //데이터를 먼저 갱신합니다. (순서 중요)
         if (turnViewChanged) ResolveCurrentTurn((int)propertiesThatChanged[PropCurrentTurnView]);
         if (endTimeChanged) ResolveCurrentTurnEndTime(Convert.ToDouble(propertiesThatChanged[PropCurrentTurnEndTime]));
-
-        if (previewChanged)
-        {
-            string serializedPreview = propertiesThatChanged[PropTurnPreview] as string;
-            if (!string.IsNullOrEmpty(serializedPreview))
-            {
-                List<TurnPreviewData> previewList = DeserializeTurnPreview(serializedPreview);
-                OnTurnPreviewUpdated?.Invoke(previewList);
-            }
-        }
 
         if (gameEndedChanged)
         {
@@ -513,6 +660,17 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
         if (eventChanged) ResolveActiveBattleEvent(propertiesThatChanged[PropActiveBattleEvent]);
         if (turnNumberChanged) ResolveTurnNumber(Convert.ToInt32(propertiesThatChanged[PropTurnNumber]));
+        if (roundInfoChanged) ResolveRoundInfo(propertiesThatChanged[PropRoundInfo] as string);
+        //모든 데이터가 최신화된 후, 마지막에 UI 갱신 이벤트를 보냅니다.
+        if (previewChanged)
+        {
+            string serializedPreview = propertiesThatChanged[PropTurnPreview] as string;
+            if (!string.IsNullOrEmpty(serializedPreview))
+            {
+                List<TurnPreviewData> previewList = DeserializeTurnPreview(serializedPreview);
+                OnTurnPreviewUpdated?.Invoke(previewList);
+            }
+        }
     }
 
     private void ResolveCurrentTurn(int viewId)
@@ -527,8 +685,15 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
         PhotonView view = PhotonView.Find(viewId);
-        if (view == null) StartCoroutine(WaitForViewResolution(viewId));
-        else UpdateCurrentTurn(view);
+        if (view == null)
+        {
+            LogVerbose($"ViewID {viewId}를 즉시 찾을 수 없어 대기 코루틴을 시작합니다.");
+            StartCoroutine(WaitForViewResolution(viewId));
+        }
+        else
+        {
+            UpdateCurrentTurn(view);
+        }
     }
 
     private void ResolveTurnNumber(int turnNumber)
@@ -542,20 +707,28 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     private IEnumerator WaitForViewResolution(int viewId)
     {
-        float timeout = 3f;
+        float timeout = 5f; // [수정] 타임아웃을 5초로 증가
         float elapsed = 0f;
+        float checkInterval = 0.1f; // 0.1초마다 체크
+        
         while (elapsed < timeout)
         {
             PhotonView view = PhotonView.Find(viewId);
             if (view != null)
             {
+                LogVerbose($"ViewID {viewId} 찾기 성공 (대기 시간: {elapsed:F2}초)");
                 UpdateCurrentTurn(view);
                 yield break;
             }
-            elapsed += Time.deltaTime;
-            yield return null;
+            
+            elapsed += checkInterval;
+            yield return new WaitForSeconds(checkInterval);
         }
-        Log($"ViewID {viewId} 찾기 실패");
+        
+        Log($"ViewID {viewId} 찾기 실패 (타임아웃: {timeout}초). 턴 정보가 불완전할 수 있습니다.");
+        
+        // [수정] 타임아웃 후에도 ViewID는 유지하여 나중에 찾을 수 있도록 함
+        // currentTurnViewId는 이미 설정되어 있으므로, 나중에 OnRoomPropertiesUpdate에서 다시 시도할 수 있음
     }
 
     private void UpdateCurrentTurn(PhotonView view)
@@ -644,7 +817,18 @@ public class TurnManager : MonoBehaviourPunCallbacks
         int currentActorID = currentTurnViewId > 0 ? currentTurnViewId : -1;
         List<TurnPreviewData> updatedPreviewList = timelineCalculator.GetTurnPreview(currentActorID, 5);
         string serializedPreview = SerializeTurnPreview(updatedPreviewList);
-        Hashtable props = new Hashtable { { PropTurnPreview, serializedPreview } };
+        
+        // 라운드 정보도 함께 업데이트
+        var roundInfo = timelineCalculator.GetRoundInfo();
+        currentRound = roundInfo.currentRound;
+        actionValueToNextRound = roundInfo.actionValueToNextRound;
+        string roundInfoJson = $"{{\"round\":{roundInfo.currentRound},\"value\":{roundInfo.actionValueToNextRound}}}";
+        
+        Hashtable props = new Hashtable 
+        { 
+            { PropTurnPreview, serializedPreview },
+            { PropRoundInfo, roundInfoJson }
+        };
         PhotonNetwork.CurrentRoom.SetCustomProperties(props);
         OnTurnPreviewUpdated?.Invoke(updatedPreviewList);
     }
@@ -683,7 +867,30 @@ public class TurnManager : MonoBehaviourPunCallbacks
     private bool CheckGameEndConditions()
     {
         if (isGameEnded) return true;
-        if (timelineCalculator != null && timelineCalculator.IsGameEndConditionMet()) return true;
+        
+        // [수정] 라운드 기반 게임 종료 조건 체크 (더 정확함)
+        if (timelineCalculator != null)
+        {
+            // TimelineCalculator의 IsGameEndConditionMet()가 이미 라운드 체크를 포함하므로 직접 호출
+            if (timelineCalculator.IsGameEndConditionMet())
+            {
+                int currentRound = timelineCalculator.GetCurrentRound();
+                Log($"게임 종료 조건 도달: 라운드 {currentRound}");
+                return true;
+            }
+        }
+        
+        // 비마스터 클라이언트는 동기화된 라운드 정보로 체크
+        if (!PhotonNetwork.IsMasterClient)
+        {
+            // 20라운드 도달 시 종료 (20라운드가 시작되면 종료)
+            if (currentRound >= 20)
+            {
+                Log($"게임 종료 조건 도달: 라운드 {currentRound} (비마스터, 20라운드 도달)");
+                return true;
+            }
+        }
+        
         if (CheckTeamAllDead()) return true;
         return false;
     }
@@ -816,6 +1023,14 @@ public class TurnManager : MonoBehaviourPunCallbacks
 internal class TurnPreviewDataWrapper
 {
     public TurnPreviewData[] data;
+}
+
+// 라운드 정보 직렬화를 위한 래퍼 클래스
+[System.Serializable]
+internal class RoundInfoWrapper
+{
+    public int round;
+    public float value;
 }
 
 // [Remote] 클래스 정의들 (파일 하단으로 이동)

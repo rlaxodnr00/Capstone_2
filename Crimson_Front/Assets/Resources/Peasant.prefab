@@ -102,6 +102,7 @@ GameObject:
   - component: {fileID: 8539271501394776093}
   - component: {fileID: -8783082917010410966}
   - component: {fileID: 9133140504472744981}
+  - component: {fileID: -3093653281800242854}
   m_Layer: 0
   m_Name: Peasant
   m_TagString: Untagged
@@ -430,6 +431,7 @@ MonoBehaviour:
   - {fileID: 7609132349161921524}
   - {fileID: 8539271501394776093}
   - {fileID: 9133140504472744981}
+  - {fileID: -3093653281800242854}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
@@ -501,6 +503,22 @@ MonoBehaviour:
   m_SynchronizeLayers:
   - SynchronizeType: 0
     LayerIndex: 0
+--- !u!114 &-3093653281800242854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881674017507767383}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 627855c7f81362d41938ffe0b1475957, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SynchronizePosition: 1
+  m_SynchronizeRotation: 1
+  m_SynchronizeScale: 1
+  m_UseLocal: 1
 --- !u!1 &1245625249611040537
 GameObject:
   m_ObjectHideFlags: 0

@@ -284,50 +284,35 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     }
 
     /// <summary>
-    /// 라운드 바를 업데이트합니다. 현재 캐릭터를 기준으로 다음 턴까지의 행동 값을 표시합니다.
+    /// 라운드 바를 업데이트합니다. TurnManager에서 제공하는 라운드 정보를 직접 사용합니다.
     /// </summary>
     private void UpdateRoundBar(List<TurnPreviewData> previewList)
     {
         if (roundBar == null) return;
         if (TurnManager.Instance == null) return;
 
-        // 현재 캐릭터(0번 인덱스)를 기준으로 다음 턴까지의 행동 값 계산
-        // previewList[0]이 현재 캐릭터 (ActionValue = 0)
-        // 다음 턴 캐릭터의 ActionValue가 다음 턴까지 남은 행동 값
-        float actionValueToNextTurn = 0f;
-
-        // 다음 턴 캐릭터 찾기 (라운드 마커나 이벤트 제외)
-        for (int i = 1; i < previewList.Count; i++)
-        {
-            if (previewList[i].Type == TurnPreviewData.SlotType.Character)
-            {
-                actionValueToNextTurn = previewList[i].ActionValue;
-                break;
-            }
-        }
-
-        // TimelineCalculator를 통해 현재 라운드 정보 가져오기
+        // [수정] TurnManager에서 직접 라운드 정보 가져오기 (동기화된 값 사용)
         var roundInfo = GetRoundInfoFromTurnManager();
-        int currentRound = 1;
         
         if (roundInfo.HasValue)
         {
-            currentRound = roundInfo.Value.currentRound;
-            // 다음 라운드까지의 행동 값이 더 작으면 그것을 사용 (라운드가 먼저 올 수도 있음)
-            if (roundInfo.Value.actionValueToNextRound > 0 && 
-                (actionValueToNextTurn == 0 || roundInfo.Value.actionValueToNextRound < actionValueToNextTurn))
+            int currentRound = roundInfo.Value.currentRound;
+            float actionValueToNextRound = roundInfo.Value.actionValueToNextRound;
+            
+            // 라운드 바 업데이트 (다음 라운드까지의 행동 값 표시)
+            if (actionValueToNextRound > 0 && currentRound <= 20)
             {
-                actionValueToNextTurn = roundInfo.Value.actionValueToNextRound;
+                roundBar.Activate(currentRound, actionValueToNextRound);
             }
-        }
-
-        // 라운드 바 업데이트
-        if (actionValueToNextTurn > 0)
-        {
-            roundBar.Activate(currentRound, actionValueToNextTurn);
+            else
+            {
+                // 20라운드 초과 또는 행동 값이 0이면 비활성화
+                roundBar.Deactivate();
+            }
         }
         else
         {
+            // 라운드 정보가 없으면 비활성화
             roundBar.Deactivate();
         }
     }
@@ -379,7 +364,13 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
 
         if (timerFillImage != null)
         {
-            targetFillAmount = Mathf.Clamp01(totalSeconds > 0f ? secondsRemaining / totalSeconds : 0f);
+            float newFillAmount = Mathf.Clamp01(totalSeconds > 0f ? secondsRemaining / totalSeconds : 0f);
+            if (newFillAmount >= 0.99f || newFillAmount > timerFillImage.fillAmount + 0.1f)
+            {
+                timerFillImage.fillAmount = newFillAmount; // 즉시 적용 (Snap)
+            }
+
+            targetFillAmount = newFillAmount;
         }
 
         if (Mathf.Approximately(secondsRemaining, lastTimerValue) && Mathf.Approximately(totalSeconds, lastTimerTotal))
