@@ -802,7 +802,7 @@ MonoBehaviour:
   ridgeNoise: 0
   warpStrength: 0.6
   warpFrequency: 0.09
-  maxStepPerColumn: 2
+  maxStepPerColumn: 1
   minPlateauLen: 2
   minValleyLen: 2
   smoothingPasses: 1
