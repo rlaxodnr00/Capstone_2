@@ -203,29 +203,72 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     // 턴 리스트(행동 서열) UI 갱신 로직
     private void UpdateTurnListUI(List<TurnPreviewData> previewList)
     {
-        if (previewList == null || previewList.Count == 0) return;
+        if (previewList == null || previewList.Count == 0)
+        {
+            // 리스트가 비어있으면 모든 슬롯 비우기
+            if (currentTurnSlot != null) currentTurnSlot.Clear();
+            for (int i = 0; i < nextTurnSlots.Count; i++)
+            {
+                if (nextTurnSlots[i] != null) nextTurnSlots[i].Clear();
+            }
+            return;
+        }
 
         // 1. 현재 턴 (가장 큰 슬롯)
-        UpdateSingleSlot(currentTurnSlot, previewList[0]);
+        if (previewList.Count > 0)
+        {
+            UpdateSingleSlot(currentTurnSlot, previewList[0]);
+        }
+        else
+        {
+            if (currentTurnSlot != null) currentTurnSlot.Clear();
+        }
 
         // 2. 대기열 (작은 슬롯들) - 라운드 마커는 제외하고 캐릭터와 이벤트만 표시
+        // 사망한 캐릭터는 이미 GetTurnPreview에서 필터링되었으므로, 
+        // 여기서는 previewList의 항목들을 순서대로 슬롯에 배치하면 됨
+        // 항상 5개의 슬롯을 표시하도록 보장 (살아있는 캐릭터가 부족하면 빈 슬롯으로 채움)
         int slotIndex = 0;
-        for (int i = 1; i < previewList.Count && slotIndex < nextTurnSlots.Count; i++)
+        int previewIndex = 1; // previewList[0]은 현재 턴이므로 1부터 시작
+        
+        // 대기열 슬롯을 모두 채울 때까지 반복 (항상 5개 슬롯 유지)
+        while (slotIndex < nextTurnSlots.Count)
         {
-            // 라운드 마커는 슬롯에 표시하지 않음 (고정 라운드 바에서 처리)
-            if (previewList[i].Type == TurnPreviewData.SlotType.RoundMarker)
+            // previewList에 더 이상 항목이 없으면 빈 슬롯으로 채움
+            if (previewIndex >= previewList.Count)
             {
+                if (nextTurnSlots[slotIndex] != null)
+                {
+                    nextTurnSlots[slotIndex].Clear();
+                }
+                slotIndex++;
                 continue;
             }
 
-            UpdateSingleSlot(nextTurnSlots[slotIndex], previewList[i]);
-            slotIndex++;
-        }
-
-        // 남은 슬롯들은 비우기
-        for (int i = slotIndex; i < nextTurnSlots.Count; i++)
+            // 라운드 마커는 슬롯에 표시하지 않음 (고정 라운드 바에서 처리)
+            if (previewList[previewIndex].Type == TurnPreviewData.SlotType.RoundMarker)
             {
-                nextTurnSlots[i].Clear();
+                previewIndex++;
+                continue;
+            }
+
+            // 사망한 캐릭터는 이미 GetTurnPreview에서 필터링되었지만, 
+            // 혹시 모를 상황을 대비해 한 번 더 체크
+            if (previewList[previewIndex].Type == TurnPreviewData.SlotType.Character)
+            {
+                PhotonView view = PhotonView.Find(previewList[previewIndex].ViewID);
+                if (view == null)
+                {
+                    // 사망한 캐릭터는 건너뛰고 다음 항목으로
+                    previewIndex++;
+                    continue;
+                }
+            }
+
+            // 유효한 항목을 슬롯에 배치
+            UpdateSingleSlot(nextTurnSlots[slotIndex], previewList[previewIndex]);
+            slotIndex++;
+            previewIndex++;
         }
 
         // 3. 라운드 바 업데이트 (현재 캐릭터 기준으로 다음 턴까지의 행동 값)
@@ -240,6 +283,13 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         switch (data.Type)
         {
             case TurnPreviewData.SlotType.Character:
+                // 사망한 캐릭터는 슬롯 비우기
+                PhotonView view = PhotonView.Find(data.ViewID);
+                if (view == null)
+                {
+                    slot.Clear();
+                    return;
+                }
                 Color teamColor = GetTeamColor(data.ViewID);
                 slot.SetCharacter(data.ViewID, data.ActionValue, teamColor);
                 break;
@@ -307,7 +357,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             else
             {
                 // 20라운드 초과 또는 행동 값이 0이면 비활성화
-                roundBar.Deactivate();
+                //roundBar.Deactivate();
             }
         }
         else
@@ -685,3 +735,4 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
 
     #endregion
 }
+

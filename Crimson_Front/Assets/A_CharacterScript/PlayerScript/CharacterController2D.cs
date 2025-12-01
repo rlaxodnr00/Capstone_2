@@ -32,6 +32,14 @@ public class CharacterController2D : MonoBehaviour
     [Tooltip("발소리가 재생되는 간격 (초)")]
     public float footstepInterval = 0.5f;
 
+    [Header("네트워크 충돌 설정")]
+    [Tooltip("위치 동기화가 잘 되면 충돌을 허용합니다. false면 Kinematic으로 밀림 방지")]
+    public bool allowCollisionWhenSynced = false;
+    [Tooltip("충돌 허용 시 상대방 캐릭터의 질량 (높을수록 밀기 어려움)")]
+    public float remoteCharacterMass = 100f;
+    [Tooltip("충돌 허용 시 상대방 캐릭터의 선형 저항 (높을수록 느리게 움직임)")]
+    public float remoteCharacterDrag = 10f;
+
     [Header("디버그")]
     public bool debugLogs = true;
     public bool enableKeyboardInput = true; // 키보드 입력 온오프 설정
@@ -49,6 +57,10 @@ public class CharacterController2D : MonoBehaviour
     private float footstepTimer = 0f;
     private bool jumpButtonQueued = false;
     private float accumulatedMoveAPCost = 0f; // 이동 AP 소모 누적용
+    
+    // 상대방 캐릭터의 원래 Collider 설정 저장용
+    private bool originalColliderIsTrigger = false;
+    private bool hasInitializedRemoteCharacter = false;
 
     void Awake()
     {
@@ -76,6 +88,88 @@ public class CharacterController2D : MonoBehaviour
         }
     }
 
+    //상대방 캐릭터 밀리지 않게(유저 간 위치 불일치 방지용)
+    private void FixedUpdate()
+    {
+        if (!pv.IsMine)
+        {
+            // 상대방 캐릭터 초기 설정 (한 번만 실행)
+            if (!hasInitializedRemoteCharacter)
+            {
+                InitializeRemoteCharacter();
+                hasInitializedRemoteCharacter = true;
+            }
+            
+            // 위치 동기화가 잘 되고 충돌을 허용하는 경우
+            if (allowCollisionWhenSynced)
+            {
+                // Dynamic으로 유지하되 무겁고 느리게 설정
+                if (rb.bodyType != RigidbodyType2D.Dynamic)
+                {
+                    rb.bodyType = RigidbodyType2D.Dynamic;
+                }
+                rb.mass = remoteCharacterMass;
+                rb.linearDamping = remoteCharacterDrag;
+                // Collider를 원래대로 복원 (물리 충돌 허용)
+                if (bodyCollider != null && bodyCollider.isTrigger != originalColliderIsTrigger)
+                {
+                    bodyCollider.isTrigger = originalColliderIsTrigger;
+                }
+            }
+            else
+            {
+                // 위치 동기화 문제가 있거나 충돌을 막아야 하는 경우
+                // Kinematic으로 설정하여 물리 충돌에 반응하지 않게 함
+                if (rb.bodyType != RigidbodyType2D.Kinematic)
+                {
+                    rb.bodyType = RigidbodyType2D.Kinematic;
+                    rb.gravityScale = 0f; // Kinematic이면 중력 불필요
+                }
+                
+                // Collider를 Trigger로 변경하여 물리 충돌 완전 차단
+                // (Physics2D.OverlapCircleAll은 여전히 작동하므로 피격 판정은 가능)
+                if (bodyCollider != null && !bodyCollider.isTrigger)
+                {
+                    bodyCollider.isTrigger = true;
+                }
+                
+                // 속도를 0으로 설정하여 움직임 방지
+                rb.linearVelocity = Vector2.zero;
+                rb.angularVelocity = 0f;
+            }
+        }
+        else
+        {
+            // 내 캐릭터는 정상적인 Dynamic 물리 설정 유지
+            if (rb.bodyType != RigidbodyType2D.Dynamic)
+            {
+                rb.bodyType = RigidbodyType2D.Dynamic;
+            }
+            // Collider를 원래대로 복원
+            if (bodyCollider != null && bodyCollider.isTrigger != originalColliderIsTrigger)
+            {
+                bodyCollider.isTrigger = originalColliderIsTrigger;
+            }
+            // gravityScale은 Update에서 상황에 따라 설정되므로 여기서는 건드리지 않음
+        }
+    }
+    
+    /// <summary>
+    /// 상대방 캐릭터의 초기 설정을 저장합니다.
+    /// </summary>
+    private void InitializeRemoteCharacter()
+    {
+        if (bodyCollider != null)
+        {
+            originalColliderIsTrigger = bodyCollider.isTrigger;
+        }
+        
+        if (debugLogs)
+        {
+            Debug.Log($"[CharacterController2D] 상대방 캐릭터 초기화: Collider Trigger={originalColliderIsTrigger}");
+        }
+    }
+
     void Update()
     {
         // [핵심 수정] 이 컨트롤러가 현재 조작 가능한 상태인지 확인합니다.
@@ -85,13 +179,44 @@ public class CharacterController2D : MonoBehaviour
         if (!pv.IsMine || !IsThisCharactersTurn())
         {
             // 만약 내 캐릭터인데 턴이 아니라면, 물리적 움직임을 멈춥니다.
-            if (pv.IsMine) rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+            if (pv.IsMine) 
+            {
+                rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+            }
+            else
+            {
+                // 상대방 캐릭터는 위치 동기화 문제 방지를 위해 속도를 0으로 유지
+                // (PhotonRigidbody2DView가 위치를 보정하므로 물리 충돌 방지)
+                if (!allowCollisionWhenSynced)
+                {
+                    rb.linearVelocity = Vector2.zero;
+                    rb.angularVelocity = 0f;
+                }
+            }
             return;
         }
 
-
         // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
+
+        if (grounded)
+        {
+            rb.gravityScale = 2f;
+            rb.linearDamping = 3f; 
+        }
+        else
+        {
+            // 공중: 저항을 0으로 설정 -> 중력 가속도를 100% 받아서 뚝 떨어짐
+            rb.linearDamping = 0f;
+
+            //  만약 아래로 떨어지는 중(음수 속도)이라면 더 무겁게 만들기
+            if (rb.linearVelocity.y < 0)
+            {
+                rb.gravityScale = 2.3f;
+                rb.linearDamping = 0f;
+            }
+        }
+
         coyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, coyoteTimer - Time.deltaTime);
         jumpBufferTimer = Mathf.Max(0f, jumpBufferTimer - Time.deltaTime);
 

@@ -152,28 +152,51 @@ public class TimelineCalculator
     /// UI용 턴 미리보기 리스트를 생성합니다. (캐릭터와 이벤트만 포함, 라운드 마커는 별도 처리)
     /// </summary>
     /// <param name="currentActorID">방금 턴을 잡은(행동 중인) 캐릭터의 ID</param>
-    /// <param name="count">보여줄 개수</param>
-    public List<TurnPreviewData> GetTurnPreview(int currentActorID, int count = 5)
+    /// <param name="queueCount">대기열에 표시할 개수 (현재 턴 제외)</param>
+    public List<TurnPreviewData> GetTurnPreview(int currentActorID, int queueCount = 5)
     {
         // 결과를 담을 임시 리스트
         List<TurnPreviewData> previewList = new List<TurnPreviewData>();
 
         // 1. [현재 캐릭터]를 0번 인덱스에 수동으로 추가 (ActionValue = 0)
         // (GetNextTurnCharacterID에서 이미 뒤로 밀려났지만, UI상으론 지금 행동 중이므로 0으로 표시)
-        previewList.Add(new TurnPreviewData
+        // 사망한 캐릭터는 제외
+        if (currentActorID > 0)
         {
-            Type = TurnPreviewData.SlotType.Character,
-            ViewID = currentActorID,
-            ActionValue = 0f,
-            IsMyTurn = true
-        });
+            PhotonView currentView = PhotonView.Find(currentActorID);
+            if (currentView != null && currentView.gameObject != null)
+            {
+                // CharacterHealth를 확인하여 사망 여부 체크
+                CharacterHealth health = currentView.GetComponent<CharacterHealth>();
+                if (health == null || !health.IsDead())
+                {
+                    previewList.Add(new TurnPreviewData
+                    {
+                        Type = TurnPreviewData.SlotType.Character,
+                        ViewID = currentActorID,
+                        ActionValue = 0f,
+                        IsMyTurn = true
+                    });
+                }
+            }
+        }
 
-        // 2. [대기열 캐릭터들] 계산해서 추가
+        // 2. [대기열 캐릭터들] 계산해서 추가 (ActionValue가 작은 순서대로만)
+        // 사망한 캐릭터는 필터링 (PhotonView가 존재하고 활성화되어 있는지 확인)
+        List<TurnPreviewData> characterList = new List<TurnPreviewData>();
         foreach (var entry in timeline)
         {
+            // 사망한 캐릭터는 PhotonView가 없거나 비활성화되어 있으므로 필터링
+            PhotonView view = PhotonView.Find(entry.CharacterID);
+            if (view == null || view.gameObject == null) continue;
+            
+            // CharacterHealth를 확인하여 사망 여부 체크
+            CharacterHealth health = view.GetComponent<CharacterHealth>();
+            if (health != null && health.IsDead()) continue;
+            
             float av = Mathf.Max(0f, entry.ActionTime - globalClock);
             
-            previewList.Add(new TurnPreviewData
+            characterList.Add(new TurnPreviewData
             {
                 Type = TurnPreviewData.SlotType.Character,
                 ViewID = entry.CharacterID,
@@ -182,7 +205,7 @@ public class TimelineCalculator
             });
         }
 
-        // 3. 예약된 이벤트 끼워넣기
+        // 3. 예약된 이벤트 추가
         foreach (var evt in scheduledEvents)
         {
             int round = evt.RoundNumber; // 예: 3라운드
@@ -197,7 +220,7 @@ public class TimelineCalculator
 
             float eventAV = eventTime - globalClock;
 
-            previewList.Add(new TurnPreviewData
+            characterList.Add(new TurnPreviewData
             {
                 Type = TurnPreviewData.SlotType.BattleEvent,
                 ViewID = -1,
@@ -207,20 +230,25 @@ public class TimelineCalculator
             });
         }
 
-        // 5. [정렬] ActionValue(남은 시간)가 작은 순서대로 정렬
-        // 단, 0번(현재 캐릭터)은 무조건 맨 앞에 유지해야 하므로 Range(1, Count)만 정렬하거나 리스트를 새로 만들어서 정렬.
-        // 캐릭터, 종료마커, 이벤트가 모두 섞여서 시간순으로 정렬.
+        // 4. [정렬] ActionValue(남은 시간)가 작은 순서대로 정렬하여 다음 턴에 올 항목들만 선택
+        // 사망한 캐릭터는 이미 필터링되었으므로, 살아있는 캐릭터와 이벤트만 포함됨
+        var sortedFuture = characterList.OrderBy(x => x.ActionValue)
+                                       .Take(queueCount) // 대기열 개수만큼만 가져옴
+                                       .ToList();
         
-        // 0번(현재)을 제외한 나머지 정렬
-        var sortedFuture = previewList.Skip(1)
-                                      .OrderBy(x => x.ActionValue)
-                                      .Take(count - 1) // 필요한 개수만큼만 자름
-                                      .ToList();
+        // 살아있는 캐릭터가 queueCount보다 적을 수 있음 (정상적인 동작)
+        // 이 경우 슬롯은 채워진 만큼만 표시되고 나머지는 비워짐
 
-        // 0번과 합치기
+        // 5. 현재 턴과 대기열 합치기
         List<TurnPreviewData> finalResult = new List<TurnPreviewData>();
-        finalResult.Add(previewList[0]); // 현재 턴 캐릭터
-        finalResult.AddRange(sortedFuture); // 미래 예측 + 마커
+        
+        // 현재 턴 캐릭터가 존재하면 추가 (사망한 경우 제외됨)
+        if (previewList.Count > 0)
+        {
+            finalResult.Add(previewList[0]); // 현재 턴 캐릭터
+        }
+        
+        finalResult.AddRange(sortedFuture); // 다음 턴 예측 (ActionValue 작은 순서대로)
 
         return finalResult;
     }
@@ -252,6 +280,20 @@ public class TimelineCalculator
         SortTimeline();
     }
 
+    /// <summary>
+    /// 캐릭터를 타임라인에서 제거합니다 (사망 시 호출)
+    /// </summary>
+    /// <param name="characterID">제거할 캐릭터의 ViewID</param>
+    public void RemoveCharacter(int characterID)
+    {
+        int removedCount = timeline.RemoveAll(t => t.CharacterID == characterID);
+        if (removedCount > 0)
+        {
+            // 타임라인에서 제거되었으므로 정렬은 필요 없지만, 혹시 모를 상황을 대비해 정렬
+            SortTimeline();
+        }
+    }
+
     public int GetCurrentRound()
     {
         // 현재 라운드 계산: globalClock이 0~99면 1라운드, 100~199면 2라운드, ...
@@ -262,7 +304,7 @@ public class TimelineCalculator
 
     public bool IsGameEndConditionMet()
     {
-        // [수정] 20라운드 도달 시 종료
+        // 20라운드 도달 시 종료
         // 20라운드는 globalClock이 1900~1999 사이
         // 20라운드가 시작되면 (globalClock >= 1900) 종료
         // 또는 globalClock이 2000 이상이면 종료 (안전장치)
@@ -286,7 +328,7 @@ public class TimelineCalculator
         // 다음 라운드까지 남은 시간 (Action Value)
         float actionValueToNextRound = nextRoundStartTime - globalClock;
 
-        // [수정] 20라운드 도달 시 다음 라운드까지의 행동 값을 0으로 설정
+        // 20라운드 도달 시 다음 라운드까지의 행동 값을 0으로 설정
         // 20라운드가 시작되면 (currentRound >= 20) 더 이상 진행하지 않음
         if (currentRound >= 20 || nextRoundStartTime > GAME_END_TIME)
         {

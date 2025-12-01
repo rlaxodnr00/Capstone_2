@@ -1,71 +1,67 @@
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.SceneManagement;
-using System.Collections;
 using TMPro;
+using Photon.Pun;
+using Photon.Realtime;
+using System.Collections; // IEnumerator 사용을 위해 필수
+
 public class MainMenu : MonoBehaviour
 {
-
-    // GameSystemManager에 접근하기 위한 변수
     private GameSystemManager gameSystemManager;
 
+    [Header("Main Buttons")]
+    public Button startButton;
+    public Button guideButton;
+    public Button optionButton;
+    public Button quitButton;
 
-    [Header("Main Buttons")]     // 리스너 이용 방식을 사용중이라 사용하지 않음
-    public Button startButton;   // 인스펙터에서 드래그
-    public Button guideButton;   // 인스펙터에서 드래그
-    public Button optionButton;  // 인스펙터에서 드래그
-    public Button quitButton;    // 인스펙터에서 드래그
+    [Header("Button Style Settings")]
+    public TextMeshProUGUI startButtonText;
+    public Image startButtonImage;
 
-    /*
-    public GameObject gameStart; //start 버튼 연결
-    public GameObject gameGuide; //guide 버튼 연결
-    public GameObject gameOption; //option 버튼 연결
-    public GameObject gameQuit; //quit 버튼 연결
-    */
+    public Color startColor = Color.green;
+    public Color cancelColor = Color.red;
+    public string startString = "Start";
+    public string cancelString = "Cancel";
+
+    [Header("UI Interaction Settings")]
+    public float buttonCooldownTime = 1.5f; // 버튼 쿨타임 (초) - 넉넉하게 1.5초 추천
+    private bool isButtonCooldown = false;  // 현재 쿨타임 중인지 체크
 
     [Header("Guide Screens")]
-    public CanvasGroup guideScreens; //가이드 스크린 부모
+    public CanvasGroup guideScreens;
     public CanvasGroup guideScreen;
     public CanvasGroup playGuideScreen;
     public CanvasGroup keyGuideScreen;
 
-
     [Header("Others")]
     public CanvasGroup settingScreen;
-    private CanvasGroup currentScreen; //화면저장용
+    private CanvasGroup currentScreen;
 
     [Header("Matching UI")]
-    public GameObject matchPanel;   // 매칭 패널(숨김 상태로 시작)
-    public TextMeshProUGUI matchTimerText; //매칭 시간 표시
-    public Button matchCancelButton; //매칭 취소 버튼
+    public GameObject matchPanel;
+    public TextMeshProUGUI matchTimerText;
 
-    [Header("코드 간략화")]
-    public bool IsSingleScreenActive => currentScreen == guideScreen || currentScreen == settingScreen; //메인화면 + 1
-    public bool IsInGuideDetailScreen => currentScreen == playGuideScreen || currentScreen == keyGuideScreen; // 가이드 세부 화면
+    public bool IsSingleScreenActive => currentScreen == guideScreen || currentScreen == settingScreen;
+    public bool IsInGuideDetailScreen => currentScreen == playGuideScreen || currentScreen == keyGuideScreen;
 
-
-    
     private void Start()
     {
-        // 씬에서 GameSystemManager를 찾아 연결
         gameSystemManager = FindObjectOfType<GameSystemManager>();
-        if (gameSystemManager == null)
-        {
-            Debug.LogError("GameSystemManager가 씬에 없습니다");
-        }
 
-        //Time.timeScale = 1f; // 다시 정상 시간 흐름으로 복구하여 버튼 클릭 가능하게 / 왜 없어도 잘됨
+        // 안전 장치: 컴포넌트 자동 할당
+        if (startButtonImage == null && startButton != null)
+            startButtonImage = startButton.GetComponent<Image>();
+        if (startButtonText == null && startButton != null)
+            startButtonText = startButton.GetComponentInChildren<TextMeshProUGUI>();
+
         DefaultMainScreen();
-
-
     }
 
     private void OnEnable()
     {
-        // 버튼 이벤트 바인딩
-        if (startButton != null) startButton.onClick.AddListener(OnStartMatch);
-        if (matchCancelButton != null) matchCancelButton.onClick.AddListener(OnCancelMatch);
+        // 리스너 연결
+        if (startButton != null) startButton.onClick.AddListener(OnToggleMatchState);
         if (guideButton != null) guideButton.onClick.AddListener(GuideGame);
         if (optionButton != null) optionButton.onClick.AddListener(SettingGame);
         if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
@@ -73,9 +69,7 @@ public class MainMenu : MonoBehaviour
 
     private void OnDisable()
     {
-        // 버튼 이벤트 해제 (중복 방지)
-        if (startButton != null) startButton.onClick.RemoveListener(OnStartMatch);
-        if (matchCancelButton != null) matchCancelButton.onClick.RemoveListener(OnCancelMatch);
+        if (startButton != null) startButton.onClick.RemoveListener(OnToggleMatchState);
         if (guideButton != null) guideButton.onClick.RemoveListener(GuideGame);
         if (optionButton != null) optionButton.onClick.RemoveListener(SettingGame);
         if (quitButton != null) quitButton.onClick.RemoveListener(QuitGame);
@@ -83,136 +77,158 @@ public class MainMenu : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape)) //ESC 키로 뒤로가기
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             GoBack();
-            //Debug.Log("GoBack 실행");
         }
 
-        // 매칭 중일 때만 UI 업데이트
-        if (gameSystemManager != null && gameSystemManager.IsMatching)
+        if (gameSystemManager != null)
         {
-            if (matchTimerText != null)
-                matchTimerText.text = $"matching...\n{gameSystemManager.MatchTime:0}sec";
+            // 1. 버튼 상태 업데이트 (쿨타임 + 네트워크 상태 모두 고려)
+            UpdateButtonState(gameSystemManager.IsMatching);
+
+            // 2. 타이머 및 패널 업데이트
+            if (gameSystemManager.IsMatching)
+            {
+                if (matchPanel != null && !matchPanel.activeSelf)
+                    matchPanel.SetActive(true);
+
+                if (matchTimerText != null)
+                    matchTimerText.text = $"Matching...\n{gameSystemManager.MatchTime:0}sec";
+            }
+            else
+            {
+                if (matchPanel != null && matchPanel.activeSelf)
+                    matchPanel.SetActive(false);
+            }
+        }
+    }
+
+    // 버튼 클릭 시 실행되는 함수
+    public void OnToggleMatchState()
+    {
+        // 1. 쿨타임 중이면 클릭 무시 (광클 방지 핵심)
+        if (isButtonCooldown) return;
+
+        if (gameSystemManager == null) return;
+
+        // 2. 쿨타임 시작
+        StartCoroutine(Co_StartCooldown());
+
+        // 3. 실제 로직 수행
+        if (gameSystemManager.IsMatching)
+        {
+            gameSystemManager.CancelMatch();
+        }
+        else
+        {
+            gameSystemManager.StartMatch();
+        }
+    }
+
+    // 쿨타임 코루틴
+    private IEnumerator Co_StartCooldown()
+    {
+        isButtonCooldown = true;
+        // 설정한 시간만큼 대기 (이 동안은 버튼이 잠김)
+        yield return new WaitForSeconds(buttonCooldownTime);
+        isButtonCooldown = false;
+    }
+
+    private void UpdateButtonState(bool isMatching)
+    {
+        var netState = PhotonNetwork.NetworkClientState;
+
+        // "네트워크 처리 중" 이거나 "버튼 쿨타임 중"이면 Busy 상태로 간주
+        bool isBusy =
+            isButtonCooldown || // <-- 쿨타임 체크 추가
+            netState == ClientState.Leaving ||
+            netState == ClientState.Joining ||
+            netState == ClientState.JoiningLobby ||
+            netState == ClientState.ConnectingToMasterserver ||
+            netState == ClientState.Authenticating;
+
+        if (isBusy)
+        {
+            startButton.interactable = false;    // 버튼 잠금
+            startButtonText.text = "Wait...";    // 텍스트 변경
+            startButtonImage.color = Color.gray; // 회색 처리
+            return;
+        }
+
+        // 안정적인 상태일 때
+        if (isMatching)
+        {
+            startButton.interactable = true;
+            startButtonText.text = cancelString;
+            startButtonImage.color = cancelColor;
+        }
+        else
+        {
+            startButton.interactable = true;
+            startButtonText.text = startString;
+            startButtonImage.color = startColor;
         }
     }
 
     public void DefaultMainScreen()
     {
-        //초기 UI 상태
         SetCanvasGroup(guideScreens, false);
         SetCanvasGroup(guideScreen, true);
         SetCanvasGroup(playGuideScreen, false);
         SetCanvasGroup(keyGuideScreen, false);
         SetCanvasGroup(settingScreen, false);
+
+        isButtonCooldown = false; // 초기화 시 쿨타임 해제
+
         if (matchPanel != null) matchPanel.SetActive(false);
         currentScreen = null;
     }
 
-    public void StartGame()
+    public void GuideGame()
     {
-        OnStartMatch();
-    }
-
-    public void GuideGame() //가이드 오픈
-    {
-        SetCanvasGroup(guideScreens, true); //가이드 화면 활성화
+        SetCanvasGroup(guideScreens, true);
         SetCanvasGroup(guideScreen, true);
         SetCanvasGroup(playGuideScreen, false);
         SetCanvasGroup(keyGuideScreen, false);
-        currentScreen = guideScreen;  // 현재 화면 = 가이드 화면으로 설정
-        Debug.Log("GuideGame currentScreen : " + currentScreen);
+        currentScreen = guideScreen;
     }
-
-    public void OpenKeyGuide() //키 가이드 오픈
+    public void OpenKeyGuide()
     {
         SetCanvasGroup(guideScreens, false);
         SetCanvasGroup(guideScreen, false);
         SetCanvasGroup(keyGuideScreen, true);
-        currentScreen = keyGuideScreen;  // 현재 화면 =  키 가이드 화면으로 설정
-        Debug.Log("OpenKeyGuide currentScreen : " + currentScreen);
+        currentScreen = keyGuideScreen;
     }
-
-    public void OpenPlayGuide() //플레이 가이드 오픈
+    public void OpenPlayGuide()
     {
         SetCanvasGroup(guideScreens, false);
         SetCanvasGroup(playGuideScreen, true);
         SetCanvasGroup(guideScreen, false);
-        currentScreen = playGuideScreen; // 현재 화면 = 플레이 가이드 화면으로 설정
-        Debug.Log("OpenPlayGuide currentScreen : " + currentScreen);
+        currentScreen = playGuideScreen;
     }
-
-
     public void SettingGame()
     {
-        SetCanvasGroup(settingScreen, true); //설정 화면 활성화
+        SetCanvasGroup(settingScreen, true);
         currentScreen = settingScreen;
-        Debug.Log("OpenPlayGuide currentScreen : " + currentScreen);
     }
-
     public void QuitGame()
     {
-        Debug.Log("게임 종료");
         Application.Quit();
-
-
-        // 유니티 에디터에서는 종료되지 않으므로, 아래 코드 추가 가능 (에디터에서만 실행)
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #endif
-
     }
-
-
     public void GoBack()
     {
-        //플레이 가이드 or 키 가이드의 경우 가이드 화면으로 돌아감
-        if (IsInGuideDetailScreen)
-        {
-            GuideGame();
-            Debug.Log("GoBack if currentScreen : " + currentScreen);
-        }
-
-        //가이드 화면, 설정 화면에서 뒤로 갈 시(메인화면으로 갈 경우)
-        else if (IsSingleScreenActive)
-        {
-            DefaultMainScreen();
-            Debug.Log("GoBack elif currentScreen : " + currentScreen);
-        }
+        if (IsInGuideDetailScreen) GuideGame();
+        else if (IsSingleScreenActive) DefaultMainScreen();
     }
-
     private void SetCanvasGroup(CanvasGroup canvasGroup, bool isActive)
     {
         if (canvasGroup == null) return;
-        canvasGroup.alpha = isActive ? 1 : 0; //투명도 조절
-        canvasGroup.interactable = isActive; //상호작용 on / off
-        canvasGroup.blocksRaycasts = isActive; //raycast 활성 / 비활성화
-    }
-
-
-
-    void OnStartMatch() // 시작 버튼 클릭 시
-    {
-        if (gameSystemManager != null)
-        {
-            // 매칭 패널을 활성화하는 UI 로직은 MainMenu에 남겨둡니다.
-            if (matchPanel != null) matchPanel.SetActive(true);
-
-            // 실제 매칭 시작은 GameSystemManager에게 위임
-            gameSystemManager.StartMatch();
-        }
-    }
-
-
-    void OnCancelMatch() // 취소 버튼 클릭 시
-    {
-        if (gameSystemManager != null)
-        {
-            // 매칭 패널 비활성화
-            if (matchPanel != null) matchPanel.SetActive(false);
-
-            // 실제 매칭 취소는 GameSystemManager에게 위임
-            gameSystemManager.CancelMatch();
-        }
+        canvasGroup.alpha = isActive ? 1 : 0;
+        canvasGroup.interactable = isActive;
+        canvasGroup.blocksRaycasts = isActive;
     }
 }

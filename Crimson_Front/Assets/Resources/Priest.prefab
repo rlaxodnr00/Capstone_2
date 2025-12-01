@@ -303,10 +303,10 @@ GameObject:
   - component: {fileID: 3996181638328727856}
   - component: {fileID: 9115279762167455630}
   - component: {fileID: 6082436166612053716}
-  - component: {fileID: -3600413437536466256}
   - component: {fileID: 7372694831222175156}
   - component: {fileID: 4812135627931028116}
   - component: {fileID: -7663960636953844161}
+  - component: {fileID: -3600413437536466256}
   - component: {fileID: -2260672567959553396}
   m_Layer: 0
   m_Name: Priest
@@ -407,10 +407,10 @@ Rigidbody2D:
   m_Simulated: 1
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
-  m_Mass: 1
-  m_LinearDamping: 0
+  m_Mass: 5
+  m_LinearDamping: 3
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 2
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -418,7 +418,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 4
@@ -477,8 +477,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ae775f80bfeca546aa09ad9e10f37c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 5
-  jumpForce: 5
+  moveSpeed: 3
+  jumpForce: 35
   groundCheck: {fileID: 4749451046969002479}
   groundCheckRadius: 0.15
   groundLayer:
@@ -502,6 +502,9 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 47832b56ccba5bc408b1d5aac1871746, type: 3}
   - {fileID: 8300000, guid: 3d132da7af60f1145a3deb6a8bc42a08, type: 3}
   footstepInterval: 0.5
+  allowCollisionWhenSynced: 0
+  remoteCharacterMass: 100
+  remoteCharacterDrag: 10
   debugLogs: 1
   enableKeyboardInput: 1
   ignoreCastingForJumpTest: 0
@@ -590,28 +593,12 @@ MonoBehaviour:
   ObservedComponents:
   - {fileID: 3768101463619611930}
   - {fileID: 3996181638328727856}
-  - {fileID: -3600413437536466256}
   - {fileID: 4812135627931028116}
+  - {fileID: -3600413437536466256}
   - {fileID: -2260672567959553396}
   sceneViewId: 0
   InstantiationId: 0
   isRuntimeInstantiated: 0
---- !u!114 &-3600413437536466256
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2752621240663168986}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0e7cb724808c322458aa4d15f5035fa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_SynchronizeVelocity: 1
-  m_SynchronizeAngularVelocity: 0
-  m_TeleportEnabled: 0
-  m_TeleportIfDistanceGreaterThan: 3
 --- !u!114 &7372694831222175156
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -627,7 +614,7 @@ MonoBehaviour:
   maxHP: 100
   attack: 10
   defense: 0
-  speed: 10
+  speed: 142
 --- !u!114 &4812135627931028116
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -678,6 +665,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rangedThreshold: 3
   firePoint: {fileID: 0}
+--- !u!114 &-3600413437536466256
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e7cb724808c322458aa4d15f5035fa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_SynchronizeVelocity: 1
+  m_SynchronizeAngularVelocity: 0
+  m_TeleportEnabled: 0
+  m_TeleportIfDistanceGreaterThan: 3
 --- !u!114 &-2260672567959553396
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -690,7 +693,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 627855c7f81362d41938ffe0b1475957, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_SynchronizePosition: 1
+  m_SynchronizePosition: 0
   m_SynchronizeRotation: 1
   m_SynchronizeScale: 1
   m_UseLocal: 1
