@@ -219,14 +219,14 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     private void ApplyManualAimParallel(float angleDeg, float power, float dirSign)
     {
         Vector2 baseV = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
-
-        // 중앙
-        SpawnArrowFrom(firePoint.position, baseV, ArrowType.Normal);
-
-        // 위/아래 레인
-        Vector3 upPos   = firePoint.position + new Vector3(0f,  laneOffsetY, 0f);
-        Vector3 downPos = firePoint.position + new Vector3(0f, -laneOffsetY, 0f);
-        SpawnArrowFrom(upPos,   baseV, ArrowType.Normal);
+ 
+        // [수정] firePoint의 로컬 좌표 기준 오프셋을 계산하고 월드 좌표로 변환합니다.
+        Vector3 centerPos = firePoint.position;
+        Vector3 upPos = firePoint.TransformPoint(new Vector3(0f, laneOffsetY, 0f));
+        Vector3 downPos = firePoint.TransformPoint(new Vector3(0f, -laneOffsetY, 0f));
+ 
+        SpawnArrowFrom(centerPos, baseV, ArrowType.Normal);
+        SpawnArrowFrom(upPos, baseV, ArrowType.Normal);
         SpawnArrowFrom(downPos, baseV, ArrowType.Normal);
     }
 

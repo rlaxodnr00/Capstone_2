@@ -34,6 +34,7 @@ public class CharacterAnimation : MonoBehaviour
     public void SetDie()
     {
         animator.SetTrigger("Die");
+        Destroy(gameObject);
     }
 
     //  추가: 캐스팅 상태 플래그 제어

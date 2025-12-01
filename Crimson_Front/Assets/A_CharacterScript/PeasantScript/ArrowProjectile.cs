@@ -151,6 +151,9 @@ public class ArrowProjectile : MonoBehaviour
         // 자기 자신(소유자)과는 충돌 무시
         if (owner != null && other.gameObject == owner) return;
 
+        // [추가] 만약 충돌한 상대가 다른 화살(ArrowProjectile)이라면 무시합니다.
+        if (other.GetComponent<ArrowProjectile>() != null) return;
+
         var combat = other.GetComponent<CharacterCombat>();
         if (combat != null)
         {
@@ -165,17 +168,28 @@ public class ArrowProjectile : MonoBehaviour
         // [수정] 모든 클라이언트에게 충돌 효과(사운드 등)를 재생하도록 RPC를 호출합니다.
         pv.RPC(nameof(PlayHitEffectsRPC), RpcTarget.All);
 
-        // [수정] RPC가 모든 클라이언트에게 전달될 시간을 확보하기 위해 즉시 파괴하지 않고,
-        // 먼저 보이지 않게 처리한 후 네트워크를 통해 파괴합니다.
+        // [수정] 즉시 파괴하지 않고, 먼저 보이지 않게 처리합니다.
+        // 이렇게 하면 다른 클라이언트에서 RPC가 실행될 시간을 벌 수 있습니다.
         GetComponent<Collider2D>().enabled = false;
         GetComponent<Renderer>().enabled = false;
-        PhotonNetwork.Destroy(gameObject);
+
+        // [수정] 짧은 지연 후 네트워크 파괴를 요청하여 RPC가 먼저 처리되도록 합니다.
+        // PhotonNetwork.Destroy는 버퍼링되므로, 약간의 지연만으로도 충분합니다.
+        if (this.gameObject.activeInHierarchy)
+            StartCoroutine(DestroyAfterDelay(0.1f));
     }
 
     [PunRPC]
     private void PlayHitEffectsRPC()
     {
         if (hitSound != null) AudioSource.PlayClipAtPoint(hitSound, transform.position);
+    }
+
+    // [추가] 지연 후 파괴하는 코루틴
+    private IEnumerator DestroyAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        PhotonNetwork.Destroy(gameObject);
     }
 
     private IEnumerator DestroyAfterTime(float delay)

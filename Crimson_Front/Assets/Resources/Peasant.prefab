@@ -92,9 +92,7 @@ GameObject:
   - component: {fileID: 6098670847252365139}
   - component: {fileID: 723531899431495135}
   - component: {fileID: 1982004269724295461}
-  - component: {fileID: 499507754112069496}
   - component: {fileID: 8504264648422739983}
-  - component: {fileID: 1686559230869650900}
   - component: {fileID: 1712391831229185939}
   - component: {fileID: 7609132349161921524}
   - component: {fileID: 786389875421493509}
@@ -303,23 +301,6 @@ MonoBehaviour:
   debugLogs: 1
   enableKeyboardInput: 1
   ignoreCastingForJumpTest: 0
---- !u!114 &499507754112069496
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 881674017507767383}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f9f93e991c90c744903590956b02e00, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  arrowPrefab: {fileID: 5582635142717563191, guid: 72a7cf7ab0dfc5e4db93b223e34abf2d, type: 3}
-  firePoint: {fileID: 3786261802638380680}
-  shootForce: 12
-  upwardBias: 2
-  arrowLife: 5
 --- !u!114 &8504264648422739983
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -355,18 +336,6 @@ MonoBehaviour:
   multiSpreadDeg: 15
   laneOffsetY: 0.25
   burstDelay: 0.08
---- !u!114 &1686559230869650900
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 881674017507767383}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 80c069b6661078f4ca44bd9998357918, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1712391831229185939
 MonoBehaviour:
   m_ObjectHideFlags: 0
