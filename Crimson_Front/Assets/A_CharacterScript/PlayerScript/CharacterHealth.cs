@@ -92,16 +92,8 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
         // 각 클라이언트가 로컬에서 체력을 변경해도 동일한 결과가 나옵니다.
         int newHP = Mathf.Clamp(currentHP - finalDamage, 0, maxHP);
         // RPC를 통해 모든 클라이언트의 체력을 동기화합니다.
+        // OnDied 이벤트는 SyncHealthRPC에서 처리하므로 여기서는 호출하지 않습니다.
         pv.RPC(nameof(SyncHealthRPC), RpcTarget.All, newHP, finalDamage);
-
-        if (currentHP <= 0)
-        {
-            OnDied?.Invoke();
-            if (audioSource != null && deathSound != null)
-            {
-                audioSource.PlayOneShot(deathSound);
-            }
-        }
     }
 
     public void ApplyDamage(DamageProfile damageProfile)
@@ -140,8 +132,26 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
     [PunRPC]
     private void SyncHealthRPC(int newHP, int damageTaken)
     {
+        bool wasAlive = currentHP > 0;
         currentHP = newHP;
         OnHealthChanged?.Invoke(damageTaken, currentHP, maxHP);
+        
+        // 체력이 0 이하가 되어 사망했을 때 OnDied 이벤트 호출 및 사망 모션 재생
+        if (wasAlive && currentHP <= 0)
+        {
+            // 사망 모션 재생
+            CharacterAnimation charAnim = GetComponent<CharacterAnimation>();
+            if (charAnim != null)
+            {
+                charAnim.SetDie();
+            }
+            
+            OnDied?.Invoke();
+            if (audioSource != null && deathSound != null)
+            {
+                audioSource.PlayOneShot(deathSound);
+            }
+        }
     }
 
     [PunRPC]

@@ -1012,6 +1012,22 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 3233225784995367425, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_text
+      value: PlayerTurn
+      objectReference: {fileID: 0}
+    - target: {fileID: 3233225784995367425, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 3233225784995367425, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 3233225784995367425, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3353942657553729209, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1164,6 +1180,14 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4754436687562739460, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_Type
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4754436687562739460, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
     - target: {fileID: 5345080531081054514, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -1202,6 +1226,22 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6811858783105064774, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_text
+      value: 100/100
+      objectReference: {fileID: 0}
+    - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_hasFontAssetChanged
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7466863604312227277, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
@@ -1243,6 +1283,22 @@ PrefabInstance:
     - target: {fileID: 8348061251255518559, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_IsActive
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_text
+      value: 30
+      objectReference: {fileID: 0}
+    - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+    - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

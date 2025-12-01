@@ -262,6 +262,9 @@ public class BattleManager : MonoBehaviourPunCallbacks
         // 이 시점에는 모든 클라이언트가 PlayerTeams 정보를 동기화한 상태입니다.
         TeamManager.SetCharacterLayers();
 
+        // [추가] 모든 캐릭터의 사망 이벤트 구독
+        SubscribeToCharacterDeathEvents();
+
         // 5. CharacterManager 초기화 (모든 클라이언트에서 각자 실행)
         // 턴 시스템보다 먼저 초기화하여 UI나 카메라가 잘못된 대상을 참조하는 것을 방지합니다.
         if (characterManager != null)
@@ -821,6 +824,122 @@ public class BattleManager : MonoBehaviourPunCallbacks
             return;
         }
         Log(message);
+    }
+
+    /// <summary>
+    /// 모든 캐릭터의 사망 이벤트를 구독합니다.
+    /// </summary>
+    private void SubscribeToCharacterDeathEvents()
+    {
+        List<GameObject> allCharacters = TeamManager.GetAllSpawnedCharacters();
+        foreach (GameObject character in allCharacters)
+        {
+            if (character == null) continue;
+
+            CharacterHealth health = character.GetComponent<CharacterHealth>();
+            if (health != null)
+            {
+                health.OnDied += () => HandleCharacterDeath(character);
+                LogVerbose($"캐릭터 사망 이벤트 구독: {character.name}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// 캐릭터 사망 시 호출되는 핸들러입니다.
+    /// 사망 모션을 재생하고 캐릭터를 비활성화합니다 (삭제하지 않음).
+    /// </summary>
+    private void HandleCharacterDeath(GameObject character)
+    {
+        if (character == null) return;
+
+        Log($"캐릭터 사망 처리 시작: {character.name}");
+
+        // 1. TurnManager에서 행동 서열에서 제거
+        if (turnManager != null)
+        {
+            turnManager.RemoveCharacterFromBattle(character);
+        }
+
+        // 2. 모든 클라이언트에서 캐릭터 비활성화 (삭제하지 않음)
+        // 사망 모션은 이미 CharacterHealth에서 재생됨
+        PhotonView pv = character.GetComponent<PhotonView>();
+        if (pv != null)
+        {
+            // RPC로 모든 클라이언트에서 비활성화 처리
+            pv.RPC(nameof(RPC_DisableCharacter), RpcTarget.All);
+        }
+        else
+        {
+            // PhotonView가 없으면 로컬에서만 비활성화
+            DisableCharacterComponents(character);
+            Log($"캐릭터 비활성화 완료 (일반): {character.name}");
+        }
+    }
+
+    /// <summary>
+    /// [RPC] 모든 클라이언트에서 캐릭터를 비활성화합니다.
+    /// </summary>
+    [PunRPC]
+    private void RPC_DisableCharacter(PhotonMessageInfo info)
+    {
+        PhotonView pv = info.photonView;
+        if (pv != null && pv.gameObject != null)
+        {
+            DisableCharacterComponents(pv.gameObject);
+            Log($"캐릭터 비활성화 완료: {pv.gameObject.name}");
+        }
+    }
+
+    /// <summary>
+    /// 캐릭터의 물리적 영향을 제거하고 비활성화합니다.
+    /// </summary>
+    private void DisableCharacterComponents(GameObject character)
+    {
+        if (character == null) return;
+
+        // 1. Rigidbody2D 비활성화 (물리 영향 제거)
+        Rigidbody2D rb = character.GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.velocity = Vector2.zero;
+            rb.isKinematic = true;
+            rb.simulated = false;
+        }
+
+        // 2. Collider2D 비활성화 (충돌 제거)
+        Collider2D[] colliders = character.GetComponents<Collider2D>();
+        foreach (var collider in colliders)
+        {
+            if (collider != null)
+            {
+                collider.enabled = false;
+            }
+        }
+
+        // 3. CharacterController2D 비활성화 (이동 제거)
+        CharacterController2D controller = character.GetComponent<CharacterController2D>();
+        if (controller != null)
+        {
+            controller.enabled = false;
+        }
+
+        // 4. CharacterCombat 비활성화 (전투 제거)
+        CharacterCombat combat = character.GetComponent<CharacterCombat>();
+        if (combat != null)
+        {
+            combat.enabled = false;
+        }
+
+        // 5. CharacterAP 비활성화 (AP 관리 제거)
+        CharacterAP characterAP = character.GetComponent<CharacterAP>();
+        if (characterAP != null)
+        {
+            characterAP.enabled = false;
+        }
+
+        // 캐릭터는 삭제하지 않고 그대로 유지 (사망 모션 표시용)
+        // gameObject.SetActive(false)는 하지 않음 (애니메이션이 보이도록)
     }
 
     #endregion

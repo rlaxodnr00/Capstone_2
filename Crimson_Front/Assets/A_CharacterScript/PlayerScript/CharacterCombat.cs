@@ -60,13 +60,9 @@ public class CharacterCombat : MonoBehaviour
 
         health.ApplyDamage(damage);
         
-        // 사망 처리는 로컬에서 각자 수행합니다.
-        if (health.IsDead())
-        {
-            anim.SetDie();
-            enabled = false;
-        }
-        else
+        // 사망 처리는 CharacterHealth의 OnDied 이벤트에서 처리되므로
+        // 여기서는 피격 애니메이션만 처리합니다.
+        if (!health.IsDead())
         {
             // 피격 애니메이션은 각 클라이언트에서 개별적으로 처리합니다.
             StartCoroutine(HurtThenIdle());

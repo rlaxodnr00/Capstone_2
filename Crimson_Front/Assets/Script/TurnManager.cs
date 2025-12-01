@@ -60,6 +60,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
 
     private readonly List<GameObject> battleCharacters = new();
 
+    private PhotonView photonView;
     private PhotonView currentTurnView;
     private GameObject currentTurnCharacter;
     private int currentTurnViewId = -1;
@@ -100,6 +101,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
             Destroy(Instance.gameObject);
         }
         Instance = this;
+        photonView = GetComponent<PhotonView>();
     }
 
     private void OnDestroy()
@@ -357,7 +359,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
             return;
         }
 
-        // 턴 미리보기 정보 생성
+        // 턴 미리보기 정보 생성 (대기열 5개 표시)
         List<TurnPreviewData> turnPreviewList = timelineCalculator.GetTurnPreview(nextTurnViewID, 5);
 
         // 턴 전파
@@ -836,6 +838,42 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public void RequestSpeedChange(int viewID, float newSpeed)
     {
         photonView.RPC(nameof(RPC_NotifySpeedChange), RpcTarget.MasterClient, viewID, newSpeed);
+    }
+
+    /// <summary>
+    /// 캐릭터를 전투에서 제거합니다 (사망 시 호출)
+    /// </summary>
+    /// <param name="character">제거할 캐릭터 GameObject</param>
+    public void RemoveCharacterFromBattle(GameObject character)
+    {
+        if (character == null) return;
+
+        PhotonView view = character.GetComponent<PhotonView>();
+        if (view == null) return;
+
+        int viewID = view.ViewID;
+
+        // battleCharacters 리스트에서 제거
+        battleCharacters.RemoveAll(go => go == character);
+
+        // 마스터 클라이언트만 TimelineCalculator에서 제거
+        if (PhotonNetwork.IsMasterClient && timelineCalculator != null)
+        {
+            timelineCalculator.RemoveCharacter(viewID);
+            Log($"캐릭터 제거: ViewID {viewID}");
+
+            // 현재 턴이 이 캐릭터라면 다음 턴으로 진행
+            if (currentTurnViewId == viewID)
+            {
+                Log($"현재 턴 캐릭터가 사망했습니다. 다음 턴으로 진행합니다.");
+                EndTurn();
+            }
+            else
+            {
+                // 턴 미리보기 갱신
+                RefreshTimelinePreview();
+            }
+        }
     }
 
     #region 게임 종료 및 승패 판별 (HEAD 기능)
