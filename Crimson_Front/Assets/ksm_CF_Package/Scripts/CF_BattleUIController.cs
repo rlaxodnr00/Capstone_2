@@ -41,6 +41,9 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     [SerializeField] private Button turnEndButton;
     [Header("Hazard UI")]
 
+    [Header("Camera Controls")]
+    [SerializeField] private Button overviewToggleButton; // CharacterChangeButton 용도 변경: 카메라 전경 토글
+
     [Header("Action Buttons")]
     public Button attackButton;     // 기본 공격 버튼
     public Button[] skillButton;      // 스킬 버튼
@@ -109,6 +112,22 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
                 Debug.LogWarning("[CF_BattleUIController] Panel_Header/Btn_TurnEnd 버튼 참조를 찾을 수 없습니다. 인스펙터에서 수동으로 할당해주세요.");
             }
         }
+
+        if (overviewToggleButton == null)
+        {
+            Transform buttonTransform = panelMain != null
+                ? panelMain.transform.Find("CharacterChangeButton")
+                : transform.Find("Panel_Main/CharacterChangeButton");
+            if (buttonTransform != null)
+            {
+                overviewToggleButton = buttonTransform.GetComponent<Button>();
+            }
+
+            if (overviewToggleButton == null)
+            {
+                Debug.LogWarning("[CF_BattleUIController] CharacterChangeButton(?? ?? ??) ??? ?? ? ????. ?????? ?? ????? ??? ??????.");
+            }
+        }
     }
 
     public void SetState(BattleUIState s){
@@ -160,6 +179,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         }
 
         if (turnEndButton != null) turnEndButton.onClick.AddListener(HandleTurnEndButtonClicked);
+        if (overviewToggleButton != null) overviewToggleButton.onClick.AddListener(HandleOverviewButtonClicked);
     }
 
     private void OnDisable()
@@ -174,6 +194,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         }
 
         if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
+        if (overviewToggleButton != null) overviewToggleButton.onClick.RemoveListener(HandleOverviewButtonClicked);
     }
 
     public void SetPlayerActionButtonsActive(bool active)
@@ -570,6 +591,18 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         }
 
         turnManager.RequestEndTurn();
+    }
+
+    private void HandleOverviewButtonClicked()
+    {
+        var manager = BattleManager.Instance;
+        if (manager == null)
+        {
+            Debug.LogWarning("[CF_BattleUIController] BattleManager 인스턴스를 찾을 수 없어 전경 시점을 토글하지 못했습니다.");
+            return;
+        }
+
+        manager.ToggleCameraOverview();
     }
 
     #region 게임 종료 처리
