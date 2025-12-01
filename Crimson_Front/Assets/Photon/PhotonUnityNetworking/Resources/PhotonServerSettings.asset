@@ -81,6 +81,7 @@ MonoBehaviour:
   - FlipCharacterRPC
   - RPC_SyncHazardTurn
   - RPC_DisableCharacter
+  - SetCharacterLayers
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1

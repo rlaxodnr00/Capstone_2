@@ -33,8 +33,15 @@ public class CharacterAnimation : MonoBehaviour
 
     public void SetDie()
     {
+        // 즉시 파괴하는 대신 코루틴을 시작하여 애니메이션 재생 후 비활성화합니다.
+        StartCoroutine(DieAndDeactivate());
+    }
+
+    private System.Collections.IEnumerator DieAndDeactivate()
+    {
         animator.SetTrigger("Die");
-        Destroy(gameObject);
+        yield return new WaitForSeconds(1f); // Die 애니메이션 길이에 맞춰 조정 
+        gameObject.SetActive(false);
     }
 
     //  추가: 캐스팅 상태 플래그 제어

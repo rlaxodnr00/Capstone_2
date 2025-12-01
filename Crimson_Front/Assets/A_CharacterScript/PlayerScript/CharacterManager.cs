@@ -109,8 +109,16 @@ public class CharacterManager : MonoBehaviour
                 controller.enabled = activate;
             }
 
-            // 캐릭터 GameObject는 항상 활성화 상태로 유지합니다.
-            localPlayerCharacters[i].SetActive(true);
+            // [수정] 캐릭터가 죽은 상태가 아닐 경우에만 활성화합니다.
+            // 이렇게 하면 사망한 캐릭터가 턴 변경 시 다시 살아나지 않습니다.
+            var health = localPlayerCharacters[i].GetComponent<CharacterHealth>();
+            if (health != null && health.IsDead())
+            {
+                // 이미 죽은 캐릭터는 활성화하지 않고 건너뜁니다.
+            }
+            else {
+                localPlayerCharacters[i].SetActive(true);
+            }
             if (activate) // 활성화되는 캐릭터만 activeCharacter로 설정
             {
                 activeCharacter = localPlayerCharacters[i];

@@ -324,6 +324,22 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     /// </summary>
     private void ApplyMeleeAttack()
     {
+        // [수정] 공격 시점에 자신의 레이어를 확인하고 상대팀 레이어를 공격 대상으로 설정합니다.
+        // Start()에서 설정하면, 캐릭터의 레이어가 스폰 후 TeamManager에 의해 설정될 때,
+        // Start()가 먼저 호출되어 잘못된 targetLayer를 설정할 수 있습니다.
+        // 따라서 공격하는 시점에 매번 확인하는 것이 가장 안전합니다.
+        int myLayer = gameObject.layer;
+        string myLayerName = LayerMask.LayerToName(myLayer);
+
+        if (myLayerName == "BlueTeam")
+        {
+            targetLayer = LayerMask.GetMask("RedTeam");
+        }
+        else if (myLayerName == "RedTeam")
+        {
+            targetLayer = LayerMask.GetMask("BlueTeam");
+        }
+
         // 캐릭터의 현재 방향에 따라 공격 판정 위치를 조정합니다.
         Vector3 center = transform.position + new Vector3(
             (transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);

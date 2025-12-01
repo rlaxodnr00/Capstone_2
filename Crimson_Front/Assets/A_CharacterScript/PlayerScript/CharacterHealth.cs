@@ -70,6 +70,19 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
     {
         // UI 등이 초기 체력 값을 알 수 있도록 이벤트를 한번 호출합니다.
         OnHealthChanged?.Invoke(0, currentHP, maxHP);
+
+        // 사망 시 TurnManager에서 캐릭터를 제거하도록 이벤트 구독
+        OnDied += HandleCharacterDeath;
+    }
+
+    private void OnDestroy()
+    {
+        OnDied -= HandleCharacterDeath;
+    }
+
+    private void HandleCharacterDeath()
+    {
+        TurnManager.Instance?.RemoveCharacterFromBattle(gameObject);
     }
 
     /// <summary>
@@ -152,6 +165,16 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
                 audioSource.PlayOneShot(deathSound);
             }
         }
+    }
+
+    /// <summary>
+    /// [RPC] BattleManager로부터 호출되어 캐릭터를 비활성화합니다.
+    /// </summary>
+    [PunRPC]
+    private void RPC_DisableCharacter()
+    {
+        // 이 RPC는 캐릭터 사망 시 모든 클라이언트에서 확실하게 비활성화하기 위해 호출됩니다.
+        gameObject.SetActive(false);
     }
 
     [PunRPC]

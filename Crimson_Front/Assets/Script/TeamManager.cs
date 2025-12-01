@@ -458,6 +458,12 @@ public class TeamManager : MonoBehaviourPunCallbacks
             // 수동으로 로컬 데이터를 업데이트하여 타이밍 문제를 해결합니다.
             playerTeams[players[playerIndex].ActorNumber] = team;
 
+            // [추가] 마스터 클라이언트 자신에게도 OnPlayerPropertiesUpdate 콜백을 강제로 호출하여 일관성을 유지합니다.
+            if (players[playerIndex].IsLocal)
+            {
+                OnPlayerPropertiesUpdate(players[playerIndex], props);
+            }
+
             Debug.Log($"[AllTestScene] Actor#{players[playerIndex].ActorNumber} 에게 {team} 팀 배정");
         }
     }
@@ -748,10 +754,18 @@ public class TeamManager : MonoBehaviourPunCallbacks
     /// <summary>
     /// 스폰된 모든 캐릭터의 레이어를 확정된 팀 정보에 따라 설정합니다.
     /// </summary>
+    [PunRPC]
     public void SetCharacterLayers()
     {
         // [문제 해결] 이 메서드는 EnsureTeamsAssigned() 이후에 호출되므로 PlayerTeams 딕셔너리는 이미 정확한 상태입니다.
         // 따라서 CheckAllTeamsAssignedInternal()을 다시 호출하여 딕셔너리를 덮어쓰지 않도록 합니다.
+
+        // [추가] 모든 클라이언트에서 최신 캐릭터 리스트를 확보합니다.
+        if (spawnedCharacters.Count < expectedCharacterCount)
+        {
+            TryPopulateFromRoomProperties();
+        }
+
         Debug.Log($"{LogPrefix} 모든 캐릭터의 레이어를 팀에 맞게 설정합니다.");
         foreach (var character in spawnedCharacters)
         {
@@ -779,6 +793,15 @@ public class TeamManager : MonoBehaviourPunCallbacks
                 Debug.LogWarning($"{LogPrefix} 캐릭터 '{character.name}'의 소유자(Actor#{view.Owner.ActorNumber}) 팀 정보를 찾을 수 없습니다.");
             }
         }
+    }
+
+    /// <summary>
+    /// [추가] 마스터 클라이언트가 모든 클라이언트에게 레이어 설정을 요청하는 RPC 호출입니다.
+    /// </summary>
+    public void RequestSetAllCharacterLayers()
+    {
+        if (!PhotonNetwork.IsMasterClient) return;
+        photonView.RPC(nameof(SetCharacterLayers), RpcTarget.All);
     }
 
     /// <summary>

@@ -596,18 +596,24 @@ public class TurnManager : MonoBehaviourPunCallbacks
     {
         if (randomEventPool == null || randomEventPool.Count == 0) return null;
 
-        float totalWeight = randomEventPool.Where(d => d != null && d.HazardDefinition != null).Sum(d => d.Weight);
-        if (totalWeight <= 0f) return null;
+        // [수정] EventId가 비어있지 않은 유효한 이벤트만 대상으로 가중치를 계산합니다.
+        var validEvents = randomEventPool.Where(d => d != null && d.HazardDefinition != null && !string.IsNullOrWhiteSpace(d.EventId)).ToList();
+
+        float totalWeight = validEvents.Sum(d => d.Weight);
+        if (totalWeight <= 0f)
+        {
+            return null; // 유효한 이벤트가 없으면 null을 반환합니다.
+        }
 
         float roll = UnityEngine.Random.value * totalWeight;
         float accumulator = 0f;
-        foreach (var def in randomEventPool)
+        foreach (var def in validEvents)
         {
             if (def == null || def.Weight <= 0f || def.HazardDefinition == null) continue;
             accumulator += def.Weight;
             if (roll <= accumulator) return def;
         }
-        return randomEventPool.LastOrDefault(d => d != null);
+        return validEvents.LastOrDefault(); // 만약의 경우를 대비해 마지막 유효한 이벤트를 반환합니다.
     }
 
     public void EndTurn()
@@ -866,7 +872,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
             if (currentTurnViewId == viewID)
             {
                 Log($"현재 턴 캐릭터가 사망했습니다. 다음 턴으로 진행합니다.");
-                EndTurn();
+                EndTurn(); // 현재 턴을 즉시 종료하고 다음 턴을 시작합니다.
             }
             else
             {
