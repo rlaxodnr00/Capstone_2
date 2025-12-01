@@ -1012,6 +1012,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 2710990827457833978, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 21300000, guid: d08eec2c8aa237a4e9c99c5eee30903b, type: 3}
     - target: {fileID: 3233225784995367425, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_text
       value: PlayerTurn
