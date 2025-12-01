@@ -693,7 +693,7 @@ MonoBehaviour:
   screenOffset: {x: 0, y: 40}
   canvasRect: {fileID: 7985205574930576840}
   worldCamera: {fileID: 0}
-  clampToCanvas: 1
+  clampToCanvas: 0
 --- !u!1 &5236955046404519727
 GameObject:
   m_ObjectHideFlags: 0
