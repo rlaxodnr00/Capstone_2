@@ -902,7 +902,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         Rigidbody2D rb = character.GetComponent<Rigidbody2D>();
         if (rb != null)
         {
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             rb.isKinematic = true;
             rb.simulated = false;
         }
