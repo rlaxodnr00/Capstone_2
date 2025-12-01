@@ -19,6 +19,7 @@ public class AttackFlowManager : MonoBehaviour
     private Animator currentTargetAnimator; // [추가] 현재 타겟의 애니메이션 참조
     private PhotonView currentTargetPhotonView; // [수정] PhotonView를 직접 참조
 
+    private Coroutine endFlowRoutine; // Coroutine that ends the flow after showing the result
     // 콜백
     private UnityAction<float, float> onFlowComplete;
 
@@ -83,7 +84,7 @@ public class AttackFlowManager : MonoBehaviour
 
                 // 입력은 막고, 결과 표시 후 UI 정리
                 isFlowActive = false;
-                StartCoroutine(Co_EndFlowAfterResult(powerGauge != null ? powerGauge.resultDisplaySeconds : 0.5f));
+                endFlowRoutine = StartCoroutine(Co_EndFlowAfterResult(powerGauge != null ? powerGauge.resultDisplaySeconds : 0.5f));
             }
         }
 
@@ -104,6 +105,12 @@ public class AttackFlowManager : MonoBehaviour
     public void StartFlow(ICharacterSkill skillController, Transform target, bool isRanged, UnityAction<float, float> onComplete)
     {
         if (isFlowActive) return;
+
+        if (endFlowRoutine != null)
+        {
+            StopCoroutine(endFlowRoutine);
+            endFlowRoutine = null;
+        }
 
         isFlowActive = true;
         currentSkillController = skillController;
@@ -148,6 +155,13 @@ public class AttackFlowManager : MonoBehaviour
     private void EndFlow()
     {
         isFlowActive = false;
+
+        if (endFlowRoutine != null)
+        {
+            StopCoroutine(endFlowRoutine);
+            endFlowRoutine = null;
+        }
+
         HideAllUI();
         onFlowComplete = null;
 
