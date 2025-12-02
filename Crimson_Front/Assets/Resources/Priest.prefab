@@ -308,6 +308,8 @@ GameObject:
   - component: {fileID: -7663960636953844161}
   - component: {fileID: -3600413437536466256}
   - component: {fileID: -2260672567959553396}
+  - component: {fileID: 3385333376097270449}
+  - component: {fileID: 2686298155125493021}
   m_Layer: 0
   m_Name: Priest
   m_TagString: Untagged
@@ -697,6 +699,32 @@ MonoBehaviour:
   m_SynchronizeRotation: 1
   m_SynchronizeScale: 1
   m_UseLocal: 1
+--- !u!114 &3385333376097270449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  redTeamLayerName: RedTeam
+  blueTeamLayerName: BlueTeam
+--- !u!114 &2686298155125493021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2752621240663168986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73830a7c5d048644e9a6b315c200e068, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4078573875698142351
 GameObject:
   m_ObjectHideFlags: 0

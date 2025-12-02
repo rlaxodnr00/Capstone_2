@@ -72,10 +72,6 @@ public class CharacterAP : MonoBehaviour, IPunObservable
         return true;
     }
 
-    
-
-
-
 
     /// <summary>
     /// 턴마다 AP를 회복합니다.

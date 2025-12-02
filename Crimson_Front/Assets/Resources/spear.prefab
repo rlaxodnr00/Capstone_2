@@ -168,7 +168,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damage: 30
-  arrowType: 2
+  arrowType: 0
   gravityScaleSpear: 1
   gravityScaleNormal: 1.1
   gravityScaleSnipe: 0.05

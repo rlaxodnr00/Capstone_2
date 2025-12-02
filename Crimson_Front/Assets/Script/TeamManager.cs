@@ -546,20 +546,20 @@ public class TeamManager : MonoBehaviourPunCallbacks
 
                 try
                 {
-                    // 1. 우선 로컬 클라이언트(마스터)가 임시로 소유권을 가진 상태로 생성
-                    GameObject obj = PhotonNetwork.Instantiate(resourcePath, spawnPosition, Quaternion.identity);
+                    // InstantiationData로 팀 정보와 대상 소유자(ActorNumber)를 함께 전달합니다.
+                    // 전달 형식: inst[0] = (int)team  (TeamSide enum 값: 0=Blue,1=Red)
+                    //            inst[1] = (int)actorNumber (원래 소유자가 누구인지 식별용)
+                    GameObject obj = PhotonNetwork.Instantiate(resourcePath, spawnPosition, Quaternion.identity, 0, new object[] { (int)team, actorNumber });
                     RegisterSpawnedCharacter(obj);
 
                     PhotonView view = obj.GetComponent<PhotonView>();
                     if (view != null)
                     {
                         spawnedCharacterViewIds.Add(view.ViewID);
- 
-                        // 2. 해당 캐릭터의 실제 소유자가 로컬 클라이언트(마스터)가 아니라면,
-                        //    해당 플레이어(actorNumber)에게 소유권을 넘겨줍니다.
+
+                        // 소유권 이전은 기존대로 처리합니다.
                         if (actorNumber != PhotonNetwork.LocalPlayer.ActorNumber)
                         {
-                            // 마스터 클라이언트가 생성한 캐릭터의 소유권을 원래 선택한 플레이어에게 이전합니다.
                             Debug.Log($"{LogPrefix} Actor#{PhotonNetwork.LocalPlayer.ActorNumber}가 Actor#{actorNumber}에게 소유권 이전 시도...");
                             view.TransferOwnership(actorNumber);
                         }
@@ -757,41 +757,76 @@ public class TeamManager : MonoBehaviourPunCallbacks
     [PunRPC]
     public void SetCharacterLayers()
     {
-        // [문제 해결] 이 메서드는 EnsureTeamsAssigned() 이후에 호출되므로 PlayerTeams 딕셔너리는 이미 정확한 상태입니다.
-        // 따라서 CheckAllTeamsAssignedInternal()을 다시 호출하여 딕셔너리를 덮어쓰지 않도록 합니다.
-
-        // [추가] 모든 클라이언트에서 최신 캐릭터 리스트를 확보합니다.
+        // 최신 캐릭터 리스트 확보
         if (spawnedCharacters.Count < expectedCharacterCount)
         {
             TryPopulateFromRoomProperties();
         }
 
         Debug.Log($"{LogPrefix} 모든 캐릭터의 레이어를 팀에 맞게 설정합니다.");
+
         foreach (var character in spawnedCharacters)
         {
             if (character == null) continue;
 
             var view = character.GetComponent<PhotonView>();
-            if (view == null || view.Owner == null) continue;
+            if (view == null) continue;
 
-            if (PlayerTeams.TryGetValue(view.Owner.ActorNumber, out TeamSide teamSide))
+            int layer = -1;
+
+            // 1) InstantiationData가 있으면 우선 사용 (inst[0] = team (TeamSide enum: 0=Blue,1=Red) 또는 string layerName)
+            object[] inst = view.InstantiationData;
+            if (inst != null && inst.Length > 0)
             {
-                string layerName = (teamSide == TeamSide.Blue) ? "BlueTeam" : "RedTeam";
-                int layer = LayerMask.NameToLayer(layerName);
-
-                if (layer == -1)
+                try
                 {
-                    Debug.LogError($"{LogPrefix} '{layerName}' 레이어를 찾을 수 없습니다. Tags and Layers 설정을 확인하세요.");
+                    if (inst[0] is int instTeam)
+                    {
+                        // TeamSide enum convention 사용: 0 = Blue, 1 = Red
+                        string layerNameFromInst = (instTeam == (int)TeamSide.Blue) ? "BlueTeam" : "RedTeam";
+                        layer = LayerMask.NameToLayer(layerNameFromInst);
+                    }
+                    else if (inst[0] is string instLayerName)
+                    {
+                        layer = LayerMask.NameToLayer(instLayerName);
+                    }
+                }
+                catch
+                {
+                    // 무시하고 fallback 사용
+                    layer = -1;
+                }
+            }
+
+            // 2) InstData가 없거나 무효면 기존 로직(Owner 기반)을 사용
+            if (layer < 0)
+            {
+                if (view.Owner == null)
+                {
+                    Debug.LogWarning($"{LogPrefix} 캐릭터 '{character.name}'의 Owner가 null입니다. 레이어 설정을 건너뜁니다.");
                     continue;
                 }
 
-                SetLayerRecursively(character, layer);
-                Debug.Log($"{LogPrefix} 캐릭터 '{character.name}' (소유자: Actor#{view.Owner.ActorNumber})의 레이어를 '{layerName}'으로 설정했습니다.");
+                if (PlayerTeams.TryGetValue(view.Owner.ActorNumber, out TeamSide teamSide))
+                {
+                    string layerName = (teamSide == TeamSide.Blue) ? "BlueTeam" : "RedTeam";
+                    layer = LayerMask.NameToLayer(layerName);
+                }
+                else
+                {
+                    Debug.LogWarning($"{LogPrefix} 캐릭터 '{character.name}'의 소유자(Actor#{view.Owner.ActorNumber}) 팀 정보를 찾을 수 없습니다.");
+                    continue;
+                }
             }
-            else
+
+            if (layer == -1)
             {
-                Debug.LogWarning($"{LogPrefix} 캐릭터 '{character.name}'의 소유자(Actor#{view.Owner.ActorNumber}) 팀 정보를 찾을 수 없습니다.");
+                Debug.LogError($"{LogPrefix} 유효하지 않은 레이어 인덱스입니다. 오브젝트: {character.name}");
+                continue;
             }
+
+            SetLayerRecursively(character, layer);
+            Debug.Log($"{LogPrefix} 캐릭터 '{character.name}' (뷰ID: {view.ViewID})의 레이어를 인덱스 {layer}로 설정했습니다.");
         }
     }
 

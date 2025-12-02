@@ -909,6 +909,8 @@ GameObject:
   - component: {fileID: -869376267797360331}
   - component: {fileID: -1394826515334966193}
   - component: {fileID: -3267433242285932114}
+  - component: {fileID: -2542094210303336997}
+  - component: {fileID: -3869006402745621619}
   m_Layer: 0
   m_Name: Knight
   m_TagString: Untagged
@@ -1332,6 +1334,32 @@ MonoBehaviour:
   m_SynchronizeRotation: 1
   m_SynchronizeScale: 1
   m_UseLocal: 1
+--- !u!114 &-2542094210303336997
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5978392560175330043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 20c8c1725fa797d40a39056b3305663c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  redTeamLayerName: RedTeam
+  blueTeamLayerName: BlueTeam
+--- !u!114 &-3869006402745621619
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5978392560175330043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73830a7c5d048644e9a6b315c200e068, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5993463375615232238
 GameObject:
   m_ObjectHideFlags: 0
