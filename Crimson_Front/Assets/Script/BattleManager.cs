@@ -111,6 +111,20 @@ public class BattleManager : MonoBehaviourPunCallbacks
         }
     }
 
+    /// <summary>
+    /// 로컬 플레이어 전용 카메라 전경 토글 (UI 버튼에서 호출).
+    /// </summary>
+    public void ToggleCameraOverview()
+    {
+        if (battleCamera == null)
+        {
+            Debug.LogWarning($"{LogPrefix} BattleCamera 참조가 없습니다. 전경 시점을 토글할 수 없습니다.");
+            return;
+        }
+
+        battleCamera.ToggleOverview();
+    }
+
     protected virtual void Start()
     {
         LogWithActor($"씬 시작 (방 이름: {PhotonNetwork.CurrentRoom?.Name ?? "N/A"}, 플레이어 수: {PhotonNetwork.CurrentRoom?.PlayerCount ?? 0})");
@@ -902,7 +916,7 @@ public class BattleManager : MonoBehaviourPunCallbacks
         Rigidbody2D rb = character.GetComponent<Rigidbody2D>();
         if (rb != null)
         {
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             rb.isKinematic = true;
             rb.simulated = false;
         }
