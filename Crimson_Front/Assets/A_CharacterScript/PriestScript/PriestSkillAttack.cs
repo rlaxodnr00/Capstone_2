@@ -258,6 +258,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (arrowProjectile != null)
             {
                 arrowProjectile.damage = damage;
+                arrowProjectile.SetDamageMultiplier(pendingPower);
                 // ★★★ 중요: owner 정보(this.gameObject)를 전달하여 데미지가 들어가도록 합니다.
                 arrowProjectile.Launch(velocity, this.gameObject);
             }
@@ -269,6 +270,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (holyProjectile != null)
             {
                 holyProjectile.damage = damage;
+                holyProjectile.SetDamageMultiplier(pendingPower);
                 holyProjectile.Launch(velocity, this.projectileLife, this.gameObject);
             }
         }

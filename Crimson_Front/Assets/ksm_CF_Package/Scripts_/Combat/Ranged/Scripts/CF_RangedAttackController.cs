@@ -109,6 +109,11 @@ public class CF_RangedAttackController : MonoBehaviour
             rb.linearVelocity = DirFromDeg(currentDeg) * (speed * multiplier);
         }
         // TODO: 발사체에 공격력/이펙트 주입
+        var proj = go.GetComponent<ArrowProjectile>();
+        if (proj != null)
+        {
+            proj.SetDamageMultiplier(multiplier); // 파워를 피해량에도 반영
+        }
     }
 
     Vector2 DirFromDeg(float deg)

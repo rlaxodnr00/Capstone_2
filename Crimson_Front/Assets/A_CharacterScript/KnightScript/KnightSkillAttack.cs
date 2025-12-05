@@ -233,7 +233,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             var go = PhotonNetwork.Instantiate(spearPrefabName, firePoint.position, firePoint.rotation);
             // [수정] 창 프리팹에 붙어있는 ArrowProjectile 스크립트를 가져옵니다.
             var proj = go.GetComponent<ArrowProjectile>(); 
-            if (proj != null) proj.Launch(velocity, gameObject);
+            if (proj != null)
+            {
+                proj.SetDamageMultiplier(power); // 창 피해량 스케일
+                proj.Launch(velocity, gameObject);
+            }
         }
     }
 
@@ -324,6 +328,9 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     /// </summary>
     private void ApplyMeleeAttack()
     {
+        // 피해량
+        float powerMul = Mathf.Max(0.01f, pendingPower == 0f ? 1f : pendingPower);
+        int damageToApply = Mathf.RoundToInt(meleeAttackDamage * powerMul);
         // [수정] 공격 시점에 자신의 레이어를 확인하고 상대팀 레이어를 공격 대상으로 설정합니다.
         // Start()에서 설정하면, 캐릭터의 레이어가 스폰 후 TeamManager에 의해 설정될 때,
         // Start()가 먼저 호출되어 잘못된 targetLayer를 설정할 수 있습니다.
@@ -354,10 +361,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             if (enemyCombat != null)
             {
                 // RequestTakeDamage는 내부적으로 RPC를 호출하여 모든 클라이언트의 체력을 동기화합니다.
-                enemyCombat.RequestTakeDamage(meleeAttackDamage, pv);
+                // meleeAttackDamage => damageToApply 로 교체
+                enemyCombat.RequestTakeDamage(damageToApply, pv);
             }
         }
-        Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {meleeAttackDamage} 데미지 적용.");
+        Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {damageToApply} 데미지 적용.");
     }
 
     private void PlaySound(AudioClip clip)
