@@ -1050,7 +1050,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ca8a2178927b78439583a9a0abe9a47, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHP: 100
+  maxHP: 120
   currentHP: 0
   damageReductionFactor: 0
   audioSource: {fileID: 9042748281121343933}
@@ -1091,7 +1091,7 @@ MonoBehaviour:
   joystick: {fileID: 0}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
-  jumpAPCost: 10
+  jumpAPCost: 15
   moveAPCostPerSecond: 5
   footstepSounds:
   - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
@@ -1140,14 +1140,14 @@ MonoBehaviour:
   weaponSwap: {fileID: 7423414607262525700}
   health: {fileID: 2942212632795505833}
   spearPrefabName: spear
-  basicAttackAPCost: 15
-  skillAPCosts: 96000000c80000002c010000
+  basicAttackAPCost: 70
+  skillAPCosts: 820000002c0100002c010000
   launchForce: 20
   revertDelay: 0.25
   invertFacingDirection: 0
   skillCooldown: 5
   minFireInterval: 0.1
-  meleeAttackDamage: 25
+  meleeAttackDamage: 20
   meleeAttackRange: 2
   meleeHitOffset: {x: 0.7, y: 0}
   targetLayer:

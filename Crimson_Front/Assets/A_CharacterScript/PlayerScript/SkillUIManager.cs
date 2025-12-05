@@ -108,16 +108,30 @@ public class SkillUIManager : MonoBehaviour
                 {
                     // 0번 = 기본공격
                     btn.onClick.AddListener(() => {
+                        // [수정] 미니게임 시작 전에 AP 검사
+                        int requiredAP = currentSkill.GetBasicAttackAPCost();
+                        if (currentCharacterAP == null || !currentCharacterAP.HasEnoughAP(requiredAP))
+                        {
+                            // AP 부족 시 아무런 반응 없이 종료 (메시지 표시 안 함)
+                            return;
+                        }
+
                         // 기본 공격이 원거리인지 확인하고 공격 흐름 시작
                         bool isRanged = currentSkill.IsRangedAttack(false, -1);
                         AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
                             (angle, power) => {
-                                // [수정] AP 소모 로직 추가
-                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetBasicAttackAPCost()))
+                                // [수정] AP 소모 로직 추가 (미니게임 완료 후)
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(requiredAP))
                                 {
                                     currentSkill.ExecuteBasicAttack(angle, power); // 공격 정보 저장
                                 }
-                            });
+                                else
+                                {
+                                    // 미니게임 진행 중 AP가 부족해진 경우 (드문 경우)
+                                    Debug.LogWarning("미니게임 완료 후 AP가 부족하여 공격을 실행할 수 없습니다.");
+                                }
+                            },
+                            currentCharacterAP, requiredAP); // [추가] AP 체크를 위한 정보 전달
                     });
                 }
                 else
@@ -125,16 +139,30 @@ public class SkillUIManager : MonoBehaviour
                     // 그 외 = 스킬(인덱스 보정: 버튼 i -> 스킬 i-1)
                     int skillIndex = index - 1;
                     btn.onClick.AddListener(() => {
+                        // [수정] 미니게임 시작 전에 AP 검사
+                        int requiredAP = currentSkill.GetSkillAPCost(skillIndex);
+                        if (currentCharacterAP == null || !currentCharacterAP.HasEnoughAP(requiredAP))
+                        {
+                            // AP 부족 시 아무런 반응 없이 종료 (메시지 표시 안 함)
+                            return;
+                        }
+
                         // 해당 스킬이 원거리인지 확인하고 공격 흐름 시작
                         bool isRanged = currentSkill.IsRangedAttack(true, skillIndex);
                         AttackFlowManager.Instance.StartFlow(currentSkill, currentCharacterObj.transform, isRanged, 
                             (angle, power) => {
-                                // [수정] AP 소모 로직 추가
-                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(currentSkill.GetSkillAPCost(skillIndex)))
+                                // [수정] AP 소모 로직 추가 (미니게임 완료 후)
+                                if (currentCharacterAP != null && currentCharacterAP.ConsumeAP(requiredAP))
                                 {
                                     currentSkill.ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
                                 }
-                            });
+                                else
+                                {
+                                    // 미니게임 진행 중 AP가 부족해진 경우 (드문 경우)
+                                    Debug.LogWarning("미니게임 완료 후 AP가 부족하여 스킬을 실행할 수 없습니다.");
+                                }
+                            },
+                            currentCharacterAP, requiredAP); // [추가] AP 체크를 위한 정보 전달
                     });
                 }
 

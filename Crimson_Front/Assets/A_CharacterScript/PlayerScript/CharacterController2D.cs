@@ -7,8 +7,8 @@ using Photon.Pun;
 public class CharacterController2D : MonoBehaviour
 {
     [Header("이동/점프 설정")]
-    public float moveSpeed = 5f;
-    public float jumpForce = 5f;
+    public float moveSpeed = 3f;
+    public float jumpForce = 35f;
 
     [Header("바닥 판정")]
     public Transform groundCheck;
@@ -24,7 +24,7 @@ public class CharacterController2D : MonoBehaviour
     public float jumpBufferTime = 0.15f;        // 살짝 여유
 
     [Header("행동력(AP) 소모")]
-    public int jumpAPCost = 10;
+    public int jumpAPCost = 15;
     public int moveAPCostPerSecond = 5;
 
     [Header("사운드")]

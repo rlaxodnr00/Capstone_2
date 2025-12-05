@@ -745,8 +745,8 @@ MonoBehaviour:
   joystick: {fileID: 0}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
-  jumpAPCost: 10
-  moveAPCostPerSecond: 5
+  jumpAPCost: 12
+  moveAPCostPerSecond: 3
   footstepSounds:
   - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
   - {fileID: 8300000, guid: 203ac8b6f07070e4f93f1c1a6fff06c3, type: 3}
@@ -781,7 +781,7 @@ MonoBehaviour:
   characterAP: {fileID: 0}
   daggerPrefabName: dagger
   bombPrefabName: x
-  basicAttackAPCost: 10
+  basicAttackAPCost: 50
   skillAPCosts: 64000000fa000000
   daggerLaunchForce: 20
   revertDelay: 0.2
