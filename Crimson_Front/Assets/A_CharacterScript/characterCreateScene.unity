@@ -604,11 +604,10 @@ MonoBehaviour:
   - {fileID: 447161285}
   - {fileID: 1568121479}
   characterManager: {fileID: 2064200877}
-  switchCharacterButton: {fileID: 440142177}
   apBar: {fileID: 1469721952}
   battleUIController: {fileID: 1294558596}
   hideExtraButtons: 1
-  defaultCharacter: {fileID: 6661905520041063332}
+  defaultCharacter: {fileID: 3239715779006114690}
 --- !u!4 &936102467
 Transform:
   m_ObjectHideFlags: 0
@@ -720,7 +719,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4000010300450076, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.5
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 4000010300450076, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
       propertyPath: m_LocalPosition.z
@@ -779,6 +778,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1000013261649242, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1446905997}
+    - targetCorrespondingSourceObject: {fileID: 1000013261649242, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1446905999}
   m_SourcePrefab: {fileID: 100100000, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
 --- !u!1 &1446905993 stripped
 GameObject:
@@ -892,6 +894,29 @@ MonoBehaviour:
   audioSource: {fileID: 183127923}
   hitSound: {fileID: 8300000, guid: f549a9145c031244a89a2d36d5f18757, type: 3}
   deathSound: {fileID: 8300000, guid: 7cf9167a5239d254a84b44cf35c8d481, type: 3}
+--- !u!114 &1446905999
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1446905993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa584fbee541324448dd18d8409c7a41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ObservedComponentsFoldoutOpen: 1
+  Group: 0
+  prefixField: -1
+  Synchronization: 3
+  OwnershipTransfer: 0
+  observableSearch: 2
+  ObservedComponents:
+  - {fileID: 1446905998}
+  sceneViewId: 5
+  InstantiationId: 0
+  isRuntimeInstantiated: 0
 --- !u!1 &1469721949 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2289541191718693577, guid: 4ae6799e681f39441963b9ce8322f1ac, type: 3}
@@ -1049,7 +1074,7 @@ Transform:
   m_GameObject: {fileID: 1523684088}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalPosition: {x: 0, y: 5, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1771,6 +1796,75 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1446905996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2037357368
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2037357371}
+  - component: {fileID: 2037357370}
+  - component: {fileID: 2037357369}
+  m_Layer: 0
+  m_Name: LocalRoomLauncher
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2037357369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037357368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4cffeb5d6cb2d24fb58db4ffce21d6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  testRoomName: LocalTestRoom
+  maxPlayers: 1
+--- !u!114 &2037357370
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037357368}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa584fbee541324448dd18d8409c7a41, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ObservedComponentsFoldoutOpen: 1
+  Group: 0
+  prefixField: -1
+  Synchronization: 3
+  OwnershipTransfer: 0
+  observableSearch: 2
+  ObservedComponents: []
+  sceneViewId: 6
+  InstantiationId: 0
+  isRuntimeInstantiated: 0
+--- !u!4 &2037357371
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2037357368}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 845.0241, y: 353.17, z: 3.336559}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2064200876
 GameObject:
   m_ObjectHideFlags: 0
@@ -1800,11 +1894,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 240fbee14c7e6e3438f547bb28229470, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  characters:
-  - {fileID: 6079832634137031417}
-  - {fileID: 6661905520041063332}
-  - {fileID: 2001667993453557658}
-  - {fileID: 3239715779006114690}
   skillUIManager: {fileID: 936102466}
   jumpButtonTrigger: {fileID: 196255117}
 --- !u!4 &2064200878
@@ -2056,11 +2145,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22affe189913bb249ae3d7e96564fa3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!1 &2001667993453557658 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5978392560175330043, guid: 3ae3d8ea2c1795f42af73d7162299b56, type: 3}
-  m_PrefabInstance: {fileID: 593176348616948769}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2975695680720626693
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2502,11 +2586,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
---- !u!1 &6079832634137031417 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2752621240663168986, guid: 322fddba3e0b07646b1e6d01cd91140e, type: 3}
-  m_PrefabInstance: {fileID: 6446861521773837930}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6288072036484517760
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2722,11 +2801,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d3b696ca2d463244dbce92e5e8e630c0, type: 3}
---- !u!1 &6661905520041063332 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 881674017507767383, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
-  m_PrefabInstance: {fileID: 5770539582029367178}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6991351852950007319
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2850,7 +2924,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2052461545099848691, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.06
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 2052461545099848691, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2888,6 +2962,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Thief
       objectReference: {fileID: 0}
+    - target: {fileID: 3218704865887724718, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 9087570201318861792, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: joystick
       value: 
@@ -2902,7 +2980,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6359874712466793431, guid: 3ae3d8ea2c1795f42af73d7162299b56, type: 3}
   m_PrefabInstance: {fileID: 593176348616948769}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2001667993453557658}
+  m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6ae775f80bfeca546aa09ad9e10f37c8, type: 3}
@@ -2930,3 +3008,4 @@ SceneRoots:
   - {fileID: 7546783341111557142}
   - {fileID: 1446905992}
   - {fileID: 1668145023}
+  - {fileID: 2037357371}

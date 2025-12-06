@@ -780,7 +780,7 @@ MonoBehaviour:
   firePoint: {fileID: 6078216444287053815}
   characterAP: {fileID: 0}
   daggerPrefabName: dagger
-  bombPrefabName: x
+  bombPrefabName: Dynamite_Multi
   basicAttackAPCost: 10
   skillAPCosts: 64000000fa000000
   daggerLaunchForce: 20
@@ -788,6 +788,9 @@ MonoBehaviour:
   invertFacingDirection: 0
   skillCooldown: 3
   minFireInterval: 0.1
+  meleeDamage: 25
+  meleeRange: 1.2
+  meleeRadius: 0.6
   basicAttackIcon: {fileID: 21300000, guid: 5961c0828da34574a82ac84dd564d5f7, type: 3}
   skillIcons:
   - {fileID: 21300000, guid: ea8fd5f50bd970e4e8268616008643a6, type: 3}
@@ -796,7 +799,7 @@ MonoBehaviour:
   basicAttackSound: {fileID: 8300000, guid: bcdeed9190f3641f4887ff7cbea4dd66, type: 3}
   skillSounds:
   - {fileID: 8300000, guid: 1785fff83652f42399d9b2017b05656c, type: 3}
-  - {fileID: 0}
+  - {fileID: 8300000, guid: 203ac8b6f07070e4f93f1c1a6fff06c3, type: 3}
 --- !u!114 &3220230510019540683
 MonoBehaviour:
   m_ObjectHideFlags: 0
