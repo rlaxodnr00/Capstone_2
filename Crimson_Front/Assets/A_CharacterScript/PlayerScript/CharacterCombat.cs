@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using Photon.Pun;
 
@@ -6,19 +7,25 @@ using Photon.Pun;
 [RequireComponent(typeof(PhotonView))]
 public class CharacterCombat : MonoBehaviour
 {
+    [Header("경직 설정")]
+    [SerializeField] private float stunDuration = 0.4f; // 경직 지속 시간
+
     private CharacterAnimation anim;
     private CharacterHealth health;
     private PhotonView pv;
+    private CharacterController2D controller; // 이동 제어를 위해 참조
 
     // 이동/입력 차단용 캐스팅 상태 (외부에서 on/off)
     private bool isCasting = false;
     public bool IsCasting() => isCasting;
+    public bool IsStunned() => controller != null && !controller.enabled;
 
     private void Awake()
     {
         anim = GetComponent<CharacterAnimation>();
         health = GetComponent<CharacterHealth>();
         pv = GetComponent<PhotonView>();
+        controller = GetComponent<CharacterController2D>();
     }
 
     // ==== 외부(애니/SMB)에서 호출 ====
@@ -64,15 +71,30 @@ public class CharacterCombat : MonoBehaviour
         // 여기서는 피격 애니메이션만 처리합니다.
         if (!health.IsDead())
         {
+            // [추가] 경직 효과 적용
+            if (controller != null)
+            {
+                StartCoroutine(ApplyStun(stunDuration));
+            }
+
             // 피격 애니메이션은 각 클라이언트에서 개별적으로 처리합니다.
             StartCoroutine(HurtThenIdle());
         }
     }
 
-    private System.Collections.IEnumerator HurtThenIdle()
+    private IEnumerator HurtThenIdle()
     {
         anim.SetHurt();
         yield return new WaitForSeconds(0.5f);
         anim.SetIdle();
+    }
+
+    private IEnumerator ApplyStun(float duration)
+    {
+        // 컨트롤러를 비활성화하여 이동 및 입력을 막습니다.
+        controller.enabled = false;
+        yield return new WaitForSeconds(duration);
+        // 지정된 시간이 지나면 다시 활성화합니다.
+        controller.enabled = true;
     }
 }

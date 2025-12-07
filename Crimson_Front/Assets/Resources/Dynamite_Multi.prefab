@@ -194,10 +194,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damage: 50
+  durationTurns: 2
   explosionRadius: 1
   armDelay: 0.1
-  lifeTime: 30
   explosionPrefabName: 
   installLayers:
     serializedVersion: 2
     m_Bits: 0
+  groundSnapMaxDistance: 5
