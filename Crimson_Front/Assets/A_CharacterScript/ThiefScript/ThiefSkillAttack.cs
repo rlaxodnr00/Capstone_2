@@ -1,28 +1,35 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Photon.Pun;
 
-public enum ThiefSkillType { ThrowingDagger, AmbushBomb }
+public enum ThiefSkillType { ThrowingDagger, SmokeBomb }
 
 [RequireComponent(typeof(PhotonView))]
-public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
+public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
 {
     [Header("참조")]
     public Transform firePoint;               // 발사/설치 기준 위치
     public CharacterAP characterAP;           // AP 관리 컴포넌트
 
     [Header("프리팹")]
-    public string daggerPrefabName;           // [수정] Resources 폴더의 단검 투사체 프리팹 이름
-    public string bombPrefabName;             // [수정] Resources 폴더의 기습 폭탄 프리팹 이름
+    public string daggerPrefabName;           // Resources 폴더의 단검 투사체 프리팹 이름
+    public string bombPrefabName;             // Resources 폴더의 연막탄(연막 이펙트/프리팹) 이름
 
     [Header("스킬 설정")]
     public int basicAttackAPCost = 10; // 기본 공격 AP 소모량
-    public int[] skillAPCosts = new int[] { 100, 250 }; // 스킬별 AP 소모량 (단검, 폭탄 순)
+    public int[] skillAPCosts = new int[] { 100, 250 }; // 스킬별 AP 소모량 (단검, 연막순)
     public float daggerLaunchForce = 20f;     // 단검 투사체의 속도
     public float revertDelay = 0.2f;          // 스킬 비주얼 유지 시간
     public bool invertFacingDirection = false; // true로 설정 시, 캐릭터 방향과 반대로 발사
     public float skillCooldown = 3f;          // 스킬 쿨다운
     public float minFireInterval = 0.1f;      // 연사 방지 최소 간격
+
+    // 근접 기본 공격 설정
+    [Header("근접 기본공격")]
+    public int meleeDamage = 25;              // 기본 근접 데미지
+    public float meleeRange = 1.2f;           // 앞쪽 중심까지 거리
+    public float meleeRadius = 0.6f;          // 반경(OverlapCircle 사용)
 
     [Header("UI (아이콘)")]
     public Sprite basicAttackIcon;
@@ -31,7 +38,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     [Header("사운드")]
     public AudioSource audioSource; // 인스펙터에서 할당하거나 Awake에서 GetComponent
     public AudioClip basicAttackSound;
-    public AudioClip[] skillSounds; // 투척 단검, 기습 폭탄 순
+    public AudioClip[] skillSounds; // 투척 단검, 연막탄 순
 
 
     private bool _skillActive;
@@ -49,7 +56,6 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
-    private PhotonView pv;
     private ThiefSkillType _currentSkill = ThiefSkillType.ThrowingDagger;
     public ThiefSkillType CurrentSkill
     {
@@ -67,18 +73,16 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
-        pv = GetComponent<PhotonView>();
+        // photonView는 MonoBehaviourPun에서 제공됩니다.
     }
 
     #region ICharacterSkill 구현
 
-    public string[] GetSkillNames() => new[] { "투척 단검", "기습 폭탄" };
+    public string[] GetSkillNames() => new[] { "투척 단검", "연막탄" };
 
     public Sprite GetBasicAttackIcon() => basicAttackIcon;
 
     public Sprite[] GetSkillIcons() => skillIcons;
-
-
 
     public int GetSkillAPCost(int skillIndex)
     {
@@ -95,15 +99,13 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 
     public void ExecuteBasicAttack(float angle, float power)
     {
-        // [수정] 공격 정보를 저장만 합니다.
+        // 공격 정보를 저장만 합니다.
         isAttackPending = true;
         isPendingAttackSkill = false;
         pendingAngle = angle;
         pendingPower = power;
         StartCoroutine(WaitForAttackAnimationAndFire());
     }
-
-
 
     public void ExecuteSkill(int skillIndex)
     {
@@ -112,7 +114,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     
     public void ExecuteSkill(int skillIndex, float angle, float power)
     {
-        // [수정] 공격 정보를 저장만 합니다.
+        // 공격 정보를 저장만 합니다.
         isAttackPending = true;
         isPendingAttackSkill = true;
         pendingSkillIndex = skillIndex;
@@ -132,13 +134,13 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         {
             var skillType = (ThiefSkillType)pendingSkillIndex;
             if (skillType == ThiefSkillType.ThrowingDagger) 
-                pv.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
-            else if (skillType == ThiefSkillType.AmbushBomb)
-                pv.RPC(nameof(UseAmbushBombRPC), RpcTarget.All, pendingPower);
+                photonView.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
+            else if (skillType == ThiefSkillType.SmokeBomb)
+                photonView.RPC(nameof(UseSmokeBombRPC), RpcTarget.All, pendingPower);
         }
-        else // 기본 공격
+        else // 기본 공격 -> 근접 공격 RPC 호출
         {
-            pv.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
+            photonView.RPC(nameof(UseMeleeAttackRPC), RpcTarget.All, dirSign);
         }
 
         isAttackPending = false; // 발사 완료
@@ -153,8 +155,8 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         }
         else
         {
-            // 도적의 기본 공격은 원거리(단검 투척)입니다.
-            return true;
+            // 도적의 기본 공격은 근접으로 변경됨
+            return false;
         }
     }
     #endregion
@@ -193,7 +195,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         }
         else
         {
-            isRanged = true; // 기본 공격은 단검 투척이므로 원거리
+            isRanged = false; // 기본 공격은 근접으로 변경
         }
 
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
@@ -202,8 +204,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
         isWaitingForFlow = true;
         AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
         {
-            // AP 소모
-            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
+            // AP 소모는 외부 핸들링(예: SkillUIManager)에서 처리한다고 가정
             if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
             else ExecuteBasicAttack(angle, power); // 공격 정보 저장
 
@@ -216,7 +217,7 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private void UseThrowingDaggerRPC(float dirSign, float angleDeg, float power)
     {
         // 투사체 생성은 발사한 클라이언트(소유자)만 담당합니다.
-        if (pv.IsMine && !string.IsNullOrEmpty(daggerPrefabName) && firePoint)
+        if (photonView.IsMine && !string.IsNullOrEmpty(daggerPrefabName) && firePoint)
         {
             float rad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
@@ -228,23 +229,64 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
             {
                 rb.linearVelocity = velocity;
             }
-            // TODO: DaggerProjectile이 있다면 Launch 함수 호출 (예: proj.Launch(velocity, gameObject))
+            // 투사체 스크립트가 있다면 해당 스크립트로 데미지 전달 로직을 유지하세요.
         }
     }
 
     [PunRPC]
-    private void UseAmbushBombRPC(float power)
+    private void UseSmokeBombRPC(float power)
     {
-        // 폭탄 설치는 요청한 클라이언트(소유자)만 담당합니다.
-        if (pv.IsMine && !string.IsNullOrEmpty(bombPrefabName) && firePoint)
+        // 연막탄 설치/생성은 요청한 클라이언트(소유자)만 담당합니다.
+        if (photonView.IsMine && !string.IsNullOrEmpty(bombPrefabName) && firePoint)
         {
-            // 땅에 설치하는 느낌으로 firePoint 위치에 생성
+            // 연막 프리팹은 연막영역(SmokeArea) 컴포넌트를 포함하도록 구성하세요.
             var go = PhotonNetwork.Instantiate(bombPrefabName, firePoint.position, Quaternion.identity);
 
-            // (선택) 폭탄에 설치자 정보를 넘겨주어, 설치자는 피해를 입지 않도록 할 수 있습니다.
-            // var bomb = go.GetComponent<AmbushBomb>();
-            // if (bomb) bomb.SetOwner(gameObject);
+            // (선택) 던지는 물리 효과를 원하면 프리팹에 Rigidbody2D 를 넣고 여기에서 힘을 주는 로직을 추가하세요.
+            // 예: var rb = go.GetComponent<Rigidbody2D>(); if (rb) rb.AddForce(...);
         }
+    }
+
+    [PunRPC]
+    private void UseMeleeAttackRPC(float dirSign)
+    {
+        // 근접 데미지 적용은 소유자(공격자)만 수행하도록 합니다.
+        if (!photonView.IsMine) return;
+        if (firePoint == null) return;
+
+        // 앞쪽 중심 위치 계산
+        Vector2 center = (Vector2)firePoint.position + new Vector2(dirSign * meleeRange * 0.5f, 0f);
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, meleeRadius);
+        var damaged = new HashSet<GameObject>();
+        foreach (var col in hits)
+        {
+            if (col == null) continue;
+            var go = col.gameObject;
+            if (go == gameObject) continue; // 자기 자신 무시
+            if (damaged.Contains(go)) continue;
+            damaged.Add(go);
+
+            // SendMessage를 통해 데미지 함수 호출(호환성 목적).
+            // 대상의 체력 스크립트가 TakeDamage(int) 등을 구현하고 있어야 실제로 피해가 들어갑니다.
+            try
+            {
+                // 연막 내 효과를 반영해서 들어가는 피해량을 계산
+                int finalDamage = meleeDamage;
+                float adjusted = SmokeArea.ModifyIncomingDamage(go, (float)finalDamage);
+                finalDamage = Mathf.Max(0, Mathf.RoundToInt(adjusted));
+
+                go.SendMessage("TakeDamage", finalDamage, SendMessageOptions.DontRequireReceiver);
+                // 디버그용 로그(필요시 활성화)
+                // Debug.Log($"Melee hit {go.name} for {finalDamage}");
+            }
+            catch
+            {
+                // SendMessage는 DontRequireReceiver 이므로 예외는 발생하지 않아야 합니다.
+            }
+        }
+
+        // 근접 공격 사운드
+        photonView.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
     }
 
     private IEnumerator Co_Cooldown(float seconds)
@@ -261,31 +303,29 @@ public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
     private IEnumerator WaitForAttackAnimationAndFire()
     {
         // 'Attack' 상태로 전환될 때까지 기다립니다.
-        // GetCurrentAnimatorStateInfo(0)의 0은 첫 번째 레이어를 의미합니다.
         while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
             yield return null;
         }
 
-        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경합니다.
+        // 사운드 재생 시점
         if (isPendingAttackSkill)
         {
-            pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
+            photonView.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
         }
         else
         {
-            pv.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
+            photonView.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
         }
 
-        // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반 재생될 때까지 기다립니다.
-        // normalizedTime은 루프를 포함하므로 소수점 부분만 사용합니다.
+        // 애니메이션 절반 지점까지 대기
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") && 
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
             yield return null;
         }
 
-        // 발사 조건이 충족되면 발사
+        // 발사
         if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
             FireProjectileNow();
     }
