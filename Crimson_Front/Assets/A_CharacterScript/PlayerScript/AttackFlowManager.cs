@@ -22,6 +22,10 @@ public class AttackFlowManager : MonoBehaviour
     private Coroutine endFlowRoutine; // Coroutine that ends the flow after showing the result
     // 콜백
     private UnityAction<float, float> onFlowComplete;
+    
+    // [추가] 미니게임 진행 중 AP 체크용
+    private CharacterAP currentCharacterAP;
+    private int requiredAP = 0;
 
     void Awake()
     {
@@ -37,6 +41,18 @@ public class AttackFlowManager : MonoBehaviour
     private void Update()
     {
         if (!isFlowActive) return;
+
+        // [추가] 미니게임 진행 중 AP가 부족해졌는지 체크
+        if (currentCharacterAP != null && requiredAP > 0)
+        {
+            if (!currentCharacterAP.HasEnoughAP(requiredAP))
+            {
+                // AP가 부족하면 미니게임을 취소하고 초기 상태로 돌아감
+                Debug.LogWarning($"[AttackFlowManager] 미니게임 진행 중 AP가 부족하여 공격을 취소합니다. (필요: {requiredAP}, 현재: {currentCharacterAP.CurrentAP})");
+                EndFlow();
+                return;
+            }
+        }
 
         // 각도 조절 단계
         if (angleUI.gameObject.activeSelf)
@@ -102,7 +118,9 @@ public class AttackFlowManager : MonoBehaviour
     /// <param name="target">UI가 따라다닐 대상 캐릭터</param>
     /// <param name="isRanged">원거리 공격 여부</param>
     /// <param name="onComplete">완료 시 호출할 콜백 (angle, power)</param>
-    public void StartFlow(ICharacterSkill skillController, Transform target, bool isRanged, UnityAction<float, float> onComplete)
+    /// <param name="characterAP">캐릭터의 AP 컴포넌트 (미니게임 중 AP 체크용)</param>
+    /// <param name="apCost">필요한 AP 비용 (미니게임 중 AP 체크용)</param>
+    public void StartFlow(ICharacterSkill skillController, Transform target, bool isRanged, UnityAction<float, float> onComplete, CharacterAP characterAP = null, int apCost = 0)
     {
         if (isFlowActive) return;
 
@@ -118,6 +136,9 @@ public class AttackFlowManager : MonoBehaviour
         onFlowComplete = onComplete;
         // [수정] 애니메이터는 필요 시 확장. PhotonView를 직접 기록.
         currentTargetPhotonView = target.GetComponent<PhotonView>();
+        // [추가] 미니게임 진행 중 AP 체크를 위한 정보 저장
+        currentCharacterAP = characterAP;
+        requiredAP = apCost;
         if (powerGauge != null)
         {
             powerGauge.SetTarget(target);
@@ -167,6 +188,9 @@ public class AttackFlowManager : MonoBehaviour
 
         currentSkillController = null;
         currentTargetPhotonView = null; // [수정] 참조 정리
+        // [추가] AP 체크 관련 정보 초기화
+        currentCharacterAP = null;
+        requiredAP = 0;
     }
 
     private void HideAllUI()

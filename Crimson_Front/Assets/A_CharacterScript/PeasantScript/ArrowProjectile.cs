@@ -34,6 +34,13 @@ public class ArrowProjectile : MonoBehaviour
     private GameObject owner;    // 발사한 주체 (자기 자신에게 맞지 않도록)
     private float lifeTimer = 5f; // 기본 생존 시간
 
+    // 대미지에 배율 적용
+    public void SetDamageMultiplier(float multiplier)
+    {
+        float m = Mathf.Max(0.01f, multiplier);
+        damage = Mathf.RoundToInt(damage * m);
+    }
+
     void Awake()
     {
         rb = GetComponent<Rigidbody2D>();

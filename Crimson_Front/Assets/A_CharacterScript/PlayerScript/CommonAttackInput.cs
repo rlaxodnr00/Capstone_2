@@ -77,8 +77,26 @@ public class CommonAttackInput : MonoBehaviour
                 {
                     // ICharacterSkill 인터페이스를 가진 컴포넌트를 찾습니다.
                     var skill = GetComponent<ICharacterSkill>();
-                    // 근접 공격이므로 isRanged를 false로 설정하고, 완료 콜백에서 기본 공격을 실행합니다.
-                    AttackFlowManager.Instance.StartFlow(skill, transform, false, (angle, power) => { skill?.ExecuteBasicAttack(); });
+                    if (skill != null)
+                    {
+                        // [추가] 미니게임 시작 전에 AP 검사
+                        int requiredAP = skill.GetBasicAttackAPCost();
+                        if (characterAP == null || !characterAP.HasEnoughAP(requiredAP))
+                        {
+                            // AP 부족 시 아무런 반응 없이 종료
+                            return;
+                        }
+                        
+                        // 근접 공격이므로 isRanged를 false로 설정하고, 완료 콜백에서 기본 공격을 실행합니다.
+                        AttackFlowManager.Instance.StartFlow(skill, transform, false, 
+                            (angle, power) => { 
+                                if (characterAP != null && characterAP.ConsumeAP(requiredAP))
+                                {
+                                    skill?.ExecuteBasicAttack(); 
+                                }
+                            },
+                            characterAP, requiredAP); // [추가] AP 체크를 위한 정보 전달
+                    }
                 }
             }
         }

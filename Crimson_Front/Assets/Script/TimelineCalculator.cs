@@ -19,6 +19,7 @@ public class TimelineCalculator
     private class TurnEntry
     {
         public int CharacterID;
+        public int UniqueViewID; //중복 속도 시 방어용
         public float CharacterSpeed;
         public float LastTurnTime;   // 출발 시간
         public float ActionTime;     // 도착 시간 (Last + Cost)
@@ -96,7 +97,13 @@ public class TimelineCalculator
 
         foreach (var characterData in allCharacters)
         {
-            if (characterData.CharacterObject == null) continue;
+            // PhotonView 컴포넌트에서 ViewID 가져오기
+            int viewID = -1;
+            if (characterData.CharacterObject == null)
+            {
+                var pv = characterData.CharacterObject.GetComponent<PhotonView>();
+                if (pv != null) viewID = pv.ViewID;
+            }
 
             // 속도 가져오기 (예외 처리 포함)
             float baseSpeed = 10f;
@@ -112,6 +119,7 @@ public class TimelineCalculator
             var entry = new TurnEntry
             {
                 CharacterID = characterData.CharacterID,
+                UniqueViewID = viewID,
                 CharacterSpeed = finalSpeed,
                 LastTurnTime = 0f
             };
@@ -340,7 +348,14 @@ public class TimelineCalculator
 
     private void SortTimeline()
     {
-        timeline.Sort((a, b) => a.ActionTime.CompareTo(b.ActionTime));
+        timeline.Sort((a, b) => 
+        {
+            int timeCompare = a.ActionTime.CompareTo(b.ActionTime);
+            if (timeCompare == 0){
+                return a.UniqueViewID.CompareTo(b.UniqueViewID);
+            }
+            return timeCompare;
+        });
     }
 
     private void ShuffleList<T>(List<T> list)

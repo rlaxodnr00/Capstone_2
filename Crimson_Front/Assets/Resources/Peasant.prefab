@@ -283,7 +283,7 @@ MonoBehaviour:
   joystick: {fileID: 0}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
-  jumpAPCost: 10
+  jumpAPCost: 12
   moveAPCostPerSecond: 5
   footstepSounds:
   - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
@@ -328,8 +328,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 938375be2e0b3fe4aabe495ba1b3feca, type: 3}
   - {fileID: 8300000, guid: 8cc90c6b675634842906320ad1d0b183, type: 3}
   shootForce: 12
-  basicAttackAPCost: 20
-  skillAPCosts: b40000002c010000
+  basicAttackAPCost: 50
+  skillAPCosts: b400000096000000
   upwardBias: 2
   arrowLife: 5
   currentSkill: 0

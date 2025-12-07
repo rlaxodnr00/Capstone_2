@@ -20,6 +20,13 @@ public class HolyProjectile : MonoBehaviour
     private GameObject owner; // 발사한 캐릭터 (자신에게 맞는 것 방지)
     private bool hasHit = false;
 
+    // 대미지에 배율 적용
+    public void SetDamageMultiplier(float multiplier)
+    {
+        float m = Mathf.Max(0.01f, multiplier);
+        damage = Mathf.RoundToInt(damage * m);
+    }
+
     private void Awake()
     {
         pv = GetComponent<PhotonView>();

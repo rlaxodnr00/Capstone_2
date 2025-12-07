@@ -257,6 +257,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
             proj.arrowType = type;
             proj.SetLifeTime(arrowLife);
+            proj.SetDamageMultiplier(pendingPower);
             proj.Launch(velocity, gameObject);
         }
     }
@@ -272,6 +273,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
 
             proj.arrowType = type;
             proj.SetLifeTime(arrowLife);
+            proj.SetDamageMultiplier(pendingPower);
             proj.Launch(velocity, gameObject);
         }
     }
