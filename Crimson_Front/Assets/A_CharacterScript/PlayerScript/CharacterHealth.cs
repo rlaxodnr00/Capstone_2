@@ -20,6 +20,10 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
     [Tooltip("현재 적용 중인 피해 감소율 (0.0 = 0%, 1.0 = 100%)")]
     [SerializeField] private float damageReductionFactor = 0f;
     private Coroutine damageReductionCoroutine;
+
+    // [추가] 턴 기반 피해 감소
+    private int damageReductionEndTurn = -1;
+
     private PhotonView pv;
 
     [Header("사운드")]
@@ -71,12 +75,23 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
         // UI 등이 초기 체력 값을 알 수 있도록 이벤트를 한번 호출합니다.
         OnHealthChanged?.Invoke(0, currentHP, maxHP);
 
+        // [추가] 턴 매니저 이벤트 구독
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnNumberChanged += OnTurnChanged;
+        }
+
         // 사망 시 TurnManager에서 캐릭터를 제거하도록 이벤트 구독
         OnDied += HandleCharacterDeath;
     }
 
     private void OnDestroy()
     {
+        // [추가] 이벤트 구독 해제
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnNumberChanged -= OnTurnChanged;
+        }
         OnDied -= HandleCharacterDeath;
     }
 
@@ -142,6 +157,15 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
         }
     }
 
+    // [추가] 턴 기반 피해 감소 요청 (소유자 클라이언트에서 호출)
+    public void RequestDamageReductionByTurn(float reduction, int turns)
+    {
+        if (!pv.IsMine) return;
+        // [수정] 턴이 끝날 때 버프가 해제되도록 현재 턴 + 지속 턴으로 계산
+        int endTurn = TurnManager.Instance.GetCurrentTurnNumber() + turns;
+        pv.RPC(nameof(RPC_ApplyDamageReductionByTurn), RpcTarget.All, reduction, endTurn);
+    }
+
     [PunRPC]
     private void SyncHealthRPC(int newHP, int damageTaken)
     {
@@ -182,6 +206,26 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
     {
         if (damageReductionCoroutine != null) StopCoroutine(damageReductionCoroutine);
         damageReductionCoroutine = StartCoroutine(DamageReductionRoutine(reductionFactor, duration));
+    }
+
+    [PunRPC]
+    private void RPC_ApplyDamageReductionByTurn(float reduction, int endTurn)
+    {
+        damageReductionFactor = reduction;
+        damageReductionEndTurn = endTurn;
+        Debug.Log($"{gameObject.name}: {reduction * 100}% 피해 감소 효과를 {endTurn}턴까지 받습니다.");
+    }
+
+    // 턴 변경 시 호출될 메서드
+    private void OnTurnChanged(int newTurnNumber)
+    {
+        // 턴 기반 버프 만료 체크 (newTurnNumber가 endTurn보다 커지면 만료)
+        if (damageReductionEndTurn > 0 && newTurnNumber > damageReductionEndTurn)
+        {
+            damageReductionFactor = 0f;
+            damageReductionEndTurn = -1;
+            Debug.Log($"{gameObject.name}: 턴 기반 피해 감소 효과가 만료되었습니다.");
+        }
     }
 
     public void OnPhotonSerializeView(PhotonStream stream, PhotonMessageInfo info)
