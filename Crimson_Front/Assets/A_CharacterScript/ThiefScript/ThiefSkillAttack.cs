@@ -12,7 +12,7 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
     public Transform firePoint;               // 발사/설치 기준 위치
     public CharacterAP characterAP;           // AP 관리 컴포넌트
 
-    [Header("프리팹")]
+    [Header("프리팹 (Resources 폴더)")]
     public string daggerPrefabName;           // Resources 폴더의 단검 투사체 프리팹 이름
     public string bombPrefabName;             // Resources 폴더의 연막탄(연막 이펙트/프리팹) 이름
 
@@ -26,10 +26,12 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
     public float minFireInterval = 0.1f;      // 연사 방지 최소 간격
 
     // 근접 기본 공격 설정
-    [Header("근접 기본공격")]
-    public int meleeDamage = 25;              // 기본 근접 데미지
-    public float meleeRange = 1.2f;           // 앞쪽 중심까지 거리
-    public float meleeRadius = 0.6f;          // 반경(OverlapCircle 사용)
+    [Header("근접 기본 공격")]
+    public int minMeleeDamage = 15;           // 최소 근접 데미지
+    public int maxMeleeDamage = 40;           // 최대 근접 데미지
+    public float minMeleeRange = 1.0f;        // 최소 근접 사거리
+    public float maxMeleeRange = 2.5f;        // 최대 근접 사거리
+    public Vector2 meleeHitOffset = new Vector2(0.7f, 0f); // 캐릭터 앞쪽 오프셋
 
     [Header("UI (아이콘)")]
     public Sprite basicAttackIcon;
@@ -135,29 +137,20 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
             var skillType = (ThiefSkillType)pendingSkillIndex;
             if (skillType == ThiefSkillType.ThrowingDagger) 
                 photonView.RPC(nameof(UseThrowingDaggerRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
-            else if (skillType == ThiefSkillType.SmokeBomb)
-                photonView.RPC(nameof(UseSmokeBombRPC), RpcTarget.All, pendingPower);
+            else if (skillType == ThiefSkillType.SmokeBomb) // [수정] GroundBomb으로 취급, 각도와 파워 전달
+                photonView.RPC(nameof(UseSmokeBombRPC), RpcTarget.All, pendingAngle, pendingPower);
         }
-        else // 기본 공격 -> 근접 공격 RPC 호출
+        else // 기본 공격 -> 근접 공격 로직 직접 실행
         {
-            photonView.RPC(nameof(UseMeleeAttackRPC), RpcTarget.All, dirSign);
+            ApplyMeleeAttack(pendingAngle, pendingPower);
         }
 
         isAttackPending = false; // 발사 완료
     }
 
-    public bool IsRangedAttack(bool isSkill, int skillIndex)
+    public bool IsRangedAttack(bool isSkill, int skillIndex) // [수정] 모든 공격이 각도/파워 조절 UI를 사용하도록 변경
     {
-        if (isSkill)
-        {
-            // 스킬의 경우, '투척 단검'만 원거리입니다.
-            return (ThiefSkillType)skillIndex == ThiefSkillType.ThrowingDagger;
-        }
-        else
-        {
-            // 도적의 기본 공격은 근접으로 변경됨
-            return false;
-        }
+        return true;
     }
     #endregion
 
@@ -187,16 +180,7 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
         _lastFireTime = Time.time;
 
         // 공격 종류 결정
-        bool isRanged;
-        if (isSkill)
-        {
-            _currentSkill = (ThiefSkillType)skillIndex;
-            isRanged = (_currentSkill == ThiefSkillType.ThrowingDagger);
-        }
-        else
-        {
-            isRanged = false; // 기본 공격은 근접으로 변경
-        }
+        bool isRanged = IsRangedAttack(isSkill, skillIndex); // [수정] 항상 true
 
         float baseDir = transform.localScale.x < 0 ? 1f : -1f;
         float dirSign = invertFacingDirection ? -baseDir : baseDir; // 오른쪽이 +1
@@ -234,59 +218,63 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
     }
 
     [PunRPC]
-    private void UseSmokeBombRPC(float power)
+    private void UseSmokeBombRPC(float angle, float power)
     {
         // 연막탄 설치/생성은 요청한 클라이언트(소유자)만 담당합니다.
         if (photonView.IsMine && !string.IsNullOrEmpty(bombPrefabName) && firePoint)
         {
-            // 연막 프리팹은 연막영역(SmokeArea) 컴포넌트를 포함하도록 구성하세요.
-            var go = PhotonNetwork.Instantiate(bombPrefabName, firePoint.position, Quaternion.identity);
+            // [수정] GroundBomb으로 취급하여 데미지와 지속 턴 정보를 넘겨줍니다.
+            int damage = Mathf.RoundToInt(Mathf.Lerp(20, 50, power)); // 파워에 따라 데미지 조절 (기존 로직 유지)
+            int turns = Mathf.RoundToInt(Mathf.Lerp(1, 3, angle / 90f)); // 각도에 따라 1~3턴 지속
 
-            // (선택) 던지는 물리 효과를 원하면 프리팹에 Rigidbody2D 를 넣고 여기에서 힘을 주는 로직을 추가하세요.
-            // 예: var rb = go.GetComponent<Rigidbody2D>(); if (rb) rb.AddForce(...);
+            // GroundBomb.cs가 InstantiationData에서 {damage, turns}를 받을 수 있도록 수정해야 합니다.
+            object[] instantiationData = { damage, turns };
+            PhotonNetwork.Instantiate(bombPrefabName, firePoint.position, Quaternion.identity, 0, instantiationData);
         }
     }
 
-    [PunRPC]
-    private void UseMeleeAttackRPC(float dirSign)
+    /// <summary>
+    /// 근접 공격 판정 및 데미지 적용 로직 (소유자 클라이언트에서만 실행)
+    /// </summary>
+    private void ApplyMeleeAttack(float angle, float power)
     {
-        // 근접 데미지 적용은 소유자(공격자)만 수행하도록 합니다.
         if (!photonView.IsMine) return;
-        if (firePoint == null) return;
 
-        // 앞쪽 중심 위치 계산
-        Vector2 center = (Vector2)firePoint.position + new Vector2(dirSign * meleeRange * 0.5f, 0f);
-        Collider2D[] hits = Physics2D.OverlapCircleAll(center, meleeRadius);
-        var damaged = new HashSet<GameObject>();
-        foreach (var col in hits)
+        // 공격 시점에 자신의 레이어를 확인하고 상대팀 레이어를 공격 대상으로 설정
+        int myLayer = gameObject.layer;
+        string myLayerName = LayerMask.LayerToName(myLayer);
+        LayerMask targetLayer = 0;
+
+        if (myLayerName == "BlueTeam")
         {
-            if (col == null) continue;
-            var go = col.gameObject;
-            if (go == gameObject) continue; // 자기 자신 무시
-            if (damaged.Contains(go)) continue;
-            damaged.Add(go);
-
-            // SendMessage를 통해 데미지 함수 호출(호환성 목적).
-            // 대상의 체력 스크립트가 TakeDamage(int) 등을 구현하고 있어야 실제로 피해가 들어갑니다.
-            try
-            {
-                // 연막 내 효과를 반영해서 들어가는 피해량을 계산
-                int finalDamage = meleeDamage;
-                float adjusted = SmokeArea.ModifyIncomingDamage(go, (float)finalDamage);
-                finalDamage = Mathf.Max(0, Mathf.RoundToInt(adjusted));
-
-                go.SendMessage("TakeDamage", finalDamage, SendMessageOptions.DontRequireReceiver);
-                // 디버그용 로그(필요시 활성화)
-                // Debug.Log($"Melee hit {go.name} for {finalDamage}");
-            }
-            catch
-            {
-                // SendMessage는 DontRequireReceiver 이므로 예외는 발생하지 않아야 합니다.
-            }
+            targetLayer = LayerMask.GetMask("RedTeam");
+        }
+        else if (myLayerName == "RedTeam")
+        {
+            targetLayer = LayerMask.GetMask("BlueTeam");
         }
 
-        // 근접 공격 사운드
-        photonView.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
+        // 각도와 파워에 따라 사거리와 데미지를 조절
+        float currentMeleeRange = Mathf.Lerp(minMeleeRange, maxMeleeRange, angle / 90f);
+        int currentMeleeDamage = Mathf.RoundToInt(Mathf.Lerp(minMeleeDamage, maxMeleeDamage, power));
+
+        // 캐릭터의 현재 방향에 따라 공격 판정 위치를 조정
+        Vector3 center = transform.position + new Vector3(
+            (transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
+
+        // 지정된 범위 내의 모든 Collider2D를 감지
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, currentMeleeRange, targetLayer);
+        var damaged = new HashSet<GameObject>();
+
+        foreach (var col in hits)
+        {
+            var enemyCombat = col.GetComponent<CharacterCombat>();
+            if (enemyCombat != null)
+            {
+                enemyCombat.RequestTakeDamage(currentMeleeDamage, photonView);
+            }
+        }
+        Debug.Log($"도적 기본 공격: {hits.Length}명의 적에게 {currentMeleeDamage} 데미지 적용 (사거리: {currentMeleeRange:F2}).");
     }
 
     private IEnumerator Co_Cooldown(float seconds)

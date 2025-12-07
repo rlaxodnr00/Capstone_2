@@ -174,10 +174,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   damage: 50
+  durationTurns: 2
   explosionRadius: 1
   armDelay: 0.1
-  lifeTime: 30
-  explosionPrefabName: 
+  explosionPrefabName: Dynamite_Multi
   installLayers:
     serializedVersion: 2
-    m_Bits: 8
+    m_Bits: 64
+  groundSnapMaxDistance: 5

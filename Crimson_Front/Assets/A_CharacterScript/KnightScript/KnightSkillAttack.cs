@@ -143,13 +143,13 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         if (isPendingAttackSkill) // 스킬 공격
         {
             var skillType = (KnightSkillType)pendingSkillIndex;
-            if (skillType == KnightSkillType.RushingSpear) pv.RPC(nameof(UseSpearRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower);
-            else if (skillType == KnightSkillType.IronWall) pv.RPC(nameof(UseIronWallRPC), RpcTarget.All, pendingPower);
+            if (skillType == KnightSkillType.RushingSpear) pv.RPC(nameof(UseSpearRPC), RpcTarget.All, dirSign, pendingAngle, pendingPower); // 파워는 데미지
+            else if (skillType == KnightSkillType.IronWall) pv.RPC(nameof(UseIronWallRPC), RpcTarget.All, pendingAngle, pendingPower); // 각도는 턴, 파워는 감소율
         }
         else // 기본 공격
         {
             // 근접 공격 판정은 공격을 시작한 클라이언트에서만 실행합니다.
-            ApplyMeleeAttack();
+            ApplyMeleeAttack(pendingAngle, pendingPower);
         }
 
         isAttackPending = false; // 발사 완료
@@ -233,29 +233,24 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             var go = PhotonNetwork.Instantiate(spearPrefabName, firePoint.position, firePoint.rotation);
             // [수정] 창 프리팹에 붙어있는 ArrowProjectile 스크립트를 가져옵니다.
             var proj = go.GetComponent<ArrowProjectile>(); 
-            if (proj != null)
-            {
-                proj.SetDamageMultiplier(power); // 창 피해량 스케일
-                proj.Launch(velocity, gameObject);
-            }
+            if (proj != null) proj.Launch(velocity, gameObject);
         }
     }
 
     // 파워 값에 따라 버프 지속시간이나 효과가 달라지도록 수정 가능
-    [PunRPC]
-    private void UseIronWallRPC(float power)
+    [PunRPC] // [수정] 각도(angle)와 파워(power)를 모두 받도록 변경
+    private void UseIronWallRPC(float angle, float power)
     {
         // (A) 비주얼: 방패(쉴드) 스왑
         weaponSwap?.SwapOnce(SkillVisual.Shield, revertDelay);
 
         // (B) 방어 버프는 소유자 클라이언트가 요청하여 모든 클라이언트에 동기화합니다.
         if (pv.IsMine && health != null)
-        {
-            float duration = Mathf.Lerp(3f, 8f, power); // 파워에 따라 3~8초 지속
-            float reduction = Mathf.Lerp(0.3f, 0.7f, power); // 파워에 따라 30%~70% 피해 감소
-            
-            // [수정] CharacterHealth에 추가한 RPC 호출 함수를 사용합니다.
-            health.RequestDamageReduction(reduction, duration);
+        { // [수정] 각도는 턴, 파워는 피해 감소율로 변환
+            int turns = Mathf.RoundToInt(Mathf.Lerp(1, 3, angle / 90f)); // 각도(0~90)에 따라 1~3턴 지속
+            float reduction = Mathf.Lerp(0.25f, 0.75f, power); // 파워(0~1)에 따라 25%~75% 피해 감소
+            // [수정] CharacterHealth에 새로 추가할 턴 기반 RPC 함수를 호출합니다.
+            health.RequestDamageReductionByTurn(reduction, turns);
         }
     }
 
@@ -326,11 +321,8 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     /// <summary>
     /// 근접 공격 판정 로직을 실행합니다.
     /// </summary>
-    private void ApplyMeleeAttack()
+    private void ApplyMeleeAttack(float angle, float power)
     {
-        // 피해량
-        float powerMul = Mathf.Max(0.01f, pendingPower == 0f ? 1f : pendingPower);
-        int damageToApply = Mathf.RoundToInt(meleeAttackDamage * powerMul);
         // [수정] 공격 시점에 자신의 레이어를 확인하고 상대팀 레이어를 공격 대상으로 설정합니다.
         // Start()에서 설정하면, 캐릭터의 레이어가 스폰 후 TeamManager에 의해 설정될 때,
         // Start()가 먼저 호출되어 잘못된 targetLayer를 설정할 수 있습니다.
@@ -347,12 +339,17 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             targetLayer = LayerMask.GetMask("BlueTeam");
         }
 
+        // [수정] 각도와 파워에 따라 사거리와 데미지를 조절합니다.
+        float currentMeleeAttackRange = Mathf.Lerp(1.0f, 2.5f, angle / 90f); // 각도(0~90)에 따라 사거리 1.0 ~ 2.5로 조절
+        int currentMeleeAttackDamage = Mathf.RoundToInt(Mathf.Lerp(15, 40, power)); // 파워(0~1)에 따라 데미지 15 ~ 40으로 조절
+
         // 캐릭터의 현재 방향에 따라 공격 판정 위치를 조정합니다.
         Vector3 center = transform.position + new Vector3(
             (transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
 
         // 지정된 범위 내의 모든 Collider2D를 감지합니다.
-        Collider2D[] hits = Physics2D.OverlapCircleAll(center, meleeAttackRange, targetLayer);
+        // [수정] 계산된 사거리를 사용합니다.
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, currentMeleeAttackRange, targetLayer);
 
         foreach (var c in hits)
         {
@@ -361,11 +358,10 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             if (enemyCombat != null)
             {
                 // RequestTakeDamage는 내부적으로 RPC를 호출하여 모든 클라이언트의 체력을 동기화합니다.
-                // meleeAttackDamage => damageToApply 로 교체
-                enemyCombat.RequestTakeDamage(damageToApply, pv);
+                enemyCombat.RequestTakeDamage(currentMeleeAttackDamage, pv);
             }
         }
-        Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {damageToApply} 데미지 적용.");
+        Debug.Log($"기사 기본 공격: {hits.Length}명의 적에게 {currentMeleeAttackDamage} 데미지 적용 (사거리: {currentMeleeAttackRange:F2}).");
     }
 
     private void PlaySound(AudioClip clip)

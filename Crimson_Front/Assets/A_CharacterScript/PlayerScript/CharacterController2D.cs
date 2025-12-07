@@ -170,6 +170,16 @@ public class CharacterController2D : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 이 컴포넌트가 비활성화될 때 호출됩니다. (경직 효과 등)
+    /// </summary>
+    private void OnDisable()
+    {
+        // 경직 상태가 되면 즉시 수평 속도를 0으로 만들어 움직임을 멈춥니다.
+        // 중력은 계속 적용되도록 y축 속도는 유지합니다.
+        if (rb != null) rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+    }
+
     void Update()
     {
         // [핵심 수정] 이 컨트롤러가 현재 조작 가능한 상태인지 확인합니다.

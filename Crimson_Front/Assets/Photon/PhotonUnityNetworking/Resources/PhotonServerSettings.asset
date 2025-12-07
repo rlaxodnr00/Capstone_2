@@ -87,6 +87,8 @@ MonoBehaviour:
   - UseSmokeBombRPC
   - RPC_PlayExplodeAndDestroy
   - RPC_RequestDetonate
+  - RPC_ReceiveDamage
+  - RPC_ApplyDamageReductionByTurn
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1
