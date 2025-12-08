@@ -183,36 +183,11 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 
         _lastFireTime = Time.time;
 
-        // 공격 종류 결정
-        // 기본 공격과 돌진창은 원거리, 철벽 방패는 근거리로 처리합니다.
-        bool isRanged;
-        if (isSkill)
-        {
-            _currentSkill = (KnightSkillType)skillIndex;
-            isRanged = IsRangedAttack(true, skillIndex);
-        }
-        else
-        {
-            isRanged = IsRangedAttack(false, -1);
-        }
-
-        float baseDir = transform.localScale.x < 0 ? 1f : -1f;
-        float dirSign = invertFacingDirection ? -baseDir : baseDir;
-
-        isWaitingForFlow = true;
-        // [수정] 콜백에서 직접 공격을 실행하는 대신, 수정된 ExecuteSkill/ExecuteBasicAttack을 호출하도록 변경합니다.
-        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
-        {
-            // AP 소모
-            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
-
-            // 공격/스킬 실행 (새로운 메서드 호출)
-            if (isSkill) ExecuteSkill(skillIndex, angle, power);
-            else ExecuteBasicAttack(angle, power);
-
-            isWaitingForFlow = false;
-            if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
-        });
+        // [수정] 이 메서드는 더 이상 AttackFlow를 시작하지 않습니다.
+        // SkillUIManager가 AttackFlow를 관리하고, 완료 시 ExecuteSkill(index, angle, power) 또는
+        // ExecuteBasicAttack(angle, power)을 직접 호출합니다.
+        // 따라서 이 메서드의 내용은 비워두거나, 필요한 경우 최소한의 상태 준비 로직만 남깁니다.
+        Debug.LogWarning("PerformAttack is called, but it should be handled by SkillUIManager.");
     }
 
     [PunRPC]
@@ -226,7 +201,7 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         {
             float rad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
-            Vector2 velocity = dir * (launchForce * Mathf.Clamp01(power));
+            Vector2 velocity = dir * launchForce;
 
             // [수정] PhotonNetwork.Instantiate를 사용하여 네트워크를 통해 투사체를 생성합니다.
             // 프리팹은 반드시 "Resources" 폴더 안에 있어야 합니다.

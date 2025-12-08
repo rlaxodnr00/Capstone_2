@@ -53,62 +53,6 @@ public class AttackFlowManager : MonoBehaviour
                 return;
             }
         }
-
-        // 각도 조절 단계
-        if (angleUI.gameObject.activeSelf)
-        {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0))
-            {
-                // 각도 확정 -> 파워 조절 단계로 전환
-                angleGauge.Pause();
-                angleUI.gameObject.SetActive(false);
-
-                ShowPowerUI();
-            }
-        }
-        // 파워 조절 단계
-        else if (powerUI.gameObject.activeSelf)
-        {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetMouseButtonDown(0))
-            {
-                // 파워 확정 -> 공격 실행
-                var judgment = powerGauge != null
-                    ? powerGauge.SampleJudgment()
-                    : new CFPowerUI.JudgmentResult { multiplier = 1f, label = "Default", color = Color.white };
-                float lockedPower = Mathf.Max(0.01f, judgment.multiplier);
-                float finalAngle = isRangedAttack ? angleGauge.GetCurrentAngleDeg() : 0f; // 근접 공격 시 각도는 0
-
-                // [수정] 공격 캐스팅 포인트를 RPC로 통해 모든 클라이언트에서 Casting 애니메이션을 실행합니다.
-                if (currentTargetPhotonView != null)
-                {
-                    // CharacterController2D에 추가된 RPC 함수를 호출합니다.
-                    currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All);
-                }
-
-                if (powerGauge != null)
-                {
-                    powerGauge.ShowResult(judgment);
-                }
-
-                onFlowComplete?.Invoke(finalAngle, lockedPower);
-
-                // 바는 숨기되 결과 텍스트는 유지
-                if (powerGauge != null)
-                {
-                    powerGauge.HideBarVisuals();
-                }
-
-                // 입력은 막고, 결과 표시 후 UI 정리
-                isFlowActive = false;
-                endFlowRoutine = StartCoroutine(Co_EndFlowAfterResult(powerGauge != null ? powerGauge.resultDisplaySeconds : 0.5f));
-            }
-        }
-
-        // 취소
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            EndFlow();
-        }
     }
 
     /// <summary>
@@ -152,6 +96,66 @@ public class AttackFlowManager : MonoBehaviour
         {
             ShowPowerUI();
         }
+    }
+
+    /// <summary>
+    /// [추가] UI의 "선택" 버튼에 연결할 메서드입니다.
+    /// </summary>
+    public void OnConfirmButton()
+    {
+        if (!isFlowActive) return;
+
+        // 각도 조절 단계에서 확정
+        if (angleUI.gameObject.activeSelf)
+        {
+            angleGauge.Pause();
+            angleUI.gameObject.SetActive(false);
+            ShowPowerUI();
+        }
+        // 파워 조절 단계에서 확정
+        else if (powerUI.gameObject.activeSelf)
+        {
+            // 파워 확정 -> 공격 실행
+            var judgment = powerGauge != null
+                ? powerGauge.SampleJudgment()
+                : new CFPowerUI.JudgmentResult { multiplier = 1f, label = "Default", color = Color.white };
+            float lockedPower = Mathf.Max(0.01f, judgment.multiplier);
+            float finalAngle = isRangedAttack ? angleGauge.GetCurrentAngleDeg() : 0f;
+
+            // 모든 클라이언트에서 Casting 애니메이션 실행
+            if (currentTargetPhotonView != null)
+            {
+                currentTargetPhotonView.RPC("PlayCastingAnimationRPC", RpcTarget.All);
+            }
+
+            if (powerGauge != null)
+            {
+                powerGauge.ShowResult(judgment);
+            }
+
+            onFlowComplete?.Invoke(finalAngle, lockedPower);
+
+            if (powerGauge != null)
+            {
+                powerGauge.HideBarVisuals();
+            }
+
+            // 입력 비활성화 및 결과 표시 후 UI 정리
+            isFlowActive = false;
+            if (endFlowRoutine != null) StopCoroutine(endFlowRoutine);
+            endFlowRoutine = StartCoroutine(Co_EndFlowAfterResult(powerGauge != null ? powerGauge.resultDisplaySeconds : 0.5f));
+        }
+    }
+
+    /// <summary>
+    /// [추가] UI의 "취소" 버튼에 연결할 메서드입니다.
+    /// </summary>
+    public void OnCancelButton()
+    {
+        if (!isFlowActive) return;
+
+        Debug.Log("공격 흐름이 취소되었습니다.");
+        EndFlow();
     }
 
     private void ShowAngleUI()
