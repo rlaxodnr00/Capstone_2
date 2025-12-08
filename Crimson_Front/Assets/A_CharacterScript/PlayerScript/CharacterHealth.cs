@@ -82,7 +82,9 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
         }
 
         // 사망 시 TurnManager에서 캐릭터를 제거하도록 이벤트 구독
-        OnDied += HandleCharacterDeath;
+        // BattleManager에서 SubscribeToCharacterDeathEvents() 로 구독하고 있으므로
+        // 중복 구독하지 않도록 주석 처리함
+        // OnDied += HandleCharacterDeath;
     }
 
     private void OnDestroy()
@@ -198,7 +200,7 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
     private void RPC_DisableCharacter()
     {
         // 이 RPC는 캐릭터 사망 시 모든 클라이언트에서 확실하게 비활성화하기 위해 호출됩니다.
-        gameObject.SetActive(false);
+        // gameObject.SetActive(false);
     }
 
     [PunRPC]
