@@ -162,29 +162,9 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             return;
         }
 
-        // 공격 종류 결정
-        bool isRanged = true; // 사제는 모든 공격이 원거리
-        if (isSkill)
-        {
-            // skillIndex를 PriestSkillType으로 변환
-            currentSkill = (PriestSkillType)skillIndex;
-            attackToPerform = (currentSkill == PriestSkillType.Fireball) ? AttackType.Fireball : AttackType.ChainLightning;
-        }
-        else
-        {
-            attackToPerform = AttackType.Basic;
-        }
-
-        isWaitingForFlow = true;
-        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
-        {
-            // AP 소모
-            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
-            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
-            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
-
-            isWaitingForFlow = false;
-        });
+        // [수정] 이 메서드는 더 이상 AttackFlow를 시작하지 않습니다.
+        // SkillUIManager가 AttackFlow를 관리하므로, 이 메서드의 내용은 비워둡니다.
+        Debug.LogWarning("PerformAttack is called, but it should be handled by SkillUIManager.");
     }
 
     public string[] GetSkillNames() => new[] { "파이어볼", "체인 라이트닝" };
@@ -212,14 +192,14 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
         if (string.IsNullOrEmpty(holyBoltPrefabName)) return;
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * shootForce;
         SpawnProjectile(holyBoltPrefabName, firePoint.position, v, 15); // 기본 공격 데미지 15
     }
 
     private void ApplyManualAimFireball(float angleDeg, float power, float dirSign)
     {
         if (string.IsNullOrEmpty(fireballPrefabName)) return;
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.0f * Mathf.Clamp01(power));
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.0f);
         SpawnProjectile(fireballPrefabName, firePoint.position, v, skillDamages[0]); // 파이어볼 데미지
     }
 
@@ -228,7 +208,7 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
         if (string.IsNullOrEmpty(chainPrefabName)) return;
 
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f * Mathf.Clamp01(power));
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.2f);
         SpawnProjectile(chainPrefabName, firePoint.position, v, skillDamages[1]); // 체인 라이트닝 데미지
     }
     private void PlaySound(AudioClip clip)

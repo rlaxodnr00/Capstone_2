@@ -607,7 +607,7 @@ MonoBehaviour:
   apBar: {fileID: 1469721952}
   battleUIController: {fileID: 1294558596}
   hideExtraButtons: 1
-  defaultCharacter: {fileID: 3239715779006114690}
+  defaultCharacter: {fileID: 2123796500}
 --- !u!4 &936102467
 Transform:
   m_ObjectHideFlags: 0
@@ -719,7 +719,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4000010300450076, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4000010300450076, guid: 7d908ba845b1044e6829ed5fb7c4be10, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1074,7 +1074,7 @@ Transform:
   m_GameObject: {fileID: 1523684088}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5, z: -10}
+  m_LocalPosition: {x: 0, y: 0, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1911,6 +1911,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2123796500 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 881674017507767383, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
+  m_PrefabInstance: {fileID: 5770539582029367178}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &593176348616948769
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2508,11 +2513,6 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 53130900293007426, guid: 4ae6799e681f39441963b9ce8322f1ac, type: 3}
   m_PrefabInstance: {fileID: 3010825305791494155}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &3239715779006114690 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3218704865887724718, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
-  m_PrefabInstance: {fileID: 7546783341111557142}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5770539582029367178
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2527,7 +2527,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -1325121457379281553, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
       propertyPath: ObservedComponents.Array.size
-      value: 0
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 416895940072396482, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2573,15 +2573,24 @@ PrefabInstance:
       propertyPath: m_Name
       value: Peasant
       objectReference: {fileID: 0}
+    - target: {fileID: 881674017507767383, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1982004269724295461, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
       propertyPath: joystick
       value: 
       objectReference: {fileID: 471921865}
+    - target: {fileID: 3786261802638380680, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.5
+      objectReference: {fileID: 0}
     - target: {fileID: 5720126703806501161, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
       propertyPath: billboardTarget
       value: 
       objectReference: {fileID: 1523684091}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 1712391831229185939, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -2924,7 +2933,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2052461545099848691, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 5
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2052461545099848691, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: m_LocalPosition.z
@@ -2964,7 +2973,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3218704865887724718, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9087570201318861792, guid: fbf905af9a243ca43ad8b2a931d5291a, type: 3}
       propertyPath: joystick

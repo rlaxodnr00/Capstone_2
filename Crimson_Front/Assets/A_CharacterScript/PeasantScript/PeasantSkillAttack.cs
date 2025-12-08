@@ -130,6 +130,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         } else // 기본 공격
         {
             pv.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
+            // 사운드는 WaitForAttackAnimationAndFire에서 RPC로 재생됩니다.
             ApplyManualAimBasic(pendingAngle, pendingPower, dir);
         }
 
@@ -163,29 +164,11 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
             return;
         }
 
-        // 공격 종류 결정
-        bool isRanged = true; // 농부는 모든 공격이 원거리
-        if (isSkill)
-        {
-            // skillIndex를 PeasantSkillType으로 변환
-            currentSkill = (PeasantSkillType)skillIndex;
-            attackToPerform = (currentSkill == PeasantSkillType.MultiShot) ? AttackType.MultiShot : AttackType.SnipeShot;
-        }
-        else
-        {
-            attackToPerform = AttackType.Basic;
-        }
-
-        isWaitingForFlow = true;
-        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
-        {
-            // AP 소모
-            // [수정] AP 소모는 SkillUIManager에서 처리하므로 여기서는 제거합니다.
-            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
-            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
-
-            isWaitingForFlow = false;
-        });
+        // [수정] 이 메서드는 더 이상 AttackFlow를 시작하지 않습니다.
+        // SkillUIManager가 AttackFlow를 관리하고, 완료 시 ExecuteSkill(index, angle, power) 또는
+        // ExecuteBasicAttack(angle, power)을 직접 호출합니다.
+        // 따라서 이 메서드의 내용은 비워두거나, 필요한 경우 최소한의 상태 준비 로직만 남깁니다.
+        Debug.LogWarning("PerformAttack is called, but it should be handled by SkillUIManager.");
     }
 
     public string[] GetSkillNames() => new[] { "다발 화살", "저격 화살" };
@@ -211,14 +194,14 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     /// <summary>각도/파워/방향을 수동 적용해 기본 한 발</summary>
     private void ApplyManualAimBasic(float angleDeg, float power, float dirSign)
     {
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * shootForce;
         SpawnArrow(v, ArrowType.Normal);
     }
 
     /// <summary>각도/파워/방향을 수동 적용해 평행 3줄 발사</summary>
     private void ApplyManualAimParallel(float angleDeg, float power, float dirSign)
     {
-        Vector2 baseV = DirFromAngle(angleDeg, dirSign) * (shootForce * Mathf.Clamp01(power));
+        Vector2 baseV = DirFromAngle(angleDeg, dirSign) * shootForce;
  
         // [수정] firePoint의 로컬 좌표 기준 오프셋을 계산하고 월드 좌표로 변환합니다.
         Vector3 centerPos = firePoint.position;
@@ -233,7 +216,7 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
     /// <summary>각도/파워/방향을 수동 적용해 저격 한 발(직선 강조)</summary>
     private void ApplyManualAimSnipe(float angleDeg, float power, float dirSign)
     {
-        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.6f * Mathf.Clamp01(power));
+        Vector2 v = DirFromAngle(angleDeg, dirSign) * (shootForce * 1.6f);
         SpawnArrow(v, ArrowType.Snipe);
     }
 
@@ -295,6 +278,16 @@ public class PeasantSkillAttack : MonoBehaviour, ICharacterSkill
         while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
             yield return null;
+        }
+
+        // [수정] 사운드 재생 시점을 'attack' 애니메이션 시작 지점으로 변경하고 RPC로 호출합니다.
+        if (isPendingAttackSkill)
+        {
+            pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
+        }
+        else
+        {
+            pv.RPC(nameof(PlayBasicAttackSoundRPC), RpcTarget.All);
         }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.

@@ -179,22 +179,9 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
 
         _lastFireTime = Time.time;
 
-        // 공격 종류 결정
-        bool isRanged = IsRangedAttack(isSkill, skillIndex); // [수정] 항상 true
-
-        float baseDir = transform.localScale.x < 0 ? 1f : -1f;
-        float dirSign = invertFacingDirection ? -baseDir : baseDir; // 오른쪽이 +1
-
-        isWaitingForFlow = true;
-        AttackFlowManager.Instance.StartFlow(this, transform, isRanged, (angle, power) =>
-        {
-            // AP 소모는 외부 핸들링(예: SkillUIManager)에서 처리한다고 가정
-            if (isSkill) ExecuteSkill(skillIndex, angle, power); // 공격 정보 저장
-            else ExecuteBasicAttack(angle, power); // 공격 정보 저장
-
-            isWaitingForFlow = false;
-            if (skillCooldown > 0f) StartCoroutine(Co_Cooldown(skillCooldown));
-        });
+        // [수정] 이 메서드는 더 이상 AttackFlow를 시작하지 않습니다.
+        // SkillUIManager가 AttackFlow를 관리하므로, 이 메서드의 내용은 비워둡니다.
+        Debug.LogWarning("PerformAttack is called, but it should be handled by SkillUIManager.");
     }
 
     [PunRPC]
@@ -205,7 +192,7 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
         {
             float rad = angleDeg * Mathf.Deg2Rad;
             Vector2 dir = new Vector2(Mathf.Cos(rad) * dirSign, Mathf.Sin(rad));
-            Vector2 velocity = dir * (daggerLaunchForce * Mathf.Clamp01(power));
+            Vector2 velocity = dir * daggerLaunchForce;
 
             var go = PhotonNetwork.Instantiate(daggerPrefabName, firePoint.position, firePoint.rotation);
             var rb = go.GetComponent<Rigidbody2D>();
