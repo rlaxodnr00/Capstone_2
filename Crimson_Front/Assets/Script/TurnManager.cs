@@ -360,7 +360,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         }
 
         // 턴 미리보기 정보 생성 (대기열 5개 표시)
-        List<TurnPreviewData> turnPreviewList = timelineCalculator.GetTurnPreview(nextTurnViewID, 5);
+        List<TurnPreviewData> turnPreviewList = timelineCalculator.GetTurnPreview(nextTurnViewID, 6);
 
         // 턴 전파
         BroadcastCurrentTurn(view.gameObject, view, turnPreviewList);
@@ -823,7 +823,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         if (timelineCalculator == null) return;
 
         int currentActorID = currentTurnViewId > 0 ? currentTurnViewId : -1;
-        List<TurnPreviewData> updatedPreviewList = timelineCalculator.GetTurnPreview(currentActorID, 5);
+        List<TurnPreviewData> updatedPreviewList = timelineCalculator.GetTurnPreview(currentActorID, 6);
         string serializedPreview = SerializeTurnPreview(updatedPreviewList);
         
         // 라운드 정보도 함께 업데이트

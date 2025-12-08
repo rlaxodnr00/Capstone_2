@@ -99,7 +99,7 @@ public class TimelineCalculator
         {
             // PhotonView 컴포넌트에서 ViewID 가져오기
             int viewID = -1;
-            if (characterData.CharacterObject == null)
+            if (characterData.CharacterObject != null)
             {
                 var pv = characterData.CharacterObject.GetComponent<PhotonView>();
                 if (pv != null) viewID = pv.ViewID;
@@ -161,10 +161,11 @@ public class TimelineCalculator
     /// </summary>
     /// <param name="currentActorID">방금 턴을 잡은(행동 중인) 캐릭터의 ID</param>
     /// <param name="queueCount">대기열에 표시할 개수 (현재 턴 제외)</param>
-    public List<TurnPreviewData> GetTurnPreview(int currentActorID, int queueCount = 5)
+    public List<TurnPreviewData> GetTurnPreview(int currentActorID, int queueCount = 6)
     {
         // 결과를 담을 임시 리스트
         List<TurnPreviewData> previewList = new List<TurnPreviewData>();
+        float baseClock = globalClock;
 
         // 1. [현재 캐릭터]를 0번 인덱스에 수동으로 추가 (ActionValue = 0)
         // (GetNextTurnCharacterID에서 이미 뒤로 밀려났지만, UI상으론 지금 행동 중이므로 0으로 표시)
@@ -189,74 +190,79 @@ public class TimelineCalculator
             }
         }
 
-        // 2. [대기열 캐릭터들] 계산해서 추가 (ActionValue가 작은 순서대로만)
-        // 사망한 캐릭터는 필터링 (PhotonView가 존재하고 활성화되어 있는지 확인)
-        List<TurnPreviewData> characterList = new List<TurnPreviewData>();
-        foreach (var entry in timeline)
+        // 2. [대기열 캐릭터들]을 시뮬레이션 기반으로 계산해 queueCount를 보장
+        List<TurnPreviewData> futureTurns = new List<TurnPreviewData>();
+        List<TurnEntry> tempTimeline = CloneTimelineEntries();
+        int safetyCounter = 0;
+        const int maxSafetyIterations = 500;
+
+        while (futureTurns.Count < queueCount && tempTimeline.Count > 0 && safetyCounter++ < maxSafetyIterations)
         {
-            // 사망한 캐릭터는 PhotonView가 없거나 비활성화되어 있으므로 필터링
-            PhotonView view = PhotonView.Find(entry.CharacterID);
-            if (view == null || view.gameObject == null) continue;
-            
-            // CharacterHealth를 확인하여 사망 여부 체크
+            tempTimeline.Sort(CompareTurnEntries);
+            TurnEntry next = tempTimeline[0];
+            tempTimeline.RemoveAt(0);
+
+            PhotonView view = PhotonView.Find(next.CharacterID);
+            if (view == null || view.gameObject == null)
+            {
+                continue; // 유효하지 않은 엔트리는 버리고 계속 진행
+            }
+
             CharacterHealth health = view.GetComponent<CharacterHealth>();
-            if (health != null && health.IsDead()) continue;
-            
-            float av = Mathf.Max(0f, entry.ActionTime - globalClock);
-            
-            characterList.Add(new TurnPreviewData
+            if (health != null && health.IsDead())
+            {
+                continue; // 사망자는 건너뜀
+            }
+
+            float av = Mathf.Max(0f, next.ActionTime - baseClock);
+            futureTurns.Add(new TurnPreviewData
             {
                 Type = TurnPreviewData.SlotType.Character,
-                ViewID = entry.CharacterID,
+                ViewID = next.CharacterID,
                 ActionValue = av,
                 IsMyTurn = false
             });
+
+            // 다음 사이클을 위해 시간 진행 및 재삽입
+            float nextClock = next.ActionTime;
+            next.LastTurnTime = nextClock;
+            next.ActionTime = nextClock + next.CalculateActionCost();
+            tempTimeline.Add(next);
         }
 
-        // 3. 예약된 이벤트 추가
+        // 3. 예약된 이벤트 추가 (기준 시점은 baseClock)
+        List<TurnPreviewData> eventEntries = new List<TurnPreviewData>();
         foreach (var evt in scheduledEvents)
         {
-            int round = evt.RoundNumber; // 예: 3라운드
-            string id = evt.EventID; // 예: "Lightning"
+            float eventTime = (evt.RoundNumber - 1) * ROUND_DURATION;
+            if (eventTime <= baseClock) continue;
 
-            // 라운드를 '시간'으로 변환 (1라운드 = 100시간)
-            // 3라운드 시작 시점 = 200 (0~99:1R, 100~199:2R, 200~:3R)
-            float eventTime = (round - 1) * ROUND_DURATION; 
+            float eventAV = eventTime - baseClock;
 
-            // 이미 지나간 이벤트는 표시 안 함
-            if (eventTime <= globalClock) continue;
-
-            float eventAV = eventTime - globalClock;
-
-            characterList.Add(new TurnPreviewData
+            eventEntries.Add(new TurnPreviewData
             {
                 Type = TurnPreviewData.SlotType.BattleEvent,
                 ViewID = -1,
-                ActionValue = eventAV, // 남은 시간 표시
-                EventID = id,
+                ActionValue = eventAV,
+                EventID = evt.EventID,
                 IsMyTurn = false
             });
         }
 
-        // 4. [정렬] ActionValue(남은 시간)가 작은 순서대로 정렬하여 다음 턴에 올 항목들만 선택
-        // 사망한 캐릭터는 이미 필터링되었으므로, 살아있는 캐릭터와 이벤트만 포함됨
-        var sortedFuture = characterList.OrderBy(x => x.ActionValue)
-                                       .Take(queueCount) // 대기열 개수만큼만 가져옴
-                                       .ToList();
-        
-        // 살아있는 캐릭터가 queueCount보다 적을 수 있음 (정상적인 동작)
-        // 이 경우 슬롯은 채워진 만큼만 표시되고 나머지는 비워짐
+        // 4. 대기열과 이벤트를 합쳐 ActionValue 순으로 정렬 후 queueCount만큼 선택
+        var combinedFuture = futureTurns
+            .Concat(eventEntries)
+            .OrderBy(x => x.ActionValue)
+            .Take(queueCount)
+            .ToList();
 
         // 5. 현재 턴과 대기열 합치기
         List<TurnPreviewData> finalResult = new List<TurnPreviewData>();
-        
-        // 현재 턴 캐릭터가 존재하면 추가 (사망한 경우 제외됨)
         if (previewList.Count > 0)
         {
             finalResult.Add(previewList[0]); // 현재 턴 캐릭터
         }
-        
-        finalResult.AddRange(sortedFuture); // 다음 턴 예측 (ActionValue 작은 순서대로)
+        finalResult.AddRange(combinedFuture); // 다음 턴 예측 (ActionValue 작은 순서대로)
 
         return finalResult;
     }
@@ -348,14 +354,7 @@ public class TimelineCalculator
 
     private void SortTimeline()
     {
-        timeline.Sort((a, b) => 
-        {
-            int timeCompare = a.ActionTime.CompareTo(b.ActionTime);
-            if (timeCompare == 0){
-                return a.UniqueViewID.CompareTo(b.UniqueViewID);
-            }
-            return timeCompare;
-        });
+        timeline.Sort(CompareTurnEntries);
     }
 
     private void ShuffleList<T>(List<T> list)
@@ -367,5 +366,32 @@ public class TimelineCalculator
             int k = rng.Next(0, n + 1);
             (list[k], list[n]) = (list[n], list[k]);
         }
+    }
+
+    private List<TurnEntry> CloneTimelineEntries()
+    {
+        var clone = new List<TurnEntry>(timeline.Count);
+        foreach (var entry in timeline)
+        {
+            clone.Add(new TurnEntry
+            {
+                CharacterID = entry.CharacterID,
+                UniqueViewID = entry.UniqueViewID,
+                CharacterSpeed = entry.CharacterSpeed,
+                LastTurnTime = entry.LastTurnTime,
+                ActionTime = entry.ActionTime
+            });
+        }
+        return clone;
+    }
+
+    private int CompareTurnEntries(TurnEntry a, TurnEntry b)
+    {
+        int timeCompare = a.ActionTime.CompareTo(b.ActionTime);
+        if (timeCompare == 0)
+        {
+            return a.UniqueViewID.CompareTo(b.UniqueViewID);
+        }
+        return timeCompare;
     }
 }
