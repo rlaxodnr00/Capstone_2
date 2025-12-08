@@ -71,6 +71,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public event Action<int> OnTurnNumberChanged;
     public event Action<List<TurnPreviewData>> OnTurnPreviewUpdated; // 턴 미리보기 UI 갱신 이벤트
     public event Action<GameResult> OnGameEnded; // 게임 종료 이벤트
+    public event Action<GameObject> OnTurnEnded; // [NEW] 턴 종료 이벤트
 
     // 턴 계산 및 게임 상태 변수
     private double currentTurnEndTime = -1;
@@ -621,7 +622,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         if (!PhotonNetwork.IsMasterClient) return;
         currentTurnEndTime = -1;
         NotifyTimerChanged();
-        StartNextTurn();
+        FinishCurrentTurnAndProceed();
     }
 
     public void RequestEndTurn()
@@ -642,6 +643,13 @@ public class TurnManager : MonoBehaviourPunCallbacks
     public PhotonView GetCurrentTurnView() => currentTurnView;
     public bool IsCurrentTurn(PhotonView view) => view != null && currentTurnView != null && view.ViewID == currentTurnViewId;
     public bool IsCurrentTurn(GameObject character) => character != null && IsCurrentTurn(character.GetComponent<PhotonView>());
+
+    private void FinishCurrentTurnAndProceed()
+    {
+        var endedCharacter = currentTurnCharacter;
+        OnTurnEnded?.Invoke(endedCharacter);
+        StartNextTurn();
+    }
 
     public override void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged)
     {
@@ -785,7 +793,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
         {
             currentTurnEndTime = -1;
             NotifyTimerChanged();
-            StartNextTurn();
+            FinishCurrentTurnAndProceed();
         }
     }
 
