@@ -170,6 +170,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         {
             TurnManager.Instance.OnGameEnded += HandleGameEnd;
             TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
         }
         else
         {
@@ -191,6 +192,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
 
             // 구독 해제
             TurnManager.Instance.OnTurnPreviewUpdated -= UpdateTurnListUI;
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
         }
 
         if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
@@ -422,6 +424,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     // [추가됨] 행동 서열 UI 이벤트 구독
     TurnManager.Instance.OnTurnPreviewUpdated -= UpdateTurnListUI;
     TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
+    TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+    TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
 
     Debug.Log("[CF_BattleUIController] TurnManager 이벤트 구독 완료!");
     }
@@ -603,6 +607,12 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
         }
 
         manager.ToggleCameraOverview();
+    }
+
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        if (isGameEnded) return;
+        SetState(BattleUIState.Main);
     }
 
     #region 게임 종료 처리
