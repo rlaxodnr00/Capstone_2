@@ -89,6 +89,9 @@ MonoBehaviour:
   - RPC_RequestDetonate
   - RPC_ReceiveDamage
   - RPC_ApplyDamageReductionByTurn
+  - UseDestructionHammerRPC
+  - UseFrontlineChargeRPC
+  - ExplodeRPC
   DisableAutoOpenWizard: 1
   ShowSettings: 0
   DevRegionSetOnce: 1

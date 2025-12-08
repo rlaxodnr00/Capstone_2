@@ -172,6 +172,14 @@ public class CharacterHealth : MonoBehaviour, IPunObservable, IBattleActor
         bool wasAlive = currentHP > 0;
         currentHP = newHP;
         OnHealthChanged?.Invoke(damageTaken, currentHP, maxHP);
+
+        // Enemy.cs가 없는 경우에만 DamageTextHandler를 직접 호출
+        if (GetComponent<Enemy>() == null)
+        {
+            var damageTextHandler = GetComponent<DamageTextHandler>();
+            if (damageTextHandler != null && damageTaken > 0)
+                damageTextHandler.ShowDamageText(damageTaken);
+        }
         
         // 체력이 0 이하가 되어 사망했을 때 OnDied 이벤트 호출 및 사망 모션 재생
         if (wasAlive && currentHP <= 0)
