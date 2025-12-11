@@ -28,12 +28,40 @@ public class CharacterCombat : MonoBehaviour
         controller = GetComponent<CharacterController2D>();
     }
 
+    private void OnEnable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+        }
+    }
+
     // ==== 외부(애니/SMB)에서 호출 ====
     public void SetCasting(bool value)
     {
         isCasting = value;
         // 필요하면 애니 파라미터도 함께 세팅
         anim.SetCastingFlag(value);
+    }
+
+    public void CancelCasting()
+    {
+        if (!isCasting) return;
+        isCasting = false;
+        anim.SetCastingFlag(false);
+    }
+
+    public bool IsCurrentTurnOwner()
+    {
+        return TurnManager.Instance == null || pv == null || TurnManager.Instance.IsCurrentTurn(pv);
     }
 
     /// <summary>
@@ -96,5 +124,14 @@ public class CharacterCombat : MonoBehaviour
         yield return new WaitForSeconds(duration);
         // 지정된 시간이 지나면 다시 활성화합니다.
         controller.enabled = true;
+    }
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        if (endedCharacter == null) return;
+        var endedView = endedCharacter.GetComponent<PhotonView>();
+        if (endedCharacter == gameObject || (endedView != null && pv != null && endedView.ViewID == pv.ViewID))
+        {
+            CancelCasting();
+        }
     }
 }

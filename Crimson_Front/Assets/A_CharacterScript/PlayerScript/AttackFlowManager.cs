@@ -11,6 +11,7 @@ public class AttackFlowManager : MonoBehaviour
     public AngleGaugeAuto angleGauge;
     public FollowWorldTargetUI_Overlay powerUI;
     public CFPowerUI powerGauge;
+    [SerializeField] private CF_BattleUIController battleUIController;
 
     [Header("상태")]
     private bool isFlowActive = false;
@@ -36,11 +37,38 @@ public class AttackFlowManager : MonoBehaviour
         }
         Instance = this;
         HideAllUI();
+
+        if (battleUIController == null)
+        {
+            battleUIController = FindFirstObjectByType<CF_BattleUIController>();
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+        }
     }
 
     private void Update()
     {
         if (!isFlowActive) return;
+
+        if (ShouldCancelFlow())
+        {
+            EndFlow();
+            return;
+        }
 
         // [추가] 미니게임 진행 중 AP가 부족해졌는지 체크
         if (currentCharacterAP != null && requiredAP > 0)
@@ -55,6 +83,18 @@ public class AttackFlowManager : MonoBehaviour
         }
     }
 
+    private bool ShouldCancelFlow()
+    {
+        bool selecting =
+            (angleUI != null && angleUI.gameObject.activeSelf) ||
+            (powerUI != null && powerUI.gameObject.activeSelf);
+        if (!selecting) return false;
+        if (TurnManager.Instance == null) return false;
+        if (!TurnManager.Instance.IsLocalPlayersTurn()) return true;
+        if (currentTargetPhotonView != null && !TurnManager.Instance.IsCurrentTurn(currentTargetPhotonView)) return true;
+        return false;
+    }
+
     /// <summary>
     /// 공격 흐름을 시작합니다.
     /// </summary>
@@ -67,6 +107,17 @@ public class AttackFlowManager : MonoBehaviour
     public void StartFlow(ICharacterSkill skillController, Transform target, bool isRanged, UnityAction<float, float> onComplete, CharacterAP characterAP = null, int apCost = 0)
     {
         if (isFlowActive) return;
+
+        if (TurnManager.Instance != null)
+        {
+            if (!TurnManager.Instance.IsLocalPlayersTurn()) return;
+
+            var targetPv = target != null ? target.GetComponent<PhotonView>() : null;
+            if (targetPv != null && !TurnManager.Instance.IsCurrentTurn(targetPv))
+            {
+                return;
+            }
+        }
 
         if (endFlowRoutine != null)
         {
@@ -177,6 +228,28 @@ public class AttackFlowManager : MonoBehaviour
         }
     }
 
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        if (!isFlowActive) return;
+
+        bool selecting =
+            (angleUI != null && angleUI.gameObject.activeSelf) ||
+            (powerUI != null && powerUI.gameObject.activeSelf);
+        if (!selecting) return;
+
+        if (endedCharacter == null || currentTargetPhotonView == null)
+        {
+            EndFlow();
+            return;
+        }
+
+        var endedView = endedCharacter.GetComponent<PhotonView>();
+        if (endedView != null && endedView.ViewID == currentTargetPhotonView.ViewID)
+        {
+            EndFlow();
+        }
+    }
+
     private void EndFlow()
     {
         isFlowActive = false;
@@ -195,6 +268,15 @@ public class AttackFlowManager : MonoBehaviour
         // [추가] AP 체크 관련 정보 초기화
         currentCharacterAP = null;
         requiredAP = 0;
+
+        if (battleUIController == null)
+        {
+            battleUIController = FindFirstObjectByType<CF_BattleUIController>();
+        }
+        if (battleUIController != null)
+        {
+            battleUIController.SetState(BattleUIState.Main);
+        }
     }
 
     private void HideAllUI()

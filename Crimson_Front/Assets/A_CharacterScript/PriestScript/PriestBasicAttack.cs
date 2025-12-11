@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using Photon.Pun;
 
 // 미사용 수정 안함
 
@@ -19,12 +20,14 @@ public class PriestBasicAttack : MonoBehaviour
 
     CharacterCombat combat;
     CharacterAnimation anim;
+    PhotonView pv;
     Coroutine castCoroutine;
 
     void Awake()
     {
         combat = GetComponent<CharacterCombat>();
         anim = GetComponent<CharacterAnimation>();
+        pv = GetComponent<PhotonView>();
     }
 
     // PlayerAttackInput(또는 애니 State 진입)에서 호출: 캐스팅 시작
@@ -55,6 +58,12 @@ public class PriestBasicAttack : MonoBehaviour
     // 애니메이션 이벤트(캐스팅 애니 종료)에 연결하세요.
     public void OnCastingComplete()
     {
+        if (!IsMyTurn())
+        {
+            combat.CancelCasting();
+            castCoroutine = null;
+            return;
+        }
         // Attack 애니메이션 재생 트리거
         anim.SetAttack();
 
@@ -66,6 +75,8 @@ public class PriestBasicAttack : MonoBehaviour
     // 애니메이션 이벤트(Attack 히트 프레임)에 연결하세요.
     public void OnAttackHit()
     {
+        if (!IsMyTurn()) return;
+
         Vector3 center = transform.position + new Vector3(
             (transform.localScale.x < 0 ? -hitOffset.x : hitOffset.x), hitOffset.y, 0f);
 
@@ -91,11 +102,23 @@ public class PriestBasicAttack : MonoBehaviour
     // 애니메이션 이벤트(Attack 종료 프레임)에 연결하세요.
     public void OnAttackEnd()
     {
+        if (!IsMyTurn())
+        {
+            castCoroutine = null;
+            return;
+        }
         // 캐스팅 상태 해제 -> 이동/입력 허용
         combat.SetCasting(false);
         anim.SetCastingFlag(false);
 
         castCoroutine = null;
+    }
+
+    private bool IsMyTurn()
+    {
+        if (combat != null) return combat.IsCurrentTurnOwner();
+        if (TurnManager.Instance == null || pv == null) return true;
+        return TurnManager.Instance.IsCurrentTurn(pv);
     }
 
     void OnDrawGizmosSelected()
