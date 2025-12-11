@@ -24,12 +24,13 @@ public class TimelineCalculator
         public float LastTurnTime;   // 출발 시간
         public float ActionTime;     // 도착 시간 (Last + Cost)
 
-        // 행동 코스트 계산
-        // "100속도 = 1턴", 1라운드(100) 기준이라면
-        // 10000 / 100 = 100(시간). 즉 1라운드에 1번 행동함.
+        // 행동 코스트(AC) 계산
+        // 공식: AC = (게임 총 속도) / (캐릭터 속도)
+        // 예: 속도 100인 캐릭터의 AC = 30000 / 100 = 300
+        //     1라운드(100AC) 동안 약 0.33번 행동 (300AC 소모)
         public float CalculateActionCost()
         {
-            const float ACTION_COST_BASE = 30000f; 
+            const float ACTION_COST_BASE = 30000f; // 게임 총 속도
             if (CharacterSpeed <= 0) return 99999f;
             return ACTION_COST_BASE / CharacterSpeed;
         }
@@ -44,8 +45,8 @@ public class TimelineCalculator
     private List<ScheduledEventEntry> scheduledEvents = new List<ScheduledEventEntry>();
 
     // --- 설정값 ---
-    private const float ROUND_DURATION = 100f; // 100 시간이 1라운드
-    private const float GAME_END_TIME = 2000f; // 20라운드 * 100 = 2000 (게임 종료 시점)
+    private const float ROUND_DURATION = 100f; // 100AC = 1라운드
+    private const float GAME_END_TIME = 2000f; // 20라운드 * 100AC = 2000AC (게임 종료 시점)
 
     // --- 상태 변수 ---
     private List<TurnEntry> timeline = new List<TurnEntry>();
@@ -134,19 +135,20 @@ public class TimelineCalculator
 
     /// <summary>
     /// 다음 턴을 잡을 캐릭터 ID를 반환하고, 시간을 진행시킵니다.
+    /// 턴 종료 시 현재 캐릭터 속도로 AC를 재계산하여 다음 턴 시간을 설정합니다.
     /// </summary>
     public int GetNextTurnCharacterID()
     {
         if (timeline.Count == 0) return -1;
 
-        // 1. 가장 앞에 있는(시간이 제일 빠른) 녀석을 꺼냄
+        // 1. 가장 앞에 있는(AC가 가장 작은) 캐릭터를 선택
         TurnEntry currentTurn = timeline[0];
         timeline.RemoveAt(0);
 
-        // 2. 현재 시간을 이 녀석의 도착 시간으로 동기화
+        // 2. 현재 시간(globalClock)을 이 캐릭터의 도착 시간(ActionTime)으로 동기화
         globalClock = currentTurn.ActionTime;
 
-        // 3. 이 녀석을 다음 턴 위치로 보냄 (재삽입)
+        // 3. 턴 종료 후 다음 턴을 위해 현재 캐릭터 속도로 AC 재계산
         currentTurn.LastTurnTime = globalClock;
         currentTurn.ActionTime = globalClock + currentTurn.CalculateActionCost();
 
