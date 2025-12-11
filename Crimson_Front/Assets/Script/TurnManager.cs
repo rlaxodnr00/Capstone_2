@@ -743,6 +743,7 @@ public class TurnManager : MonoBehaviourPunCallbacks
     {
         currentTurnView = view;
         currentTurnCharacter = view.gameObject;
+        TryRegenerateTurnAP(currentTurnCharacter);
         OnTurnStarted?.Invoke(currentTurnCharacter);
         NotifyTimerChanged();
     }
@@ -768,6 +769,15 @@ public class TurnManager : MonoBehaviourPunCallbacks
         currentTurnEndTime = endTime;
         nextTimerBroadcastTime = 0f;
         NotifyTimerChanged();
+    }
+
+    // 현재 턴 캐릭터의 AP를 턴 시작 시 회복
+    private void TryRegenerateTurnAP(GameObject character)
+    {
+        if (character == null) return;
+        var characterAP = character.GetComponent<CharacterAP>();
+        if (characterAP == null) return;
+        characterAP.RegenerateAPPerTurn();
     }
 
     private void Update()
