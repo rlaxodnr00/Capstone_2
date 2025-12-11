@@ -560,11 +560,9 @@ GameObject:
   - component: {fileID: 1521470900364149627}
   - component: {fileID: -2426449764157624160}
   - component: {fileID: -3116106604253206500}
-  - component: {fileID: -3175266738683373274}
   - component: {fileID: -735504001606384050}
   - component: {fileID: 6756009080637358826}
   - component: {fileID: 6879570267716844196}
-  - component: {fileID: -3586315254002165685}
   m_Layer: 0
   m_Name: Thief
   m_TagString: Untagged
@@ -722,6 +720,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f2ccf828dc0e4249a61a1ce161f6956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  stunDuration: 0.4
 --- !u!114 &9087570201318861792
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -788,9 +787,11 @@ MonoBehaviour:
   invertFacingDirection: 0
   skillCooldown: 3
   minFireInterval: 0.1
-  meleeDamage: 25
-  meleeRange: 1.2
-  meleeRadius: 0.6
+  minMeleeDamage: 15
+  maxMeleeDamage: 40
+  minMeleeRange: 1
+  maxMeleeRange: 2.5
+  meleeHitOffset: {x: 0.7, y: 0}
   basicAttackIcon: {fileID: 21300000, guid: 5961c0828da34574a82ac84dd564d5f7, type: 3}
   skillIcons:
   - {fileID: 21300000, guid: ea8fd5f50bd970e4e8268616008643a6, type: 3}
@@ -909,20 +910,6 @@ MonoBehaviour:
   m_SynchronizeLayers:
   - SynchronizeType: 0
     LayerIndex: 0
---- !u!114 &-3175266738683373274
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3218704865887724718}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23fb423756265d409eccd797ef0114b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  rangedThreshold: 3
-  firePoint: {fileID: 0}
 --- !u!114 &-735504001606384050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -969,18 +956,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   redTeamLayerName: RedTeam
   blueTeamLayerName: BlueTeam
---- !u!114 &-3586315254002165685
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3218704865887724718}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73830a7c5d048644e9a6b315c200e068, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &3331551130040071478
 GameObject:
   m_ObjectHideFlags: 0

@@ -81,11 +81,7 @@ public class CharacterController2D : MonoBehaviour
 
     private void Start()
     {
-        // [수정] 조이스틱 자동 바인딩을 Start로 이동하여 다른 오브젝트가 초기화될 시간을 줍니다.
-        if (joystick == null)
-        {
-            joystick = FindFirstObjectByType<CF_Joystick>();
-        }
+        // [수정] 조이스틱 자동 바인딩을 Update의 IsMine 체크 이후로 이동하여 다른 플레이어의 캐릭터에 할당되는 것을 방지합니다.
     }
 
     //상대방 캐릭터 밀리지 않게(유저 간 위치 불일치 방지용)
@@ -206,6 +202,12 @@ public class CharacterController2D : MonoBehaviour
             return;
         }
 
+        // [추가] 내 캐릭터의 턴일 때, 조이스틱이 아직 할당되지 않았다면 찾아서 할당합니다.
+        if (joystick == null)
+        {
+            joystick = FindFirstObjectByType<CF_Joystick>();
+        }
+
         // 1) 바닥 판정/타이머
         bool grounded = IsGroundedRobust();
 
@@ -245,7 +247,6 @@ public class CharacterController2D : MonoBehaviour
         }
 
         // 키보드 입력이 없을 경우에만 조이스틱 입력을 받습니다.
-        if (joystick == null) joystick = FindFirstObjectByType<CF_Joystick>();
         if (moveInput == 0f && joystick != null)
         {
             moveInput = joystick.Horizontal();

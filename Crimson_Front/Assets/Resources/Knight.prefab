@@ -906,11 +906,9 @@ GameObject:
   - component: {fileID: -4213438575970223299}
   - component: {fileID: -5162409119826835110}
   - component: {fileID: -6870781679750336215}
-  - component: {fileID: -869376267797360331}
   - component: {fileID: -1394826515334966193}
   - component: {fileID: -3267433242285932114}
   - component: {fileID: -2542094210303336997}
-  - component: {fileID: -3869006402745621619}
   m_Layer: 0
   m_Name: Knight
   m_TagString: Untagged
@@ -1068,6 +1066,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f2ccf828dc0e4249a61a1ce161f6956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  stunDuration: 0.4
 --- !u!114 &6359874712466793431
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1288,20 +1287,6 @@ MonoBehaviour:
   m_SynchronizeLayers:
   - SynchronizeType: 0
     LayerIndex: 0
---- !u!114 &-869376267797360331
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5978392560175330043}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e23fb423756265d409eccd797ef0114b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  rangedThreshold: 3
-  firePoint: {fileID: 0}
 --- !u!114 &-1394826515334966193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1348,18 +1333,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   redTeamLayerName: RedTeam
   blueTeamLayerName: BlueTeam
---- !u!114 &-3869006402745621619
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5978392560175330043}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73830a7c5d048644e9a6b315c200e068, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &5993463375615232238
 GameObject:
   m_ObjectHideFlags: 0

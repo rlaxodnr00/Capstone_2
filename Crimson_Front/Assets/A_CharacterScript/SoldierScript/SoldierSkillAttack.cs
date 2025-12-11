@@ -143,22 +143,9 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     private void ApplyMeleeAttack(float angle, float power)
     {
         if (!pv.IsMine) return;
-
-        int myLayer = gameObject.layer;
-        string myLayerName = LayerMask.LayerToName(myLayer);
-        LayerMask currentTargetLayer = 0;
-
-        if (myLayerName == "BlueTeam") currentTargetLayer = LayerMask.GetMask("RedTeam");
-        else if (myLayerName == "RedTeam") currentTargetLayer = LayerMask.GetMask("BlueTeam");
-
-        // 테스트를 위해 Enemy 레이어도 공격 대상에 추가
-        currentTargetLayer |= LayerMask.GetMask("Enemy");
-
-        float currentMeleeRange = Mathf.Lerp(minMeleeRange, maxMeleeRange, angle / 90f);
         int currentMeleeDamage = Mathf.RoundToInt(Mathf.Lerp(minMeleeDamage, maxMeleeDamage, power));
-
         Vector3 center = transform.position + new Vector3((transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
-        Collider2D[] hits = Physics2D.OverlapCircleAll(center, currentMeleeRange, currentTargetLayer);
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, Mathf.Lerp(minMeleeRange, maxMeleeRange, angle / 90f));
 
         foreach (var col in hits)
         {
@@ -185,18 +172,7 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
         {
             float pushDistance = Mathf.Lerp(minPushDistance, maxPushDistance, angle / 90f);
             int damage = Mathf.RoundToInt(Mathf.Lerp(minChargeDamage, maxChargeDamage, power));
-
-            // 공격 시점에 자신의 레이어를 확인하고 상대팀 레이어를 공격 대상으로 설정합니다.
-            int myLayer = gameObject.layer;
-            string myLayerName = LayerMask.LayerToName(myLayer);
-            LayerMask currentTargetLayer = 0;
-            if (myLayerName == "BlueTeam") currentTargetLayer = LayerMask.GetMask("RedTeam");
-            else if (myLayerName == "RedTeam") currentTargetLayer = LayerMask.GetMask("BlueTeam");
-
-            // 테스트를 위해 Enemy 레이어도 공격 대상에 추가
-            currentTargetLayer |= LayerMask.GetMask("Enemy");
-
-            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, chargeRadius, currentTargetLayer);
+            Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, chargeRadius);
             foreach (var hit in hits)
             {
                 var enemyCombat = hit.GetComponent<CharacterCombat>();
@@ -234,18 +210,7 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
             {
                 PhotonNetwork.Instantiate(hammerExplosionEffectPrefabName, attackCenter, Quaternion.identity);
             }
-
-            // 공격 대상 레이어를 결정합니다.
-            int myLayer = gameObject.layer;
-            string myLayerName = LayerMask.LayerToName(myLayer);
-            LayerMask currentTargetLayer = 0;
-            if (myLayerName == "BlueTeam") currentTargetLayer = LayerMask.GetMask("RedTeam");
-            else if (myLayerName == "RedTeam") currentTargetLayer = LayerMask.GetMask("BlueTeam");
-            currentTargetLayer |= LayerMask.GetMask("Enemy"); // 테스트용 Enemy 레이어 포함
-
-            // 폭발 범위 내의 모든 적을 찾습니다.
-            Collider2D[] hits = Physics2D.OverlapCircleAll(attackCenter, explosionRadius, currentTargetLayer);
-
+            Collider2D[] hits = Physics2D.OverlapCircleAll(attackCenter, explosionRadius);
             foreach (var hit in hits)
             {
                 var enemyCombat = hit.GetComponent<CharacterCombat>();

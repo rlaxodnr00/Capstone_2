@@ -1466,6 +1466,7 @@ MonoBehaviour:
   angleGauge: {fileID: 1191874485261372681}
   powerUI: {fileID: 1191874485261372680}
   powerGauge: {fileID: 1191874485261372679}
+  battleUIController: {fileID: 0}
 --- !u!4 &1668145023
 Transform:
   m_ObjectHideFlags: 0
@@ -2168,16 +2169,32 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 862167375779953517, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2481813867111681793, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
       propertyPath: sceneViewId
       value: 7
       objectReference: {fileID: 0}
+    - target: {fileID: 3935270730630043222, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
+      propertyPath: m_Mass
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3935270730630043222, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
+      propertyPath: m_Interpolate
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3935270730630043222, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
+      propertyPath: m_LinearDamping
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 4533703647149104483, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
       propertyPath: joystick
       value: 
       objectReference: {fileID: 471921865}
+    - target: {fileID: 4533703647149104483, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
+      propertyPath: bodyCollider
+      value: 
+      objectReference: {fileID: 4513181295771116646}
     - target: {fileID: 5928393487612538311, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.4
@@ -2747,6 +2764,11 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 862167375779953517, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
   m_PrefabInstance: {fileID: 2542540952026559495}
   m_PrefabAsset: {fileID: 0}
+--- !u!70 &4513181295771116646 stripped
+CapsuleCollider2D:
+  m_CorrespondingSourceObject: {fileID: 779632000408587706, guid: ccff2a7af0cfef34689585473c224cb0, type: 3}
+  m_PrefabInstance: {fileID: 2542540952026559495}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5770539582029367178
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2815,6 +2837,10 @@ PrefabInstance:
       propertyPath: joystick
       value: 
       objectReference: {fileID: 471921865}
+    - target: {fileID: 1982004269724295461, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
+      propertyPath: groundCheckRadius
+      value: 0.18
+      objectReference: {fileID: 0}
     - target: {fileID: 3786261802638380680, guid: 11d79852c0a7a4f4da9453f3d896f355, type: 3}
       propertyPath: m_LocalPosition.y
       value: 1.5
@@ -2966,6 +2992,10 @@ PrefabInstance:
       propertyPath: joystick
       value: 
       objectReference: {fileID: 471921865}
+    - target: {fileID: 8038448143152609513, guid: 322fddba3e0b07646b1e6d01cd91140e, type: 3}
+      propertyPath: groundCheckRadius
+      value: 0.18
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

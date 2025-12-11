@@ -1817,6 +1817,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4d8d3fc3ba5b4a4e8c1a17847cb593c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  animator: {fileID: 0}
 --- !u!114 &6194645214844826816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1832,6 +1833,9 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 0
   damageReductionFactor: 0
+  audioSource: {fileID: 0}
+  hitSound: {fileID: 0}
+  deathSound: {fileID: 0}
 --- !u!114 &5636436746448752202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1844,6 +1848,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f2ccf828dc0e4249a61a1ce161f6956, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  stunDuration: 0.4
 --- !u!114 &8970341867683640605
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1869,7 +1874,13 @@ MonoBehaviour:
   jumpBufferTime: 0.15
   jumpAPCost: 10
   moveAPCostPerSecond: 5
+  footstepSounds: []
+  footstepInterval: 0.5
+  allowCollisionWhenSynced: 0
+  remoteCharacterMass: 100
+  remoteCharacterDrag: 10
   debugLogs: 1
+  enableKeyboardInput: 1
   ignoreCastingForJumpTest: 0
 --- !u!114 &5824476922372314346
 MonoBehaviour:
@@ -1927,9 +1938,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35dfe7a7e288f524b8bae065dde2347e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  arrowPrefab: {fileID: 5582635142717563191, guid: 72a7cf7ab0dfc5e4db93b223e34abf2d, type: 3}
+  arrowPrefabName: 
   firePoint: {fileID: 2352432852711750672}
   characterAP: {fileID: 0}
+  basicAttackIcon: {fileID: 0}
+  skillIcons: []
+  audioSource: {fileID: 0}
+  basicAttackSound: {fileID: 0}
+  skillSounds: []
   shootForce: 12
   basicAttackAPCost: 20
   skillAPCosts: b40000002c010000
@@ -1986,6 +2002,7 @@ MonoBehaviour:
   OwnershipTransfer: 1
   observableSearch: 2
   ObservedComponents:
+  - {fileID: 6194645214844826816}
   - {fileID: 6727067947707239709}
   sceneViewId: 0
   InstantiationId: 0
