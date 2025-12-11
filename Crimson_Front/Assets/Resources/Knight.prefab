@@ -898,7 +898,6 @@ GameObject:
   - component: {fileID: 2942212632795505833}
   - component: {fileID: 2333782058543748860}
   - component: {fileID: 6359874712466793431}
-  - component: {fileID: 7410913143446514156}
   - component: {fileID: 1074638176278837163}
   - component: {fileID: 7423414607262525700}
   - component: {fileID: 6913587576876321343}
@@ -1110,18 +1109,6 @@ MonoBehaviour:
   debugLogs: 1
   enableKeyboardInput: 1
   ignoreCastingForJumpTest: 0
---- !u!114 &7410913143446514156
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5978392560175330043}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 80c069b6661078f4ca44bd9998357918, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!114 &1074638176278837163
 MonoBehaviour:
   m_ObjectHideFlags: 0

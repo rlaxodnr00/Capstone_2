@@ -144,8 +144,12 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     {
         if (!pv.IsMine) return;
         int currentMeleeDamage = Mathf.RoundToInt(Mathf.Lerp(minMeleeDamage, maxMeleeDamage, power));
-        Vector3 center = transform.position + new Vector3((transform.localScale.x < 0 ? -meleeHitOffset.x : meleeHitOffset.x), meleeHitOffset.y, 0f);
-        Collider2D[] hits = Physics2D.OverlapCircleAll(center, Mathf.Lerp(minMeleeRange, maxMeleeRange, angle / 90f));
+
+        // [수정] 공격 방향을 localScale 대신 조준 각도(angle)로 계산합니다.
+        // angle이 90도 이상이면 왼쪽(-1), 미만이면 오른쪽(1)을 보도록 합니다.
+        float direction = (angle >= 90) ? -1.0f : 1.0f;
+        Vector3 center = transform.position + new Vector3(meleeHitOffset.x * direction, meleeHitOffset.y, 0f);
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, Mathf.Lerp(minMeleeRange, maxMeleeRange, power)); // 사거리는 power에 비례하도록 수정
 
         foreach (var col in hits)
         {
@@ -202,8 +206,11 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
             float explosionRadius = Mathf.Lerp(minExplosionRadius, maxExplosionRadius, power);
             int damage = Mathf.RoundToInt(Mathf.Lerp(minHammerDamage, maxHammerDamage, power));
 
-            // 공격의 중심 위치를 캐릭터 전방으로 설정합니다.
-            Vector3 attackCenter = transform.position + new Vector3((transform.localScale.x < 0 ? attackRange : -attackRange), 0, 0);
+            // [수정] 공격 방향을 localScale 대신 조준 각도(angle)로 계산합니다.
+            // angle이 90도 이상이면 왼쪽(-1), 미만이면 오른쪽(1)을 보도록 합니다.
+            float direction = (angle >= 90) ? -1.0f : 1.0f;
+            // 공격의 중심 위치를 캐릭터 전방으로 설정합니다. (오른쪽이 기본 방향이므로 direction에 -1을 곱함)
+            Vector3 attackCenter = transform.position + new Vector3(attackRange * direction * -1, 0, 0);
 
             // 모든 클라이언트에게 폭발 이펙트 생성 RPC를 호출합니다.
             if (!string.IsNullOrEmpty(hammerExplosionEffectPrefabName))
