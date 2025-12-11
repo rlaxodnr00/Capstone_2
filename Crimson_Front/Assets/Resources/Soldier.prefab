@@ -479,7 +479,7 @@ MonoBehaviour:
   coyoteTime: 0.12
   jumpBufferTime: 0.15
   jumpAPCost: 30
-  moveAPCostPerSecond: 10
+  moveAPCostPerSecond: 14
   footstepSounds:
   - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
   - {fileID: 8300000, guid: 203ac8b6f07070e4f93f1c1a6fff06c3, type: 3}
@@ -516,25 +516,25 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   hammerPrefabName: mace
-  basicAttackAPCost: 50
-  skillAPCosts: c80000005e010000
-  minMeleeDamage: 15
-  maxMeleeDamage: 40
+  basicAttackAPCost: 100
+  skillAPCosts: c8000000a4010000
+  minMeleeDamage: 12
+  maxMeleeDamage: 24
   minMeleeRange: 1
   maxMeleeRange: 2.5
   meleeHitOffset: {x: 0.7, y: 0}
   minPushDistance: 2
   maxPushDistance: 7
-  minChargeDamage: 30
-  maxChargeDamage: 60
+  minChargeDamage: 20
+  maxChargeDamage: 40
   chargeRadius: 3
   shockwaveEffectPrefabName: Guard_01
   minHammerRange: 2
   maxHammerRange: 4
   minExplosionRadius: 1.5
   maxExplosionRadius: 4
-  minHammerDamage: 50
-  maxHammerDamage: 120
+  minHammerDamage: 37
+  maxHammerDamage: 74
   hammerExplosionEffectPrefabName: big-explosion2
   basicAttackIcon: {fileID: 21300000, guid: f33530dc6b092db428d2c7f8b1e82a10, type: 3}
   skillIcons:
@@ -559,7 +559,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxAP: 1000
   currentAP: 0
-  basicAttackAPCost: 50
+  basicAttackAPCost: 100
   apRegenPerTurn: 100
 --- !u!114 &814383732541199924
 MonoBehaviour:

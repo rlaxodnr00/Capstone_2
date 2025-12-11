@@ -17,12 +17,12 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     public string hammerPrefabName; // 파괴의 망치 투사체 프리팹 이름
 
     [Header("스킬 설정")]
-    public int basicAttackAPCost = 15;
-    public int[] skillAPCosts = new int[] { 200, 350 }; // 전투의 함성, 파괴의 망치 순
+    public int basicAttackAPCost = 100;
+    public int[] skillAPCosts = new int[] { 200, 420 }; // 전투의 함성, 파괴의 망치 순
 
     [Header("근접 기본 공격")]
-    public int minMeleeDamage = 15;
-    public int maxMeleeDamage = 40;
+    public int minMeleeDamage = 12;
+    public int maxMeleeDamage = 24;
     public float minMeleeRange = 1.0f;
     public float maxMeleeRange = 2.5f;
     public Vector2 meleeHitOffset = new Vector2(0.7f, 0f);
@@ -30,8 +30,8 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     [Header("전투의 함성 (스킬 1)")]
     public float minPushDistance = 2f;
     public float maxPushDistance = 7f;
-    public int minChargeDamage = 30;
-    public int maxChargeDamage = 60;
+    public int minChargeDamage = 20;
+    public int maxChargeDamage = 40;
     public float chargeRadius = 3f;
     public string shockwaveEffectPrefabName; // Resources 폴더의 충격파 이펙트 프리팹 이름
 
@@ -40,8 +40,8 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     public float maxHammerRange = 3f; // 최대 사거리 (수정)
     public float minExplosionRadius = 2f; // 최소 폭발 범위
     public float maxExplosionRadius = 4f; // 최대 폭발 범위
-    public int minHammerDamage = 50;
-    public int maxHammerDamage = 120;
+    public int minHammerDamage = 37;
+    public int maxHammerDamage = 74;
     public string hammerExplosionEffectPrefabName; // Resources 폴더의 폭발 이펙트 프리팹 이름
 
     [Header("UI (아이콘)")]

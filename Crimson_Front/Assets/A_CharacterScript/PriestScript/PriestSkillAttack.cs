@@ -19,8 +19,8 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
 
     [Header("발사 수치")]
     public int basicAttackAPCost = 30; // 기본 공격 AP 소모량
-    public int[] skillAPCosts = new int[] { 200, 350 }; // 스킬별 AP 소모량 (파이어볼, 체인 라이트닝 순)
-    public int[] skillDamages = new int[] { 50, 40 }; // 스킬별 데미지 (파이어볼, 체인 라이트닝 순)
+    public int[] skillAPCosts = new int[] { 200, 320 }; // 스킬별 AP 소모량 (파이어볼, 체인 라이트닝 순)
+    public int[] skillDamages = new int[] { 60, 40 }; // 스킬별 데미지 (파이어볼, 체인 라이트닝 순)
     public float shootForce = 12f;
     public float upwardBias = 0f;
     public float projectileLife = 5f;

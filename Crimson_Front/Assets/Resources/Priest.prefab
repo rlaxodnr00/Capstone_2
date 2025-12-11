@@ -527,7 +527,7 @@ MonoBehaviour:
   fireballPrefabName: fireball
   chainPrefabName: chain
   basicAttackAPCost: 50
-  skillAPCosts: 0e010000c8000000
+  skillAPCosts: 40010000c8000000
   skillDamages: 3200000028000000
   shootForce: 12
   upwardBias: 0
