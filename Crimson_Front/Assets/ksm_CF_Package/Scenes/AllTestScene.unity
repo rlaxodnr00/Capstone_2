@@ -240,6 +240,7 @@ MonoBehaviour:
   angleGauge: {fileID: 1191874485261372681}
   powerUI: {fileID: 1191874485261372680}
   powerGauge: {fileID: 1191874485261372679}
+  battleUIController: {fileID: 0}
 --- !u!4 &285598395
 Transform:
   m_ObjectHideFlags: 0
@@ -1059,6 +1060,10 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 2245978725508623657, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2315574811334857821, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_IsActive
       value: 1
@@ -1378,11 +1383,15 @@ PrefabInstance:
     - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_fontAsset
       value: 
-      objectReference: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+      objectReference: {fileID: 11400000, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
+    - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_sharedMaterial
       value: 
-      objectReference: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+      objectReference: {fileID: 2147374, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
     - target: {fileID: 6848985890722207229, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 0
@@ -1482,11 +1491,15 @@ PrefabInstance:
     - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_fontAsset
       value: 
-      objectReference: {fileID: 11400000, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+      objectReference: {fileID: 11400000, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
+    - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
+      propertyPath: m_fontStyle
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_sharedMaterial
       value: 
-      objectReference: {fileID: 2180264, guid: 2e498d1c8094910479dc3e1b768306a4, type: 2}
+      objectReference: {fileID: 2147374, guid: 0161d805a3764c089bef00bfe00793f5, type: 2}
     - target: {fileID: 8934492730090485343, guid: f5ab8a45fbec09545be04254c6ac5e3e, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 0
@@ -2585,7 +2598,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7013541331856339569, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
       propertyPath: characterPrefabs.Array.data[1].resourcePath
-      value: Knight
+      value: Soldier
       objectReference: {fileID: 0}
     - target: {fileID: 7013541331856339569, guid: ad8fa551a387d5f41a4ce3ebc6f79176, type: 3}
       propertyPath: characterPrefabs.Array.data[2].resourcePath

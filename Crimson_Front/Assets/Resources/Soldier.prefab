@@ -304,7 +304,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7943141900838468021
 Transform:
   m_ObjectHideFlags: 0
@@ -437,7 +437,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2ca8a2178927b78439583a9a0abe9a47, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHP: 100
+  maxHP: 150
   currentHP: 0
   damageReductionFactor: 0
   audioSource: {fileID: 7568719413521709621}
@@ -479,8 +479,8 @@ MonoBehaviour:
   joystick: {fileID: 0}
   coyoteTime: 0.12
   jumpBufferTime: 0.15
-  jumpAPCost: 15
-  moveAPCostPerSecond: 5
+  jumpAPCost: 30
+  moveAPCostPerSecond: 10
   footstepSounds:
   - {fileID: 8300000, guid: 9ea11a2d13d536e4e8441a0f5895995c, type: 3}
   - {fileID: 8300000, guid: 203ac8b6f07070e4f93f1c1a6fff06c3, type: 3}
@@ -517,7 +517,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 0
   hammerPrefabName: mace
-  basicAttackAPCost: 15
+  basicAttackAPCost: 50
   skillAPCosts: c80000005e010000
   minMeleeDamage: 15
   maxMeleeDamage: 40
@@ -618,7 +618,7 @@ MonoBehaviour:
   maxHP: 100
   attack: 10
   defense: 0
-  speed: 10
+  speed: 120
 --- !u!114 &4454028920921837451
 MonoBehaviour:
   m_ObjectHideFlags: 0
