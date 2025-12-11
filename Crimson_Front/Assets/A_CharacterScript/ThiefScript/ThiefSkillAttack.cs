@@ -6,7 +6,7 @@ using Photon.Pun;
 public enum ThiefSkillType { ThrowingDagger, SmokeBomb }
 
 [RequireComponent(typeof(PhotonView))]
-public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
+public class ThiefSkillAttack : MonoBehaviour, ICharacterSkill
 {
     [Header("참조")]
     public Transform firePoint;               // 발사/설치 기준 위치
@@ -58,6 +58,7 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
     private float pendingPower = 0f;
 
     private Animator animator;
+    private PhotonView photonView;
     private ThiefSkillType _currentSkill = ThiefSkillType.ThrowingDagger;
     public ThiefSkillType CurrentSkill
     {
@@ -75,7 +76,7 @@ public class ThiefSkillAttack : MonoBehaviourPun, ICharacterSkill
             audioSource.playOnAwake = false;
         }
         animator = GetComponent<Animator>();
-        // photonView는 MonoBehaviourPun에서 제공됩니다.
+        photonView = GetComponent<PhotonView>();
     }
 
     #region ICharacterSkill 구현
