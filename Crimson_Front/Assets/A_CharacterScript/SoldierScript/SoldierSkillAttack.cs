@@ -28,8 +28,8 @@ public class SoldierSkillAttack : MonoBehaviour, ICharacterSkill
     public Vector2 meleeHitOffset = new Vector2(0.7f, 0f);
 
     [Header("전투의 함성 (스킬 1)")]
-    public float minPushDistance = 2f;
-    public float maxPushDistance = 7f;
+    public float minPushDistance = 4f;
+    public float maxPushDistance = 8f;
     public int minChargeDamage = 20;
     public int maxChargeDamage = 40;
     public float chargeRadius = 3f;

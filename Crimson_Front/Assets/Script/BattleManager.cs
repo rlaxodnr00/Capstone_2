@@ -529,8 +529,41 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
     private void HandleHazardTelegraph(HazardEventRuntimeInfo info)
     {
+        // 마스터 클라이언트만 RPC로 모든 클라이언트에 이벤트 UI 동기화
+        if (PhotonNetwork.IsMasterClient && photonView != null)
+        {
+            // HazardEventRuntimeInfo를 직렬화 가능한 형태로 변환 (RPC 파라미터로 전달)
+            string eventId = info.eventId ?? "";
+            Vector2 worldPos = info.worldPos;
+            float areaRadius = info.areaRadius;
+            int startTurn = info.startTurn;
+            int endTurn = info.endTurn;
+            int currentTurn = info.currentTurn;
+            
+            photonView.RPC(nameof(RPC_SyncHazardTelegraph), RpcTarget.All, 
+                eventId, worldPos, areaRadius, startTurn, endTurn, currentTurn);
+        }
+    }
+    
+    /// <summary>
+    /// [RPC] 모든 클라이언트에서 이벤트 UI를 동기화합니다.
+    /// </summary>
+    [PunRPC]
+    private void RPC_SyncHazardTelegraph(string eventId, Vector2 worldPos, float areaRadius, 
+        int startTurn, int endTurn, int currentTurn)
+    {
         if (battleUIController != null)
         {
+            // HazardEventRuntimeInfo 객체 생성
+            var info = new HazardEventRuntimeInfo
+            {
+                eventId = eventId,
+                worldPos = worldPos,
+                areaRadius = areaRadius,
+                startTurn = startTurn,
+                endTurn = endTurn,
+                currentTurn = currentTurn
+            };
             battleUIController.NotifyHazardTelegraph(info);
         }
     }
@@ -615,9 +648,8 @@ public class BattleManager : MonoBehaviourPunCallbacks
 
             if (battleUIController != null)
             {
-                // [요청사항] 턴 변경 시 UI 버튼 활성화/비활성화
-                // battleUIController에 버튼을 제어하는 메서드가 있다고 가정합니다.
-                //battleUIController.SetPlayerActionButtonsActive(turnManager.IsLocalPlayersTurn());
+                // [수정] 턴 변경 시 UI 버튼 활성화/비활성화
+                battleUIController.SetPlayerActionButtonsActive(turnManager != null && turnManager.IsLocalPlayersTurn());
             }
 
             // [문제 해결] SkillUIManager에 현재 턴 캐릭터를 직접 전달하여 AP 바와 스킬 UI를 갱신합니다.
@@ -875,17 +907,54 @@ public class BattleManager : MonoBehaviourPunCallbacks
             turnManager.RemoveCharacterFromBattle(character);
         }
 
-        // 2. 모든 클라이언트에서 캐릭터 비활성화 (삭제하지 않음)
-        // 사망 모션은 이미 CharacterHealth에서 재생됨
+        // 2. 게임 종료 조건 즉시 체크 (팀 전멸 확인)
+        if (turnManager != null && !turnManager.IsGameEnded())
+        {
+            if (turnManager.CheckGameEndConditionsImmediate())
+            {
+                Log("팀 전멸로 인한 게임 종료 조건 감지");
+                // HandleGameEnd는 StartNextTurn에서 호출되므로 여기서는 체크만
+            }
+        }
+
+        // 3. 사망 애니메이션 재생 후 컴포넌트 비활성화 (지연 처리)
         PhotonView pv = character.GetComponent<PhotonView>();
         if (pv != null)
         {
-            // RPC로 모든 클라이언트에서 비활성화 처리
-            pv.RPC(nameof(RPC_DisableCharacter), RpcTarget.All);
+            // 사망 애니메이션 완료 후 비활성화하기 위해 코루틴 시작
+            StartCoroutine(DisableCharacterAfterDeathAnimation(character, pv));
         }
         else
         {
-            // PhotonView가 없으면 로컬에서만 비활성화
+            // PhotonView가 없으면 로컬에서만 지연 비활성화
+            StartCoroutine(DisableCharacterAfterDeathAnimationLocal(character));
+        }
+    }
+
+    /// <summary>
+    /// 사망 애니메이션 완료 후 캐릭터 컴포넌트를 비활성화합니다.
+    /// </summary>
+    private IEnumerator DisableCharacterAfterDeathAnimation(GameObject character, PhotonView pv)
+    {
+        // 사망 애니메이션이 재생되는 시간 대기 (CharacterAnimation.DieAndDeactivate의 WaitForSeconds와 동일)
+        yield return new WaitForSeconds(1.2f); // 애니메이션 시간 + 약간의 여유
+
+        // 모든 클라이언트에서 컴포넌트 비활성화
+        if (pv != null && pv.gameObject != null)
+        {
+            pv.RPC(nameof(RPC_DisableCharacter), RpcTarget.All);
+        }
+    }
+
+    /// <summary>
+    /// 사망 애니메이션 완료 후 캐릭터 컴포넌트를 로컬에서만 비활성화합니다.
+    /// </summary>
+    private IEnumerator DisableCharacterAfterDeathAnimationLocal(GameObject character)
+    {
+        yield return new WaitForSeconds(1.2f); // 애니메이션 시간 + 약간의 여유
+        
+        if (character != null)
+        {
             DisableCharacterComponents(character);
             Log($"캐릭터 비활성화 완료 (일반): {character.name}");
         }

@@ -41,11 +41,33 @@ public class TurnSlotUI : MonoBehaviour
             actionValueText.text = actionValue.ToString("F0");
         }
 
-        PhotonView view = PhotonView.Find(viewID);
-        if (view != null && iconImage != null)
+        // 캐릭터 아이콘 설정
+        if (iconImage != null)
         {
-            var renderer = view.GetComponentInChildren<SpriteRenderer>();
-            if (renderer != null) iconImage.sprite = renderer.sprite;
+            PhotonView view = PhotonView.Find(viewID);
+            if (view != null)
+            {
+                var renderer = view.GetComponentInChildren<SpriteRenderer>();
+                if (renderer != null && renderer.sprite != null)
+                {
+                    iconImage.sprite = renderer.sprite;
+                    iconImage.color = Color.white; // 정상 표시
+                }
+                else
+                {
+                    // 캐릭터를 찾았지만 스프라이트가 없는 경우
+                    iconImage.sprite = null;
+                    iconImage.color = new Color(1, 1, 1, 0.5f); // 반투명 처리
+                    Debug.LogWarning($"[TurnSlotUI] ViewID {viewID}의 캐릭터 스프라이트를 찾을 수 없습니다.");
+                }
+            }
+            else
+            {
+                // 캐릭터를 찾지 못한 경우 (사망했거나 제거됨)
+                iconImage.sprite = null;
+                iconImage.color = new Color(1, 1, 1, 0.5f); // 반투명 처리
+                Debug.LogWarning($"[TurnSlotUI] ViewID {viewID}의 PhotonView를 찾을 수 없습니다.");
+            }
         }
     }
 
@@ -66,7 +88,19 @@ public class TurnSlotUI : MonoBehaviour
 
         if (iconImage != null)
         {
-            iconImage.sprite = eventIcon;
+            // 이벤트 아이콘이 null이면 기본 이미지로 설정하거나 숨김
+            if (eventIcon != null)
+            {
+                iconImage.sprite = eventIcon;
+                iconImage.color = Color.white; // 정상 표시
+            }
+            else
+            {
+                // 이벤트 아이콘이 없으면 아이콘을 숨기거나 기본 스프라이트로 설정
+                iconImage.sprite = null;
+                iconImage.color = new Color(1, 1, 1, 0); // 투명하게 처리
+                Debug.LogWarning($"[TurnSlotUI] 이벤트 아이콘을 찾을 수 없습니다: eventID={eventID}");
+            }
         }
 
         if (actionValueText != null)

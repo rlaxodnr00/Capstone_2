@@ -39,6 +39,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     [SerializeField] private float timerFillLerpSpeed = 1f;
     [Header("Controls")]
     [SerializeField] private Button turnEndButton;
+    private bool turnEndButtonCooldown = false;
+    private float turnEndButtonCooldownDuration = 2.0f;
     [Header("Hazard UI")]
 
     [Header("Camera Controls")]
@@ -171,6 +173,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             TurnManager.Instance.OnGameEnded += HandleGameEnd;
             TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
             TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+            TurnManager.Instance.OnTurnStarted += OnTurnStartedInternal;
         }
         else
         {
@@ -193,6 +196,7 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             // 구독 해제
             TurnManager.Instance.OnTurnPreviewUpdated -= UpdateTurnListUI;
             TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+            TurnManager.Instance.OnTurnStarted -= OnTurnStartedInternal;
         }
 
         if (turnEndButton != null) turnEndButton.onClick.RemoveListener(HandleTurnEndButtonClicked);
@@ -219,8 +223,20 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
 
         if (turnEndButton != null)
         {
-            turnEndButton.interactable = active;
+            // 쿨타임 중이 아닐 때만 활성화 상태 변경
+            if (!turnEndButtonCooldown)
+            {
+                turnEndButton.interactable = active;
+            }
         }
+    }
+    
+    /// <summary>
+    /// 턴이 시작될 때 호출되어 턴 종료 버튼 상태를 업데이트합니다.
+    /// </summary>
+    private void OnTurnStartedInternal(GameObject character)
+    {
+        UpdateTurnEndButtonState();
     }
 
     // 턴 리스트(행동 서열) UI 갱신 로직
@@ -351,8 +367,19 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     private Sprite GetEventIconSprite(string eventID)
     {
         // 인스펙터에 등록된 아이콘 리스트에서 검색
-        if (eventIcons == null) return null;
-        var def = eventIcons.Find(x => x.eventID == eventID);
+        if (eventIcons == null || eventIcons.Count == 0 || string.IsNullOrEmpty(eventID))
+        {
+            return null;
+        }
+        
+        var def = eventIcons.Find(x => x != null && x.eventID == eventID);
+        if (def == null)
+        {
+            // 이벤트 ID에 해당하는 아이콘을 찾지 못한 경우
+            Debug.LogWarning($"[CF_BattleUIController] 이벤트 아이콘을 찾을 수 없습니다: eventID={eventID}");
+            return null;
+        }
+        
         return def.icon;
     }
 
@@ -373,14 +400,21 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             float actionValueToNextRound = roundInfo.Value.actionValueToNextRound;
             
             // 라운드 바 업데이트 (다음 라운드까지의 행동 값 표시)
-            if (actionValueToNextRound > 0 && currentRound <= 20)
+            // 게임 종료 조건: 20라운드 도달 시 (20라운드가 시작되면 종료)
+            // 따라서 currentRound가 20 이상이면 게임 종료 상태
+            if (currentRound < 20 && actionValueToNextRound >= 0)
             {
                 roundBar.Activate(currentRound, actionValueToNextRound);
             }
+            else if (currentRound >= 20)
+            {
+                // 20라운드 도달 시에도 표시 (게임 종료 상태)
+                roundBar.Activate(20, 0f);
+            }
             else
             {
-                // 20라운드 초과 또는 행동 값이 0이면 비활성화
-                //roundBar.Deactivate();
+                // 행동 값이 0 미만이면 비활성화
+                roundBar.Deactivate();
             }
         }
         else
@@ -426,6 +460,8 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     TurnManager.Instance.OnTurnPreviewUpdated += UpdateTurnListUI;
     TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
     TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+    TurnManager.Instance.OnTurnStarted -= OnTurnStartedInternal;
+    TurnManager.Instance.OnTurnStarted += OnTurnStartedInternal;
 
     Debug.Log("[CF_BattleUIController] TurnManager 이벤트 구독 완료!");
     }
@@ -575,6 +611,12 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             return;
         }
 
+        // 쿨타임 체크 (중복 클릭 방지)
+        if (turnEndButtonCooldown)
+        {
+            return;
+        }
+
         TurnManager turnManager = TurnManager.Instance;
 
         if (turnManager == null)
@@ -594,7 +636,31 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
             return;
         }
 
+        // 쿨타임 시작
+        StartCoroutine(TurnEndButtonCooldownCoroutine());
+
         turnManager.RequestEndTurn();
+    }
+
+    /// <summary>
+    /// 턴 종료 버튼의 쿨타임을 관리하는 코루틴입니다.
+    /// </summary>
+    private IEnumerator TurnEndButtonCooldownCoroutine()
+    {
+        turnEndButtonCooldown = true;
+        
+        // 버튼 비활성화
+        if (turnEndButton != null)
+        {
+            turnEndButton.interactable = false;
+        }
+
+        yield return new WaitForSeconds(turnEndButtonCooldownDuration);
+
+        turnEndButtonCooldown = false;
+
+        // 쿨타임 종료 후 버튼 상태 업데이트 (현재 턴 상태에 맞게)
+        UpdateTurnEndButtonState();
     }
 
     private void HandleOverviewButtonClicked()
@@ -613,6 +679,27 @@ public class CF_BattleUIController : MonoBehaviourPunCallbacks
     {
         if (isGameEnded) return;
         SetState(BattleUIState.Main);
+        
+        // 턴 종료 시 버튼 상태 업데이트
+        UpdateTurnEndButtonState();
+    }
+    
+    /// <summary>
+    /// 턴 종료 버튼의 상태를 현재 턴 정보에 맞게 업데이트합니다.
+    /// </summary>
+    private void UpdateTurnEndButtonState()
+    {
+        if (turnEndButton == null || isGameEnded) return;
+        
+        TurnManager turnManager = TurnManager.Instance;
+        if (turnManager == null) return;
+        
+        // 쿨타임 중이 아닐 때만 상태 변경
+        if (!turnEndButtonCooldown)
+        {
+            bool shouldBeActive = !turnManager.IsGameEnded() && turnManager.IsLocalPlayersTurn();
+            turnEndButton.interactable = shouldBeActive;
+        }
     }
 
     #region 게임 종료 처리

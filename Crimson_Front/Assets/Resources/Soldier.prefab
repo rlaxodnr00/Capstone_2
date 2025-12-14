@@ -523,8 +523,8 @@ MonoBehaviour:
   minMeleeRange: 1
   maxMeleeRange: 2.5
   meleeHitOffset: {x: 0.7, y: 0}
-  minPushDistance: 2
-  maxPushDistance: 7
+  minPushDistance: 4
+  maxPushDistance: 8
   minChargeDamage: 20
   maxChargeDamage: 40
   chargeRadius: 3

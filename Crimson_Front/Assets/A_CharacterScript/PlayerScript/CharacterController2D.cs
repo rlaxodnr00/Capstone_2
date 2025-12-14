@@ -82,6 +82,55 @@ public class CharacterController2D : MonoBehaviour
     private void Start()
     {
         // [수정] 조이스틱 자동 바인딩을 Update의 IsMine 체크 이후로 이동하여 다른 플레이어의 캐릭터에 할당되는 것을 방지합니다.
+        
+        // TurnManager 이벤트 구독 (턴 종료 시 애니메이션 리셋)
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+        }
+    }
+    
+    private void OnDestroy()
+    {
+        // TurnManager 이벤트 구독 해제
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+        }
+    }
+    
+    /// <summary>
+    /// 턴이 끝날 때 호출되어 이동 애니메이션을 Idle로 되돌립니다.
+    /// </summary>
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        // 내 캐릭터이고, 이 캐릭터의 턴이 끝났을 때만 처리
+        if (pv != null && pv.IsMine && endedCharacter == gameObject)
+        {
+            // 즉시 Walk 애니메이션을 false로 설정 (로컬과 네트워크 모두)
+            if (anim != null)
+            {
+                anim.SetWalk(false);
+            }
+            pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, false);
+            
+            // Idle 애니메이션 트리거 (점프 중이거나 공중에 있어도 Idle로 전환)
+            if (anim != null)
+            {
+                anim.SetIdle();
+            }
+            
+            // 수평 속도도 즉시 0으로 설정 (타임오버 시에도 확실하게 멈춤)
+            if (rb != null)
+            {
+                rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+            }
+            
+            if (debugLogs)
+            {
+                Debug.Log($"[CharacterController2D] 턴 종료 - 애니메이션 Idle로 전환, 속도 0으로 설정");
+            }
+        }
     }
 
     //상대방 캐릭터 밀리지 않게(유저 간 위치 불일치 방지용)
@@ -184,10 +233,16 @@ public class CharacterController2D : MonoBehaviour
         // 모든 입력을 무시하고 즉시 함수를 종료합니다.
         if (!pv.IsMine || !IsThisCharactersTurn())
         {
-            // 만약 내 캐릭터인데 턴이 아니라면, 물리적 움직임을 멈춥니다.
+            // 만약 내 캐릭터인데 턴이 아니라면, 물리적 움직임과 애니메이션을 멈춥니다.
             if (pv.IsMine) 
             {
                 rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+                // 턴이 끝났을 때 Walk 애니메이션을 명시적으로 false로 설정
+                pv.RPC(nameof(SetWalkAnimationRPC), RpcTarget.All, false);
+                if (anim != null)
+                {
+                    anim.SetWalk(false);
+                }
             }
             else
             {
