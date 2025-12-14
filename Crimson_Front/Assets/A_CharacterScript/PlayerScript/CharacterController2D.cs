@@ -118,6 +118,11 @@ public class CharacterController2D : MonoBehaviour
             if (anim != null)
             {
                 anim.SetIdle();
+                // [추가] Attack 트리거도 리셋하여 공격 애니메이션 루프 방지
+                if (anim.animator != null)
+                {
+                    anim.animator.ResetTrigger("Attack");
+                }
             }
             
             // 수평 속도도 즉시 0으로 설정 (타임오버 시에도 확실하게 멈춤)

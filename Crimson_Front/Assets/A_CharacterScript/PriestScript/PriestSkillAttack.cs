@@ -74,6 +74,37 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
         pv = GetComponent<PhotonView>();
     }
 
+    private void OnEnable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+        }
+    }
+
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        if (endedCharacter == gameObject && pv != null && pv.IsMine)
+        {
+            // [추가] 턴 종료 시 공격 대기 상태를 리셋
+            if (isAttackPending)
+            {
+                Debug.Log("[PriestSkillAttack] 턴 종료로 인해 공격 대기 상태를 리셋합니다.");
+                isAttackPending = false;
+                isPendingAttackSkill = false;
+                pendingSkillIndex = -1;
+            }
+        }
+    }
+
     public void ExecuteBasicAttack()
     {
         // [수정] 기본 공격 시에도 PerformAttack을 호출하여 공격 흐름을 시작합니다.
@@ -83,10 +114,25 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public void ExecuteBasicAttack(float angle, float power)
     {
         // [수정] 공격 정보를 저장만 합니다.
+        if (isAttackPending)
+        {
+            Debug.LogWarning("[PriestSkillAttack] 이미 공격이 진행 중입니다. 새 공격을 무시합니다.");
+            return;
+        }
+        
         isAttackPending = true;
         isPendingAttackSkill = false;
         pendingAngle = angle;
         pendingPower = power;
+        
+        // [추가] Attack 트리거를 명시적으로 발동하여 애니메이션을 Attack 상태로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            anim.animator.ResetTrigger("Attack");
+            anim.SetAttack();
+        }
+        
         StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
@@ -98,18 +144,39 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     public void ExecuteSkill(int skillIndex, float angle, float power)
     {
         // [수정] 공격 정보를 저장만 합니다.
+        if (isAttackPending)
+        {
+            Debug.LogWarning("[PriestSkillAttack] 이미 공격이 진행 중입니다. 새 공격을 무시합니다.");
+            return;
+        }
+        
         isAttackPending = true;
         isPendingAttackSkill = true;
         pendingSkillIndex = skillIndex;
         pendingAngle = angle;
         pendingPower = power;
+        
+        // [추가] Attack 트리거를 명시적으로 발동하여 애니메이션을 Attack 상태로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            anim.animator.ResetTrigger("Attack");
+            anim.SetAttack();
+        }
+        
         StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
     public void FireProjectileNow()
     {
+        if (!pv.IsMine) return; // 소유자만 실행
+        
         pv.RPC(nameof(FireProjectileNowRPC), RpcTarget.All);
-        if (!isAttackPending) return;
+        if (!isAttackPending)
+        {
+            Debug.LogWarning("[PriestSkillAttack] FireProjectileNow 호출되었지만 isAttackPending이 false입니다.");
+            return;
+        }
 
         float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
 
@@ -126,7 +193,32 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             ApplyManualAimBasic(pendingAngle, pendingPower, dirSign);
         }
 
-        isAttackPending = false; // 발사 완료
+        // [추가] 공격 완료 후 상태 리셋
+        isAttackPending = false;
+        isPendingAttackSkill = false;
+        pendingSkillIndex = -1;
+        
+        // [추가] 공격 애니메이션을 Idle로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null)
+        {
+            // 약간의 지연 후 Idle로 전환 (공격 애니메이션이 끝날 시간을 줌)
+            StartCoroutine(ResetToIdleAfterAttack());
+        }
+    }
+    
+    private IEnumerator ResetToIdleAfterAttack()
+    {
+        yield return new WaitForSeconds(0.3f); // 공격 애니메이션 종료 대기
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            // Attack 애니메이션이 더 이상 재생 중이 아니면 Idle로 전환
+            if (!anim.animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+            {
+                anim.SetIdle();
+            }
+        }
     }
 
 
@@ -227,25 +319,36 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     private void SpawnProjectile(string prefabName, Vector3 position, Vector2 velocity, int damage)
     {
         if (!pv.IsMine) return;
-        var go = PhotonNetwork.Instantiate(prefabName, position, Quaternion.identity);
+        
+        // [수정] InstantiationData로 속도, 데미지, 파워, 생존시간, owner의 PhotonView ID를 전달합니다.
+        int ownerViewID = pv.ViewID;
+        object[] instantiationData = new object[]
+        {
+            velocity.x, velocity.y, // 속도 벡터 (Vector2는 직접 전달할 수 없으므로 x, y로 분리)
+            damage,
+            pendingPower,
+            prefabName == chainPrefabName ? 0 : 1, // 0: ArrowProjectile, 1: HolyProjectile
+            projectileLife, // 생존 시간
+            ownerViewID // owner의 PhotonView ID
+        };
+        
+        var go = PhotonNetwork.Instantiate(prefabName, position, Quaternion.identity, 0, instantiationData);
         go.transform.SetParent(null, true);
         
-        // [수정] 체인 라이트닝과 다른 투사체의 로직을 분리합니다.
+        // [추가] 로컬 클라이언트에서는 즉시 Launch를 호출하여 owner를 설정합니다.
+        // OnPhotonInstantiate에서도 설정되지만, 로컬에서 명시적으로 설정하는 것이 안전합니다.
         if (prefabName == chainPrefabName)
         {
-            // 체인 라이트닝의 경우, ArrowProjectile을 사용합니다.
             var arrowProjectile = go.GetComponent<ArrowProjectile>();
             if (arrowProjectile != null)
             {
                 arrowProjectile.damage = damage;
                 arrowProjectile.SetDamageMultiplier(pendingPower);
-                // ★★★ 중요: owner 정보(this.gameObject)를 전달하여 데미지가 들어가도록 합니다.
                 arrowProjectile.Launch(velocity, this.gameObject);
             }
         }
         else
         {
-            // 기본 공격과 파이어볼은 기존의 HolyProjectile을 사용합니다.
             var holyProjectile = go.GetComponent<HolyProjectile>();
             if (holyProjectile != null)
             {
@@ -259,15 +362,69 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
     [PunRPC]
     private void FireProjectileNowRPC()
     {
-
+        // RPC는 주로 사운드나 이펙트 동기화용입니다.
+        // 투사체 생성은 소유자 클라이언트에서만 수행되므로 여기서는 추가 작업이 필요 없습니다.
     }
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
-        // [수정] 사운드 재생 시점을 코루틴 시작으로 앞당깁니다.
-        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        if (!pv.IsMine)
+        {
+            // 소유자가 아니면 코루틴을 종료합니다.
+            isAttackPending = false;
+            yield break;
+        }
+        
+        // [추가] 타임아웃 설정 (최대 3초 대기)
+        float timeout = 3f;
+        float elapsed = 0f;
+        
+        // [수정] Casting 상태가 완료되거나 Attack 상태로 전환될 때까지 기다립니다.
+        // Casting 상태를 먼저 확인하고, Casting이 완료되면 Attack 트리거를 강제로 발동합니다.
+        bool hasCheckedCasting = false;
         while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
+            elapsed += Time.deltaTime;
+            
+            // Casting 상태를 확인하고, Casting이 완료되면 Attack 트리거를 강제로 발동
+            if (!hasCheckedCasting && animator.GetCurrentAnimatorStateInfo(0).IsName("casting"))
+            {
+                // Casting 애니메이션이 진행 중이면 완료를 기다립니다.
+                float castingProgress = animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1;
+                if (castingProgress >= 0.9f) // Casting이 거의 완료되면
+                {
+                    // Attack 트리거를 강제로 발동
+                    var anim = GetComponent<CharacterAnimation>();
+                    if (anim != null && anim.animator != null)
+                    {
+                        anim.animator.ResetTrigger("Attack");
+                        anim.SetAttack();
+                    }
+                    hasCheckedCasting = true;
+                }
+            }
+            else if (!hasCheckedCasting && elapsed > 0.5f)
+            {
+                // Casting 상태가 아니거나 0.5초가 지나도 Attack 상태가 아니면 Attack 트리거를 강제로 발동
+                var anim = GetComponent<CharacterAnimation>();
+                if (anim != null && anim.animator != null)
+                {
+                    anim.animator.ResetTrigger("Attack");
+                    anim.SetAttack();
+                }
+                hasCheckedCasting = true;
+            }
+            
+            if (elapsed >= timeout)
+            {
+                Debug.LogWarning("[PriestSkillAttack] Attack 애니메이션 시작 타임아웃. 공격을 강제로 실행합니다.");
+                // 타임아웃 시 공격을 강제로 실행
+                if (isAttackPending)
+                {
+                    FireProjectileNow();
+                }
+                yield break;
+            }
             yield return null;
         }
 
@@ -276,25 +433,32 @@ public class PriestSkillAttack : MonoBehaviour, ICharacterSkill
             if (pendingSkillIndex >= 0 && pendingSkillIndex < skillSounds.Length) {
                 pv.RPC(nameof(PlaySkillSoundRPC), RpcTarget.All, pendingSkillIndex);
             }
-        } else {
-        }
-
-        // 'Attack' 상태로 전환될 때까지 기다립니다.
-        while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
-        {
-            yield return null;
         }
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
+        elapsed = 0f;
+        timeout = 2f; // 애니메이션 재생 타임아웃
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
+            elapsed += Time.deltaTime;
+            if (elapsed >= timeout)
+            {
+                Debug.LogWarning("[PriestSkillAttack] Attack 애니메이션 재생 타임아웃. 공격을 강제로 실행합니다.");
+                break;
+            }
             yield return null;
         }
 
         // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
-        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+        if (isAttackPending)
+        {
             FireProjectileNow();
+        }
+        else
+        {
+            Debug.LogWarning("[PriestSkillAttack] isAttackPending이 false입니다. 공격을 취소합니다.");
+        }
     }
     [PunRPC]
     private void PlaySkillSoundRPC(int skillIndex) {

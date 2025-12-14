@@ -83,6 +83,37 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
         pv = GetComponent<PhotonView>();
     }
 
+    private void OnEnable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded += HandleTurnEnded;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.OnTurnEnded -= HandleTurnEnded;
+        }
+    }
+
+    private void HandleTurnEnded(GameObject endedCharacter)
+    {
+        if (endedCharacter == gameObject && pv != null && pv.IsMine)
+        {
+            // [추가] 턴 종료 시 공격 대기 상태를 리셋
+            if (isAttackPending)
+            {
+                Debug.Log("[KnightSkillAttack] 턴 종료로 인해 공격 대기 상태를 리셋합니다.");
+                isAttackPending = false;
+                isPendingAttackSkill = false;
+                pendingSkillIndex = -1;
+            }
+        }
+    }
+
     #region ICharacterSkill 구현
 
     public string[] GetSkillNames() => new[] { "돌진창", "철벽 방패"/*, "파괴의 망치"*/ };
@@ -109,11 +140,26 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 
     public void ExecuteBasicAttack(float angle, float power)
     {
+        if (isAttackPending)
+        {
+            Debug.LogWarning("[KnightSkillAttack] 이미 공격이 진행 중입니다. 새 공격을 무시합니다.");
+            return;
+        }
+        
         // [수정] 공격 정보를 저장만 합니다.
         isAttackPending = true;
         isPendingAttackSkill = false;
         pendingAngle = angle;
         pendingPower = power;
+        
+        // [추가] Attack 트리거를 명시적으로 발동하여 애니메이션을 Attack 상태로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            anim.animator.ResetTrigger("Attack");
+            anim.SetAttack();
+        }
+        
         StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
@@ -124,18 +170,39 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
     
     public void ExecuteSkill(int skillIndex, float angle, float power)
     {
+        if (isAttackPending)
+        {
+            Debug.LogWarning("[KnightSkillAttack] 이미 공격이 진행 중입니다. 새 공격을 무시합니다.");
+            return;
+        }
+        
         // [수정] 공격 정보를 저장만 합니다.
         isAttackPending = true;
         isPendingAttackSkill = true;
         pendingSkillIndex = skillIndex;
         pendingAngle = angle;
         pendingPower = power;
+        
+        // [추가] Attack 트리거를 명시적으로 발동하여 애니메이션을 Attack 상태로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            anim.animator.ResetTrigger("Attack");
+            anim.SetAttack();
+        }
+        
         StartCoroutine(WaitForAttackAnimationAndFire());
     }
 
     public void FireProjectileNow()
     {
-        if (!isAttackPending) return;
+        if (!pv.IsMine) return; // 소유자만 실행
+        
+        if (!isAttackPending)
+        {
+            Debug.LogWarning("[KnightSkillAttack] FireProjectileNow 호출되었지만 isAttackPending이 false입니다.");
+            return;
+        }
 
         // AttackFlowManager로부터 받은 값으로 스킬을 실행합니다.
         float dirSign = (transform.localScale.x < 0) ? 1f : -1f;
@@ -152,7 +219,30 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             ApplyMeleeAttack(pendingAngle, pendingPower);
         }
 
-        isAttackPending = false; // 발사 완료
+        // [추가] 공격 완료 후 상태 리셋
+        isAttackPending = false;
+        isPendingAttackSkill = false;
+        pendingSkillIndex = -1;
+        
+        // [추가] 공격 애니메이션을 Idle로 전환
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null)
+        {
+            StartCoroutine(ResetToIdleAfterAttack());
+        }
+    }
+    
+    private System.Collections.IEnumerator ResetToIdleAfterAttack()
+    {
+        yield return new WaitForSeconds(0.3f);
+        var anim = GetComponent<CharacterAnimation>();
+        if (anim != null && anim.animator != null)
+        {
+            if (!anim.animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+            {
+                anim.SetIdle();
+            }
+        }
     }
 
     #endregion
@@ -270,9 +360,56 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
 
     private IEnumerator WaitForAttackAnimationAndFire()
     {
-        // 'Attack' 상태로 전환될 때까지 기다립니다.
+        if (!pv.IsMine)
+        {
+            isAttackPending = false;
+            yield break;
+        }
+        
+        // [추가] 타임아웃 설정 (최대 3초 대기)
+        float timeout = 3f;
+        float elapsed = 0f;
+        
+        // [수정] Casting 상태가 완료되거나 Attack 상태로 전환될 때까지 기다립니다.
+        bool hasCheckedCasting = false;
         while (!animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
         {
+            elapsed += Time.deltaTime;
+            
+            if (!hasCheckedCasting && animator.GetCurrentAnimatorStateInfo(0).IsName("casting"))
+            {
+                float castingProgress = animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1;
+                if (castingProgress >= 0.9f)
+                {
+                    var anim = GetComponent<CharacterAnimation>();
+                    if (anim != null && anim.animator != null)
+                    {
+                        anim.animator.ResetTrigger("Attack");
+                        anim.SetAttack();
+                    }
+                    hasCheckedCasting = true;
+                }
+            }
+            else if (!hasCheckedCasting && elapsed > 0.5f)
+            {
+                var anim = GetComponent<CharacterAnimation>();
+                if (anim != null && anim.animator != null)
+                {
+                    anim.animator.ResetTrigger("Attack");
+                    anim.SetAttack();
+                }
+                hasCheckedCasting = true;
+            }
+            
+            if (elapsed >= timeout)
+            {
+                Debug.LogWarning("[KnightSkillAttack] Attack 애니메이션 시작 타임아웃. 공격을 강제로 실행합니다.");
+                if (isAttackPending)
+                {
+                    FireProjectileNow();
+                }
+                yield break;
+            }
             yield return null;
         }
 
@@ -286,15 +423,29 @@ public class KnightSkillAttack : MonoBehaviour, ICharacterSkill
             PlaySound(basicAttackSound);
 
         // 'Attack' 상태로 들어왔으므로, 애니메이션이 절반(0.5f) 재생될 때까지 기다립니다.
+        elapsed = 0f;
+        timeout = 2f;
         while (animator.GetCurrentAnimatorStateInfo(0).IsName("attack") &&
                (animator.GetCurrentAnimatorStateInfo(0).normalizedTime % 1) < 0.5f)
         {
+            elapsed += Time.deltaTime;
+            if (elapsed >= timeout)
+            {
+                Debug.LogWarning("[KnightSkillAttack] Attack 애니메이션 재생 타임아웃. 공격을 강제로 실행합니다.");
+                break;
+            }
             yield return null;
         }
 
-        // 발사 조건이 충족되면 발사 (다른 애니메이션으로 바뀌지 않았는지 확인)
-        if (animator.GetCurrentAnimatorStateInfo(0).IsName("attack"))
+        // 발사 조건이 충족되면 발사
+        if (isAttackPending)
+        {
             FireProjectileNow();
+        }
+        else
+        {
+            Debug.LogWarning("[KnightSkillAttack] isAttackPending이 false입니다. 공격을 취소합니다.");
+        }
     }
 
     /// <summary>

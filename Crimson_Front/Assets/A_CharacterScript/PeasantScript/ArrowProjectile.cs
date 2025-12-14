@@ -1,12 +1,13 @@
 using UnityEngine;
 using Photon.Pun;
+using Photon.Realtime;
 using System.Collections;
 
 // 화살 종류를 구분하는 열거형
 public enum ArrowType { Normal, Snipe, Spear } // [수정] Spear 타입 추가
 
 [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(PhotonView))] // [수정] PhotonView 추가
-public class ArrowProjectile : MonoBehaviour
+public class ArrowProjectile : MonoBehaviour, IPunInstantiateMagicCallback
 {
     [Header("Damage/Type")]
     public int damage = 15;                 // 화살 데미지
@@ -33,6 +34,7 @@ public class ArrowProjectile : MonoBehaviour
     private Rigidbody2D rb;      // Rigidbody2D 캐시
     private GameObject owner;    // 발사한 주체 (자기 자신에게 맞지 않도록)
     private float lifeTimer = 5f; // 기본 생존 시간
+    private bool isInitialized = false; // Launch가 이미 호출되었는지 확인
 
     // 대미지에 배율 적용
     public void SetDamageMultiplier(float multiplier)
@@ -66,11 +68,94 @@ public class ArrowProjectile : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 네트워크 인스턴스화 시 호출됩니다. InstantiationData에서 속도를 받아 설정합니다.
+    /// </summary>
+    public void OnPhotonInstantiate(PhotonMessageInfo info)
+    {
+        // Awake가 아직 호출되지 않았을 수 있으므로 초기화를 보장합니다.
+        if (pv == null) pv = GetComponent<PhotonView>();
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        
+        // InstantiationData가 있으면 속도와 데미지를 설정합니다.
+        if (pv.InstantiationData != null && pv.InstantiationData.Length >= 4)
+        {
+            // 데이터 형식: [velocityX, velocityY, damage, power, projectileType, lifeTime, ownerViewID, arrowType]
+            float velX = (float)pv.InstantiationData[0];
+            float velY = (float)pv.InstantiationData[1];
+            Vector2 velocity = new Vector2(velX, velY);
+            
+            int instantiatedDamage = (int)pv.InstantiationData[2];
+            float power = (float)pv.InstantiationData[3];
+            int projectileType = (int)pv.InstantiationData[4]; // 0: ArrowProjectile, 1: HolyProjectile
+            float instantiatedLifeTime = (float)pv.InstantiationData[5];
+            
+            // 화살 타입 설정 (PeasantSkillAttack에서 전달하는 경우)
+            if (pv.InstantiationData.Length > 7 && pv.InstantiationData[7] is int arrowTypeInt)
+            {
+                arrowType = (ArrowType)arrowTypeInt;
+            }
+            
+            damage = instantiatedDamage;
+            SetDamageMultiplier(power);
+            lifeTimer = instantiatedLifeTime;
+            
+            // 소유자 찾기 (발사한 캐릭터)
+            // InstantiationData에 owner의 PhotonView ID가 포함되어 있으면 사용
+            if (pv.InstantiationData.Length > 6 && pv.InstantiationData[6] is int ownerViewID)
+            {
+                var ownerView = PhotonView.Find(ownerViewID);
+                if (ownerView != null) owner = ownerView.gameObject;
+            }
+            // 없으면 Owner의 GameObject를 찾습니다
+            else if (pv.Owner != null)
+            {
+                // 모든 PhotonView를 검색하여 OwnerActorNr과 일치하는 것을 찾습니다.
+                var allViews = FindObjectsOfType<PhotonView>();
+                foreach (var view in allViews)
+                {
+                    if (view.OwnerActorNr == pv.OwnerActorNr)
+                    {
+                        owner = view.gameObject;
+                        break;
+                    }
+                }
+            }
+            
+            // 속도 설정 (모든 클라이언트에서, isInitialized가 false일 때만)
+            if (!isInitialized)
+            {
+                LaunchInternal(velocity);
+                isInitialized = true;
+            }
+            
+            // 소유자만 자동 파괴 코루틴을 실행합니다.
+            if (pv.IsMine && lifeTimer > 0f)
+            {
+                StartCoroutine(DestroyAfterTime(lifeTimer));
+            }
+        }
+    }
+
     // 화살 발사 초기화
     public void Launch(Vector2 initialVelocity, GameObject owner)
     {
-        this.owner = owner; // 소유자 기록
-
+        // owner가 제공되면 항상 설정합니다 (중요: 데미지 처리를 위해 필요)
+        if (owner != null)
+        {
+            this.owner = owner;
+        }
+        
+        // 이미 OnPhotonInstantiate에서 초기화되었으면 속도 설정은 건너뜁니다.
+        if (!isInitialized)
+        {
+            LaunchInternal(initialVelocity);
+            isInitialized = true;
+        }
+    }
+    
+    private void LaunchInternal(Vector2 initialVelocity)
+    {
         // 화살 종류에 따라 중력 다르게 설정
         switch (arrowType)
         {
@@ -162,14 +247,21 @@ public class ArrowProjectile : MonoBehaviour
         if (other.GetComponent<ArrowProjectile>() != null) return;
 
         var combat = other.GetComponent<CharacterCombat>();
-        if (combat != null)
+        if (combat != null && owner != null)
         {
-            // [수정] owner가 null이 아닐 때만 데미지를 요청하여 NullReferenceException을 방지합니다.
-            // 중복 호출 코드를 삭제했습니다.
-            if (owner != null)
+            var ownerPv = owner.GetComponent<PhotonView>();
+            if (ownerPv != null)
             {
-                combat.RequestTakeDamage(damage, owner.GetComponent<PhotonView>());
+                combat.RequestTakeDamage(damage, ownerPv);
             }
+            else
+            {
+                Debug.LogWarning($"[ArrowProjectile] Owner의 PhotonView를 찾을 수 없습니다. owner={owner.name}");
+            }
+        }
+        else if (owner == null)
+        {
+            Debug.LogWarning("[ArrowProjectile] Owner가 설정되지 않아 데미지를 줄 수 없습니다.");
         }
 
         // [수정] 모든 클라이언트에게 충돌 효과(사운드 등)를 재생하도록 RPC를 호출합니다.

@@ -1,4 +1,4 @@
-﻿﻿using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Photon.Pun;
@@ -117,14 +117,9 @@ public class GroundBomb : MonoBehaviourPun
             startTurn = TurnManager.Instance.GetCurrentTurnNumber();
         }
     
-        // [수정] 모든 클라이언트에서 일단 렌더러를 끈 다음, 적에게만 보이도록 설정
-        ToggleRenderers(false);
-
-        // [추가] 설치한 플레이어(소유자)에게는 항상 보이도록 설정합니다.
-        if (photonView.IsMine)
-        {
-            ToggleRenderers(true);
-        }
+        // [수정] 모든 클라이언트에서 폭탄을 보이도록 설정합니다.
+        // 네트워크로 동기화되어 모든 플레이어가 볼 수 있어야 합니다.
+        ToggleRenderers(true);
     }
 
     private void OnDestroy()

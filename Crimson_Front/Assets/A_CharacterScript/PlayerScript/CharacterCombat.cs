@@ -132,6 +132,16 @@ public class CharacterCombat : MonoBehaviour
         if (endedCharacter == gameObject || (endedView != null && pv != null && endedView.ViewID == pv.ViewID))
         {
             CancelCasting();
+            // [추가] 턴 종료 시 공격 애니메이션을 Idle로 리셋
+            if (anim != null)
+            {
+                anim.SetIdle();
+                // Attack 트리거도 리셋
+                if (anim.animator != null)
+                {
+                    anim.animator.ResetTrigger("Attack");
+                }
+            }
         }
     }
 }
